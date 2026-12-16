@@ -371,6 +371,8 @@ fun PreferencesScreen(
 
         AccountCard()
 
+        ConnectedAccountsCard()
+
         EmailCard()
 
         GlassCard("Routines") {

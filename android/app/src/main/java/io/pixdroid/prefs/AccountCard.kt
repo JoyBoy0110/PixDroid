@@ -1,6 +1,17 @@
 package io.pixdroid.prefs
 
+import android.accounts.AccountManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import io.pixdroid.feature.chat.LinkedAccount
+import io.pixdroid.feature.chat.accounts
+import io.pixdroid.feature.chat.setAccounts
+import kotlinx.serialization.json.JsonArray
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -11,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,6 +58,61 @@ fun AccountCard() {
                     .fold({ "Saved." }, { "Saved on this phone. The assistant will learn it when its backend is running." })
             }
         }) { Text("Save") }
+        if (status.isNotEmpty()) Text(status, color = TextSecondary)
+    }
+}
+
+/** Accounts signed in on the phone (Google, Microsoft, Samsung, …) that the assistant may use through their apps. */
+@Composable
+fun ConnectedAccountsCard() {
+    val context = LocalContext.current
+    val api: ConfigApiClient = koinInject()
+    val scope = rememberCoroutineScope()
+    var accounts by remember { mutableStateOf(io.pixdroid.feature.chat.UserProfile.accounts(context)) }
+    var status by remember { mutableStateOf("") }
+
+    fun save(list: List<LinkedAccount>) {
+        accounts = list.distinct()
+        io.pixdroid.feature.chat.UserProfile.setAccounts(context, accounts)
+        scope.launch {
+            runCatching {
+                api.saveConfig(JsonObject(mapOf("accounts" to JsonArray(accounts.map { JsonPrimitive(it.label) }))))
+            }.onFailure { status = "Saved on this phone. The assistant will see it once its backend is running." }
+        }
+    }
+
+    // The system account picker is the phone's own sign-in and verification screen; PixDroid never sees a password.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val name = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+        val type = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE)
+        if (name != null && type != null) save(accounts + LinkedAccount(name, type))
+    }
+    val adder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+
+    GlassCard("Connected accounts") {
+        Text(
+            "Pick accounts that are already signed in on this phone. The assistant then uses their apps (Gmail, Outlook, Calendar…) for you. Sign-in and verification stay on the phone's own screens.",
+            color = TextSecondary
+        )
+        accounts.forEach { a ->
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(a.label, color = io.pixdroid.core.ui.theme.TextPrimary)
+                TextButton(onClick = { save(accounts - a) }) { Text("Remove") }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                runCatching {
+                    picker.launch(AccountManager.newChooseAccountIntent(null, null, null, null, null, null, null))
+                }.onFailure { status = "Could not open the account picker." }
+            }) { Text("Choose account") }
+            androidx.compose.material3.OutlinedButton(onClick = {
+                runCatching {
+                    adder.launch(android.content.Intent(android.provider.Settings.ACTION_ADD_ACCOUNT)
+                        .putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google", "com.osp.app.signin")))
+                }
+            }) { Text("Add on phone") }
+        }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
     }
 }

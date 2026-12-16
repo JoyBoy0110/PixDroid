@@ -22,3 +22,17 @@ class WelcomeTest {
         assertFalse(shouldWelcomeBack(now + 5, now)) // user wrote since opening
     }
 }
+
+class AccountsTest {
+    @Test fun providers() {
+        assertEquals("Google", accountProvider("com.google"))
+        assertEquals("Microsoft", accountProvider("com.microsoft.workaccount"))
+        assertEquals("Samsung", accountProvider("com.osp.app.signin"))
+    }
+
+    @Test fun roundTrip() {
+        val l = listOf(LinkedAccount("a@gmail.com", "com.google"), LinkedAccount("b", "com.osp.app.signin"))
+        assertEquals(l, parseAccounts(serializeAccounts(l)))
+        assertEquals("Google: a@gmail.com", l[0].label)
+    }
+}

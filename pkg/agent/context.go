@@ -28,7 +28,8 @@ type ContextBuilder struct {
 	enabledChannels   []string            // Active communication channels
 	memoryToolEnabled bool                // Whether memory tool is registered
 	userStore         *UserStore          // User directory
-	userName          func() string       // Live getter for what the user wants to be called
+	accounts          func() []string
+	userName          func() string // Live getter for what the user wants to be called
 }
 
 func getGlobalConfigDir() string {
@@ -88,6 +89,9 @@ func (cb *ContextBuilder) SetMemoryToolEnabled(enabled bool) {
 // SetUserStore sets the user store for user directory context in prompts.
 // SetUserName gives the builder a live getter for what the user wants to be called.
 func (cb *ContextBuilder) SetUserName(f func() string) { cb.userName = f }
+
+// SetAccounts gives the builder a live getter for the accounts the user connected on the phone.
+func (cb *ContextBuilder) SetAccounts(f func() []string) { cb.accounts = f }
 
 func (cb *ContextBuilder) SetUserStore(store *UserStore) {
 	cb.userStore = store
@@ -365,6 +369,13 @@ func (cb *ContextBuilder) BuildSystemPrompt() string {
 	if cb.userName != nil {
 		if n := strings.TrimSpace(cb.userName()); n != "" {
 			parts = append(parts, fmt.Sprintf("## The user\nThe user wants to be called %q. Use that name naturally, not in every reply.", n))
+		}
+	}
+
+	if cb.accounts != nil {
+		if a := cb.accounts(); len(a) > 0 {
+			parts = append(parts, "## Accounts connected on this phone\n- "+strings.Join(a, "\n- ")+
+				"\nThese are signed in on the phone. For that service use its app (Gmail, Outlook, Calendar…) through the android tool; you cannot read their data any other way. Never ask for these passwords.")
 		}
 	}
 
