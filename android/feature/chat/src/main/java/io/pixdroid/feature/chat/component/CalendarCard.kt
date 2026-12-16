@@ -28,6 +28,7 @@ import io.pixdroid.core.ui.theme.AccentPink
 import io.pixdroid.core.ui.theme.ConnectedGreen
 import io.pixdroid.core.ui.theme.ElectricPurple
 import io.pixdroid.core.ui.theme.NeonCyan
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.ReconnectingYellow
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
@@ -152,9 +153,44 @@ fun CalendarCard(events: List<CardEvent>, modifier: Modifier = Modifier) {
     val days = allDays.take(4)
     val colorOf = events.withIndex().associate { it.value to it.index }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (allDays.isNotEmpty() && allDays.last().toEpochDay() - allDays.first().toEpochDay() < 7) WeekStrip(allDays)
         days.forEach { day -> DayView(day, events.filter { onDay(it, day) }, colorOf) }
         if (allDays.size > days.size) {
             Text("+ ${allDays.size - days.size} more days", color = TextTertiary, fontSize = 12.sp)
+        }
+    }
+}
+
+/** The Monday to Sunday week of the first day with events; days that have events are filled in. */
+@Composable
+private fun WeekStrip(busy: List<LocalDate>) {
+    val first = busy.first()
+    val monday = first.minusDays(((first.dayOfWeek.value + 6) % 7).toLong())
+    val textPrimary = TextPrimary
+    val textTertiary = TextTertiary
+    val accent = NeonCyan
+    val onAccent = OnAccent
+    val today = LocalDate.now()
+    Row(
+        Modifier.fillMaxWidth().background(textPrimary.copy(alpha = 0.06f), RoundedCornerShape(18.dp)).padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        for (i in 0..6) {
+            val d = monday.plusDays(i.toLong())
+            val has = d in busy
+            Column(Modifier.width(38.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 11.sp, color = textTertiary)
+                Box(
+                    Modifier.size(30.dp)
+                        .background(if (has) accent else Color.Transparent, RoundedCornerShape(50)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${d.dayOfMonth}", fontSize = 14.sp, fontWeight = if (has || d == today) FontWeight.Bold else FontWeight.Normal,
+                        color = if (has) onAccent else if (d == today) accent else textPrimary.copy(alpha = 0.75f),
+                    )
+                }
+            }
         }
     }
 }
@@ -215,8 +251,10 @@ private fun DayView(day: LocalDate, events: List<CardEvent>, colorOf: Map<CardEv
                     Text(hh(it.fromMin), color = if (past) textTertiary else textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     if (!last) Box(Modifier.padding(top = 4.dp).width(2.dp).weight(1f).background(textPrimary.copy(alpha = 0.22f), RoundedCornerShape(50)))
                 }
+                val gap = if (last) 0 else items[i + 1].fromMin - it.toMin
+                Column(Modifier.weight(1f)) {
                 Row(
-                    Modifier.weight(1f).padding(bottom = if (last) 0.dp else 10.dp)
+                    Modifier.fillMaxWidth()
                         .background(CardWhite.copy(alpha = if (past) 0.62f else 1f), RoundedCornerShape(16.dp))
                         .height(IntrinsicSize.Min),
                     verticalAlignment = Alignment.CenterVertically,
@@ -236,6 +274,11 @@ private fun DayView(day: LocalDate, events: List<CardEvent>, colorOf: Map<CardEv
                                 modifier = Modifier.padding(top = 4.dp).background(accent, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp))
                         }
                     }
+                }
+                if (!last) {
+                    if (gap >= 45) Text("${durationText(gap)} free", color = textTertiary, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp, top = 3.dp, bottom = 3.dp))
+                    else Box(Modifier.height(10.dp))
+                }
                 }
             }
         }

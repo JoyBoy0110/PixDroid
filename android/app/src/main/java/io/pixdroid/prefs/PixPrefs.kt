@@ -42,6 +42,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getBoolean("permissions_shown", false)
         set(v) = sp.edit { putBoolean("permissions_shown", v) }
 
+    /** True once the first-run model and storage setup was shown. Installs that already ran the permissions screen count as done. */
+    var setupShown: Boolean
+        get() = sp.getBoolean("setup_shown", permissionsShown)
+        set(v) = sp.edit { putBoolean("setup_shown", v) }
+
     var alarmPackage: String?
         get() = sp.getString(KEY_ALARM_PKG, null)
         set(v) = sp.edit { if (v == null) remove(KEY_ALARM_PKG) else putString(KEY_ALARM_PKG, v) }

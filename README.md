@@ -153,3 +153,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Calendar card restyled** like a timeline agenda: dated header with rules either side ("Tomorrow · Thu, Dec 17"), all-day events as white pills under "On this day", then each event as a white card with a colored edge, start time on the left joined by a vertical line, time range, place and duration ("3h"). Past events today are dimmed and the one in progress shows "now".
 - **All-day events keep their date** (they showed as 02:00 to 02:00 and could appear on two days).
 - Asking again about your calendar runs the lookup again so the card shows every time.
+
+## 3.0.0 — new look and first-run setup
+- **Calendar card fixed and redesigned**: it was never reaching the chat (the backend attached it on a path the app does not use); it now does. The card has a Monday to Sunday week strip (days with events filled in), a dated header per day, all-day events as white pills, timeline cards with a colored edge, start time and duration, and "1h 30m free" between events. Replies in other channels (Telegram, etc.) stay plain text.
+- **First-run setup**: on first start PixDroid now walks you through choosing an AI model (Groq, OpenAI, Anthropic, Gemini or any OpenAI-compatible service, with presets) and the folder for recordings and memory exports, before the permissions screen. Both steps can be skipped and changed later (Preferences). Existing installs are not asked again.

@@ -771,6 +771,11 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		al.maybeSummarize(opts.SessionKey, opts.Channel, opts.ChatID, locale)
 	}
 
+	// Only the app can draw the calendar card; other channels get plain text.
+	if opts.Channel != "websocket" {
+		calCard = ""
+	}
+
 	// 8. Optional: send response via bus
 	if opts.SendResponse {
 		al.bus.PublishOutbound(bus.OutboundMessage{
@@ -789,7 +794,8 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 			"final_length": len(finalContent),
 		})
 
-	return finalContent, nil
+	// The caller publishes this text; the card rides along but was kept out of the session above.
+	return finalContent + calCard, nil
 }
 
 // runLLMIteration executes the LLM call loop with tool handling.

@@ -87,7 +87,21 @@ class MainActivity : ComponentActivity() {
 
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 val firstRun = remember { !io.pixdroid.prefs.PixPrefs.from(ctx).permissionsShown }
-                NavHost(navController = navController, startDestination = if (firstRun) NavRoutes.PERMISSIONS else NavRoutes.CHAT) {
+                val needsSetup = remember { !io.pixdroid.prefs.PixPrefs.from(ctx).setupShown }
+                NavHost(
+                    navController = navController,
+                    startDestination = when {
+                        needsSetup -> NavRoutes.WELCOME
+                        firstRun -> NavRoutes.PERMISSIONS
+                        else -> NavRoutes.CHAT
+                    },
+                ) {
+                    composable(NavRoutes.WELCOME) {
+                        io.pixdroid.prefs.SetupWizardScreen(onDone = {
+                            val next = if (firstRun) NavRoutes.PERMISSIONS else NavRoutes.CHAT
+                            navController.navigate(next) { popUpTo(NavRoutes.WELCOME) { inclusive = true } }
+                        })
+                    }
                     composable(NavRoutes.PERMISSIONS) {
                         io.pixdroid.prefs.PermissionsScreen(onDone = {
                             io.pixdroid.prefs.PixPrefs.from(ctx).permissionsShown = true

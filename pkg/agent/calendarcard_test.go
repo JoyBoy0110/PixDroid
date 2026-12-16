@@ -1,8 +1,14 @@
 package agent
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
 
 const sampleEvents = `Events found: 2
@@ -60,5 +66,75 @@ func TestIsEventQuery(t *testing.T) {
 	}
 	if isEventQuery("android", map[string]interface{}{"action": "create_event"}) || isEventQuery("web", nil) {
 		t.Fatal("should not match")
+	}
+}
+
+type calProvider struct{ calls int }
+
+func (p *calProvider) Chat(ctx context.Context, m []providers.Message, t []providers.ToolDefinition, model string, o map[string]interface{}) (*providers.LLMResponse, error) {
+	p.calls++
+	if p.calls == 1 {
+		return &providers.LLMResponse{ToolCalls: []providers.ToolCall{{
+			ID: "c1", Type: "function", Name: "android", Arguments: map[string]interface{}{"action": "query_events"},
+			Function: &providers.FunctionCall{Name: "android", Arguments: `{"action":"query_events"}`},
+		}}}, nil
+	}
+	return &providers.LLMResponse{Content: "Two things on Thursday."}, nil
+}
+func (p *calProvider) GetDefaultModel() string { return "mock" }
+
+type fakeAndroidTool struct{}
+
+func (fakeAndroidTool) Name() string        { return "android" }
+func (fakeAndroidTool) Description() string { return "fake" }
+func (fakeAndroidTool) Parameters() map[string]interface{} {
+	return map[string]interface{}{"type": "object", "properties": map[string]interface{}{}}
+}
+func (fakeAndroidTool) Execute(ctx context.Context, args map[string]interface{}) *tools.ToolResult {
+	return tools.NewToolResult(sampleEvents)
+}
+
+func newCalendarLoop(t *testing.T) *AgentLoop {
+	dir := t.TempDir()
+	cfg := &config.Config{
+		LLM: config.LLMConfig{Model: "test-model"},
+		Agents: config.AgentsConfig{Defaults: config.AgentDefaults{
+			Workspace: dir, DataDir: dir, MaxTokens: 4096, ContextWindow: 128000, MaxToolIterations: 10,
+		}},
+	}
+	al := NewAgentLoop(cfg, bus.NewMessageBus(), &calProvider{})
+	al.RegisterTool(fakeAndroidTool{})
+	return al
+}
+
+// The reply the app receives carries the events, but the saved session never does.
+func TestCalendarCardReachesTheApp(t *testing.T) {
+	al := newCalendarLoop(t)
+	resp, err := al.processMessage(context.Background(), bus.InboundMessage{
+		Channel: "websocket", SenderID: "u", ChatID: "c", Content: "what do I have on Thursday", SessionKey: "s1",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(resp, "Two things on Thursday.") || !strings.Contains(resp, "<pixcal>") || !strings.Contains(resp, "Movie Screening") {
+		t.Fatalf("reply should carry the calendar card, got %q", resp)
+	}
+	for _, m := range al.sessions.GetHistory("s1") {
+		if strings.Contains(m.Content, "<pixcal>") {
+			t.Fatalf("the card must not be saved in the session: %q", m.Content)
+		}
+	}
+}
+
+func TestCalendarCardOnlyForTheApp(t *testing.T) {
+	al := newCalendarLoop(t)
+	resp, err := al.processMessage(context.Background(), bus.InboundMessage{
+		Channel: "telegram", SenderID: "u", ChatID: "c", Content: "what do I have on Thursday", SessionKey: "s2",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(resp, "<pixcal>") {
+		t.Fatalf("other channels must get plain text, got %q", resp)
 	}
 }
