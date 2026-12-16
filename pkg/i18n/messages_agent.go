@@ -7,6 +7,8 @@ func init() {
 		"agent.memory_threshold_warning": "⚠️ Memory threshold reached. Optimizing conversation history...",
 		"agent.rate_limited":             "Rate limited: %s. Please try again later.",
 		"agent.rate_limited_tool":        "Rate limited: %s",
+		"agent.events_one":               "You have 1 event:",
+		"agent.events_many":              "You have %d events:",
 	})
 
 	register("ja", map[string]string{
@@ -15,5 +17,7 @@ func init() {
 		"agent.memory_threshold_warning": "⚠️ メモリしきい値に達しました。会話履歴を最適化しています...",
 		"agent.rate_limited":             "レート制限中: %s。しばらくしてからお試しください。",
 		"agent.rate_limited_tool":        "レート制限中: %s",
+		"agent.events_one":               "予定が 1 件あります:",
+		"agent.events_many":              "予定が %d 件あります:",
 	})
 }

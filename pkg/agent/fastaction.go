@@ -2,6 +2,8 @@ package agent
 
 import (
 	"strings"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
 )
 
 // fastActions are simple device actions whose tool result already says what happened
@@ -38,4 +40,16 @@ func fastReplyFor(toolName string, args map[string]interface{}, result string, i
 		}
 	}
 	return r, true
+}
+
+// fastCalendarReply answers a successful calendar lookup in the app with a short lead-in, because the
+// app shows the events as a day view next to it. Other channels and empty results go back to the model.
+func fastCalendarReply(locale, channel string, events []cardEvent, wasQuery bool) (string, bool) {
+	if !wasQuery || channel != "websocket" || len(events) == 0 {
+		return "", false
+	}
+	if len(events) == 1 {
+		return i18n.T(locale, "agent.events_one"), true
+	}
+	return i18n.Tf(locale, "agent.events_many", len(events)), true
 }

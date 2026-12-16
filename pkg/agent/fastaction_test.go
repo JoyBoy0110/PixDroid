@@ -26,3 +26,22 @@ func TestFastReplyFor(t *testing.T) {
 		}
 	}
 }
+
+func TestFastCalendarReply(t *testing.T) {
+	ev := []cardEvent{{Title: "A", Start: "2026-12-17T10:00:00"}, {Title: "B", Start: "2026-12-17T11:00:00"}}
+	if txt, ok := fastCalendarReply("en", "websocket", ev, true); !ok || txt != "You have 2 events:" {
+		t.Fatalf("got %q %v", txt, ok)
+	}
+	if txt, ok := fastCalendarReply("en", "websocket", ev[:1], true); !ok || txt != "You have 1 event:" {
+		t.Fatalf("got %q %v", txt, ok)
+	}
+	if _, ok := fastCalendarReply("en", "telegram", ev, true); ok {
+		t.Fatal("other channels must go through the model")
+	}
+	if _, ok := fastCalendarReply("en", "websocket", nil, true); ok {
+		t.Fatal("empty result must go back to the model")
+	}
+	if _, ok := fastCalendarReply("en", "websocket", ev, false); ok {
+		t.Fatal("not a calendar query")
+	}
+}

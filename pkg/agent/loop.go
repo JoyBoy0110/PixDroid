@@ -1098,6 +1098,9 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 			if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
 				fastTexts = append(fastTexts, txt)
+			} else if txt, ok := fastCalendarReply(locale, opts.Channel, cardEvents, isEventQuery(tc.Name, tc.Arguments) && !toolResult.IsError && toolResult.Err == nil); ok {
+				// The app draws the events as a day view, so a one-line lead-in is enough.
+				fastTexts = append(fastTexts, txt)
 			}
 
 			// Determine content for LLM based on tool result

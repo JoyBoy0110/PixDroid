@@ -196,3 +196,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.5.1
 - Fixed Groq "tool_use_failed" errors: gpt-oss sometimes leaks internal markers into the tool name (for example `android<|channel|>analysis`). The backend now cleans the name and runs the call instead of failing the whole request.
 - Old-conversation summarizing starts later (after 40 messages instead of 20), so it no longer competes with your next question for the model's rate limit.
+
+### 3.5.2
+- Calendar lookups are answered right after the device returns the events: a one-line lead-in plus the day-view card, with no second model call (the log showed that call taking 20 to 40 seconds on Groq).
+- Found from your debug log: the model was sending its answer through the `message` tool, which dropped the calendar card and added two more slow calls. The assistant is now told to just reply normally.
