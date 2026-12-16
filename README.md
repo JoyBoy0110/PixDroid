@@ -145,3 +145,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Vision model now works**: the model chosen for turns with an image is really used (it was ignored before).
 - **Clock app no longer takes over**: setting an alarm or timer always asks the clock to stay hidden, the model can no longer turn that off, `show_alarms` is only for when you ask to see alarms, and if a clock app still jumps to the front PixDroid brings itself back.
 - **Seamless glow**: the animated glow and background loop with no jump where they restart.
+
+### 2.13.0
+- **Calendar day view in the chat**: when you ask about your events, the reply now shows a mini calendar: a card per day with the weekday and date, all-day events as chips, and an hour timeline with colored event blocks (overlapping events sit side by side, today shows a red "now" line). The text answer is shorter because the card carries the detail. The card is stripped from copied, rated and spoken text.

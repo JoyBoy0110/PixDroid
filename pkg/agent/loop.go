@@ -733,7 +733,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 	}
 
 	// 5. Run LLM iteration loop
-	finalContent, iteration, err := al.runLLMIteration(ctx, messages, opts, &currentStatus)
+	finalContent, calCard, iteration, err := al.runLLMIteration(ctx, messages, opts, &currentStatus)
 
 	if ctx.Err() != nil {
 		if !al.queueMessages {
@@ -776,7 +776,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		al.bus.PublishOutbound(bus.OutboundMessage{
 			Channel: opts.Channel,
 			ChatID:  opts.ChatID,
-			Content: finalContent,
+			Content: finalContent + calCard,
 		})
 	}
 
@@ -793,10 +793,11 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 }
 
 // runLLMIteration executes the LLM call loop with tool handling.
-// Returns the final content, iteration count, and any error.
-func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.Message, opts processOptions, currentStatus *atomic.Value) (string, int, error) {
+// Returns the final content, an optional calendar-card marker for the app, the iteration count, and any error.
+func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.Message, opts processOptions, currentStatus *atomic.Value) (string, string, int, error) {
 	iteration := 0
 	var finalContent string
+	var cardEvents []cardEvent // events of the latest calendar lookup, drawn as a day view in the app
 	usedAndroidCats := map[string]bool{}
 
 	// Use locale from opts (set by processMessage), default to "en"
@@ -811,7 +812,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Cancellation checkpoint at start of each iteration
 		select {
 		case <-ctx.Done():
-			return finalContent, iteration, ctx.Err()
+			return finalContent, "", iteration, ctx.Err()
 		default:
 		}
 
@@ -936,7 +937,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					"iteration": iteration,
 					"error":     err.Error(),
 				})
-			return "", iteration, fmt.Errorf("LLM call failed after retries: %w", err)
+			return "", "", iteration, fmt.Errorf("LLM call failed after retries: %w", err)
 		}
 
 		debuglog.Default.Addf("reply", "iter=%d text=%q tool_calls=%s", iteration,
@@ -1082,6 +1083,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					})
 			}
 
+			if !toolResult.IsError && toolResult.Err == nil && isEventQuery(tc.Name, tc.Arguments) {
+				cardEvents = parseEventsResult(toolResult.ForLLM)
+			}
+
 			if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
 				fastTexts = append(fastTexts, txt)
 			}
@@ -1114,7 +1119,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			// Cancellation checkpoint after each tool execution
 			select {
 			case <-ctx.Done():
-				return finalContent, iteration, ctx.Err()
+				return finalContent, "", iteration, ctx.Err()
 			default:
 			}
 		}
@@ -1128,7 +1133,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		}
 	}
 
-	return finalContent, iteration, nil
+	return finalContent, calendarCardMarker(cardEvents), iteration, nil
 }
 
 // updateToolContexts updates the context for tools that need channel/chatID info.

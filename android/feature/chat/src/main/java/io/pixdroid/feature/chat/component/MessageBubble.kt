@@ -114,10 +114,12 @@ fun MessageBubble(
                         contentScale = ContentScale.Fit
                     )
                 }
-                if (message.content.isNotEmpty()) {
+                // A reply that answers a calendar lookup carries its events; show them as a day view.
+                val (shownText, cardEvents) = remember(message.content) { splitCalendarCard(message.content) }
+                if (shownText.isNotEmpty()) {
                     val baseStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary)
                     Markdown(
-                        content = message.content,
+                        content = shownText,
                         colors = markdownColor(text = TextPrimary),
                         typography = markdownTypography(
                             h1 = baseStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
@@ -129,6 +131,9 @@ fun MessageBubble(
                             paragraph = baseStyle,
                         ),
                     )
+                }
+                if (cardEvents.isNotEmpty()) {
+                    CalendarCard(cardEvents, Modifier.padding(top = if (shownText.isNotEmpty()) 8.dp else 0.dp))
                 }
                 if (!isUser && showMenu && message.content.isNotEmpty()) {
                     androidx.compose.foundation.layout.Row(
@@ -159,21 +164,21 @@ fun MessageBubble(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.message_copy)) },
                 onClick = {
-                    clipboard.setText(AnnotatedString(message.content))
+                    clipboard.setText(AnnotatedString(stripCalendarCard(message.content)))
                     menuOpen = false
                 }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.message_edit)) },
                 onClick = {
-                    onEdit(message.content)
+                    onEdit(stripCalendarCard(message.content))
                     menuOpen = false
                 }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.message_reuse)) },
                 onClick = {
-                    onReuse(message.content)
+                    onReuse(stripCalendarCard(message.content))
                     menuOpen = false
                 }
             )

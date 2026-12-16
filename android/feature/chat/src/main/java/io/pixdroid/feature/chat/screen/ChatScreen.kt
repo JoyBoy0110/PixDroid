@@ -453,5 +453,5 @@ internal fun feedbackEntryFor(
     val question = if (idx >= 0) {
         messages.drop(idx + 1).firstOrNull { it.sender == io.pixdroid.core.domain.model.MessageSender.USER }?.content.orEmpty()
     } else ""
-    return FeedbackEntry(answer.id, rating, reason, note, question, answer.content, System.currentTimeMillis())
+    return FeedbackEntry(answer.id, rating, reason, note, question, io.pixdroid.feature.chat.component.stripCalendarCard(answer.content), System.currentTimeMillis())
 }

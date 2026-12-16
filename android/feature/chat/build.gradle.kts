@@ -53,6 +53,7 @@ dependencies {
     implementation(libs.camerax.view)
 
     implementation(libs.markdown.renderer.m3)
+    implementation(libs.serialization.json)
 
     debugImplementation(libs.compose.ui.tooling)
 
