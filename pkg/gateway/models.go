@@ -34,6 +34,9 @@ type modelProfileOut struct {
 type modelsOut struct {
 	Profiles []modelProfileOut `json:"profiles"`
 	AutoSwap bool              `json:"auto_swap"`
+	// Usable is how many saved models the running backend can really call; Skipped says why the rest cannot.
+	Usable  int      `json:"usable"`
+	Skipped []string `json:"skipped,omitempty"`
 }
 
 func (s *Server) modelsView() modelsOut {
@@ -53,6 +56,10 @@ func (s *Server) modelsView() modelsOut {
 		}
 	}
 	out := modelsOut{Profiles: []modelProfileOut{}, AutoSwap: auto}
+	if s.models != nil {
+		out.Usable = len(s.models.Status())
+		out.Skipped = s.models.Skipped()
+	}
 	for _, p := range profiles {
 		out.Profiles = append(out.Profiles, modelProfileOut{
 			Name: p.Name, Model: p.Model, BaseURL: p.BaseURL, VisionModel: p.VisionModel,

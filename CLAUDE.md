@@ -84,3 +84,10 @@ Go バックエンドと Android フロントエンドの両方で英語・日�
 - `android-pr.yml` / `android-build.yml`: Android APK ビルド
 - `release.yml`: GoReleaser によるリリース自動化
 - `version-bump.yml`: バージョン番号の自動更新 PR
+
+## リグレッション台帳（同じバグを二度出さない）
+
+バグ修正・機能追加のリリースでは、必ず `tests/regressions.json` にエントリ（id / version / title / cause / expect と、再現手段として `go_test`・`scenario`・`selftest` のいずれか）を追加すること。
+追加は `./build/pixcheck add --id ... --version X.Y.Z --title ... --cause ... --expect ... [--send ... --reply-contains ... | --go-test TestName | --selftest name]` で行う。
+リリース前に `scripts/release-check.sh`（または `make regress`）を実行し、過去の修正をすべて再検証すること。実モデルが必要なシナリオは `PIXCHECK_API_KEY` / `PIXCHECK_MODEL` / `PIXCHECK_BASE_URL` を設定して `--live` を付ける。
+実機でしか確認できない項目はアプリの Debug > Self-test（`selftest` 名で台帳と対応）で確認する。

@@ -1,4 +1,4 @@
-.PHONY: all build install uninstall clean help test build-android build-android-arm64 build-android-x86_64 build-android-arm clean-android
+.PHONY: regress regress-live all build install uninstall clean help test build-android build-android-arm64 build-android-x86_64 build-android-arm clean-android
 
 # Build variables
 BINARY_NAME=pixdroid
@@ -204,3 +204,11 @@ help:
 	@echo "  Binary: $(BINARY_PATH)"
 	@echo "  Install Prefix: $(INSTALL_PREFIX)"
 	@echo "  Workspace: $(WORKSPACE_DIR)"
+
+## regress: replay every fixed bug (tests/regressions.json) against the backend with a scripted model
+regress:
+	@./scripts/release-check.sh
+
+## regress-live: same, plus scenarios that need a real model (PIXCHECK_API_KEY, PIXCHECK_MODEL, PIXCHECK_BASE_URL)
+regress-live:
+	@./scripts/release-check.sh --live

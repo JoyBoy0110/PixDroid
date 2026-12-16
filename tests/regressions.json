@@ -1,0 +1,246 @@
+[
+  {
+    "id": "tool-name-leak",
+    "version": "3.5.1",
+    "type": "fix",
+    "title": "Groq tool call failed with leaked <|channel|> markers",
+    "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
+    "expect": "The tool call is recovered from failed_generation and runs normally.",
+    "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
+  },
+  {
+    "id": "calendar-card",
+    "version": "3.5.2",
+    "type": "fix",
+    "title": "Calendar answer not shown as a card and very slow",
+    "cause": "The model answered through the message tool (card dropped) and took 20-40 s per call.",
+    "expect": "query_events is answered at once with a card and no second model call.",
+    "go_test": "TestFastCalendarReply|TestCalendarCardReachesTheApp|TestCalendarCardOnlyForTheApp"
+  },
+  {
+    "id": "llm-error-short",
+    "version": "3.6.0",
+    "type": "fix",
+    "title": "Long raw LLM error shown to the user",
+    "cause": "The raw provider error text was sent as the reply.",
+    "expect": "Short messages: 'Token limit reached. Switch model.', 'API key rejected...', 'Model not responding...'.",
+    "go_test": "TestShortLLMError"
+  },
+  {
+    "id": "gemini-signature",
+    "version": "3.6.2",
+    "type": "fix",
+    "title": "Auto-swap to Gemini failed with missing thought_signature",
+    "cause": "The Gemini client dropped thought signatures; Gemini 3 rejects tool history made by another model, and that 400 was not treated as swappable.",
+    "expect": "Gemini accepts the history (placeholder signature) and the error triggers a swap to the next model.",
+    "go_test": "TestSwappableThoughtSignature"
+  },
+  {
+    "id": "email-needs-accessibility",
+    "version": "3.6.2",
+    "type": "fix",
+    "title": "Send email only opened the mail app",
+    "cause": "PixDroid's accessibility service was off, so Send could not be pressed; the user just saw the compose screen.",
+    "expect": "With the service off the app opens Accessibility settings and says the email was not sent; with it on, Send is pressed.",
+    "selftest": "accessibility",
+    "scenario": {
+      "send": "send an email to a@example.com saying sup",
+      "mock": {
+        "tool_calls": [
+          {
+            "name": "android",
+            "args": {
+              "action": "compose_email",
+              "to": "a@example.com",
+              "body": "sup",
+              "send": true
+            }
+          }
+        ],
+        "final": "Email sent."
+      },
+      "expect": {
+        "tools_include": [
+          "compose_email"
+        ],
+        "reply_contains": [
+          "sent"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mic-service-crash",
+    "version": "3.6.4",
+    "type": "fix",
+    "title": "Waking the assistant from the background crashed the app",
+    "cause": "Android 14+ refuses to start a microphone foreground service from the background; the SecurityException was uncaught.",
+    "expect": "No crash: a 'Tap to talk' notification is shown instead.",
+    "selftest": "mic_service"
+  },
+  {
+    "id": "wake-always-streaming",
+    "version": "3.6.4",
+    "type": "fix",
+    "title": "Mic seemed to trigger all the time (error code 11)",
+    "cause": "Without an offline wake-word model the phone speech recognizer was used, which keeps the mic open and reconnects every few seconds.",
+    "expect": "The offline model is downloaded automatically and used; error 11 backs off 4 s.",
+    "selftest": "wake_model"
+  },
+  {
+    "id": "model-query",
+    "version": "3.6.5",
+    "type": "feature",
+    "title": "Ask which model is active without spending tokens",
+    "cause": "Feature: the user needed an answer when the model quota is used up.",
+    "expect": "'which model are you' is answered by the app with zero model calls.",
+    "go_test": "TestModelReply",
+    "scenario": {
+      "send": "which model are you?",
+      "expect": {
+        "reply_contains": [
+          "Active model"
+        ],
+        "no_llm_call": true,
+        "max_seconds": 10
+      }
+    }
+  },
+  {
+    "id": "model-switch",
+    "version": "3.6.5",
+    "type": "feature",
+    "title": "'switch model' command",
+    "cause": "Feature: switch to the next saved model with no tokens.",
+    "expect": "With one saved model it says there is nothing to switch to; with two it switches. Zero model calls.",
+    "scenario": {
+      "send": "switch model",
+      "expect": {
+        "reply_contains": [
+          "only one model"
+        ],
+        "no_llm_call": true,
+        "max_seconds": 10
+      }
+    }
+  },
+  {
+    "id": "bare-model-name",
+    "version": "3.6.6",
+    "type": "fix",
+    "title": "Saved Gemini model silently dropped, so auto-swap never happened",
+    "cause": "A model name without a provider prefix (gemini-4-hydrogen) could not be resolved and the profile was skipped without any message.",
+    "expect": "gemini... and claude... names resolve; an unusable profile is logged and refused with the reason.",
+    "go_test": "TestResolveModelBareVendorNames",
+    "selftest": "models_usable"
+  },
+  {
+    "id": "device-roundtrip",
+    "version": "3.6.6",
+    "type": "feature",
+    "title": "Device tool plumbing (phone answers tool requests)",
+    "cause": "Guard: tool requests must reach the phone and its answer must come back to the model.",
+    "expect": "A scripted search_apps call reaches the phone and the final reply arrives.",
+    "scenario": {
+      "send": "open YouTube",
+      "mock": {
+        "tool_calls": [
+          {
+            "name": "android",
+            "args": {
+              "action": "search_apps",
+              "query": "YouTube"
+            }
+          }
+        ],
+        "final": "Opening YouTube."
+      },
+      "phone": {
+        "search_apps": "Found 1 app: YouTube (com.google.android.youtube) [launchable]"
+      },
+      "expect": {
+        "tools_include": [
+          "search_apps"
+        ],
+        "reply_contains": [
+          "YouTube"
+        ],
+        "max_seconds": 20
+      }
+    }
+  },
+  {
+    "id": "live-math",
+    "version": "3.6.6",
+    "type": "feature",
+    "title": "Live: plain question answered without tools",
+    "cause": "Guard against the model calling tools for simple questions.",
+    "expect": "Reply contains 2, no device tools.",
+    "scenario": {
+      "send": "1+1",
+      "live": true,
+      "expect": {
+        "reply_contains": [
+          "2"
+        ],
+        "tools_exclude": [
+          "search_apps",
+          "launch_app"
+        ],
+        "max_seconds": 30
+      }
+    }
+  },
+  {
+    "id": "live-open-app",
+    "version": "3.6.6",
+    "type": "feature",
+    "title": "Live: open an app",
+    "cause": "Guard: the model must use the device tools to open an app.",
+    "expect": "launch_app is requested.",
+    "scenario": {
+      "send": "open YouTube",
+      "live": true,
+      "phone": {
+        "search_apps": "Found 1 app(s) matching \"YouTube\": YouTube (com.google.android.youtube) [launchable] [system]",
+        "launch_app": "Launched YouTube"
+      },
+      "expect": {
+        "tools_include": [
+          "launch_app"
+        ],
+        "max_seconds": 40
+      }
+    }
+  },
+  {
+    "id": "live-email",
+    "version": "3.6.6",
+    "type": "feature",
+    "title": "Live: send an email through the phone's mail app",
+    "cause": "Guard: the model must use compose_email with send=true, not the SMTP tool.",
+    "expect": "compose_email is requested.",
+    "scenario": {
+      "send": "send an email to naor@example.com saying sup",
+      "live": true,
+      "phone": {
+        "compose_email": "Email sent to naor@example.com"
+      },
+      "expect": {
+        "tools_include": [
+          "compose_email"
+        ],
+        "max_seconds": 40
+      }
+    }
+  },
+  {
+    "id": "selftest-checks",
+    "version": "3.7.0",
+    "type": "feature",
+    "title": "Self-test and regression ledger",
+    "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
+    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "selftest": "models_usable"
+  }
+]

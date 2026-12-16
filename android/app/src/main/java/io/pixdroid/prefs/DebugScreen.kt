@@ -67,6 +67,7 @@ internal fun permissionReport(context: Context): String {
 fun DebugScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val api: ConfigApiClient = koinInject()
+    val controller: io.pixdroid.assistant.DeviceController = koinInject()
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf("log") }
     var text by remember { mutableStateOf("Loading…") }
@@ -80,6 +81,10 @@ fun DebugScreen(onBack: () -> Unit) {
     LaunchedEffect(tab, tick) {
         text = "Loading…"
         if (tab == "app") { text = io.pixdroid.AppLog.text(); return@LaunchedEffect }
+        if (tab == "selftest") {
+            text = runCatching { SelfTest.format(SelfTest.run(context, api, controller)) }.getOrElse { "Self-test failed: ${it.message}" }
+            return@LaunchedEffect
+        }
         text = runCatching {
             val body = api.getDebugText(tab)
             if (tab == "tools") permissionReport(context) + "\nBackend\n" + body
@@ -113,6 +118,7 @@ fun DebugScreen(onBack: () -> Unit) {
             Text(if (showNotif) "Backend notification: visible (debug)" else "Backend notification: hidden (quiet)", color = TextPrimary)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FilterChip(selected = tab == "selftest", onClick = { tab = "selftest" }, label = { Text("Self-test") })
             FilterChip(selected = tab == "log", onClick = { tab = "log" }, label = { Text("Log") })
             FilterChip(selected = tab == "tools", onClick = { tab = "tools" }, label = { Text("Tools and permissions") })
             FilterChip(selected = tab == "app", onClick = { tab = "app" }, label = { Text("App events") })
@@ -136,10 +142,10 @@ fun DebugScreen(onBack: () -> Unit) {
             if (tab == "app") OutlinedButton(onClick = { io.pixdroid.AppLog.clear(); tick++ }) { Text("Clear") }
         }
         Text(
-            if (tab == "app") "Wake-up, services and the last crash. Say the wake name, then Refresh." else if (tab == "log") "Newest at the bottom. Send a message in the chat, then Refresh." else "What the backend will offer the model, from the saved settings.",
+            if (tab == "selftest") "Checks the things that have broken before. Costs no tokens. Copy it and send it to Claude." else if (tab == "app") "Wake-up, services and the last crash. Say the wake name, then Refresh." else if (tab == "log") "Newest at the bottom. Send a message in the chat, then Refresh." else "What the backend will offer the model, from the saved settings.",
             color = TextSecondary, style = MaterialTheme.typography.bodySmall
         )
-        GlassCard(when (tab) { "log" -> "Agent log"; "app" -> "App events"; else -> "Tools and permissions" }) {
+        GlassCard(when (tab) { "log" -> "Agent log"; "app" -> "App events"; "selftest" -> "Self-test"; else -> "Tools and permissions" }) {
             Text(
                 text, color = TextPrimary, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())

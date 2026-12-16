@@ -1,0 +1,108 @@
+package io.pixdroid.prefs
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import io.pixdroid.AppLog
+import io.pixdroid.assistant.DeviceController
+import io.pixdroid.backend.config.ConfigApiClient
+import io.pixdroid.wake.VoskModelManager
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+
+/** One thing the assistant depends on. [name] matches the `selftest` field of tests/regressions.json. */
+data class Check(val name: String, val ok: Boolean, val detail: String, val fix: String = "")
+
+/**
+ * Checks everything that has broken before, in one tap, and prints a block to paste into the chat.
+ * Costs no tokens: it only reads phone state and the backend's settings.
+ */
+object SelfTest {
+    suspend fun run(context: Context, api: ConfigApiClient, controller: DeviceController): List<Check> {
+        fun has(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+        val out = mutableListOf<Check>()
+
+        val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        out += Check("version", true, version ?: "unknown")
+
+        out += Check(
+            "accessibility", controller.isAvailable,
+            if (controller.isAvailable) "service connected" else "service is OFF: email/WhatsApp cannot press Send",
+            "Settings > Accessibility > PixDroid"
+        )
+        val overlay = Settings.canDrawOverlays(context)
+        out += Check("overlay", overlay, if (overlay) "allowed" else "'Display over other apps' is off", "Settings > Apps > PixDroid > Display over other apps")
+        val mic = has(Manifest.permission.RECORD_AUDIO)
+        out += Check("mic_permission", mic, if (mic) "granted" else "microphone permission missing")
+        val micService = mic && has(Manifest.permission.FOREGROUND_SERVICE_MICROPHONE)
+        out += Check("mic_service", micService, if (micService) "microphone service allowed (Android may still refuse it from the background; a 'Tap to talk' notification is the fallback)" else "microphone service not allowed")
+        val listener = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+        out += Check("notification_access", listener, if (listener) "enabled" else "off: 'read notifications' will not work")
+        val battery = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(context.packageName) == true
+        out += Check("battery", battery, if (battery) "unrestricted" else "battery optimisation is on: the wake word may be killed", "Settings > Apps > PixDroid > Battery > Unrestricted")
+
+        val lang = PixPrefs.from(context).wakeLanguage
+        val model = VoskModelManager.isInstalled(context, lang)
+        out += Check("wake_model", model, if (model) "offline model ($lang) installed: silent listening" else "offline model ($lang) NOT installed: the phone's recognizer is used (clicks, mic icon)")
+
+        val crashes = AppLog.crashes()
+        out += Check("crashes", crashes.isBlank(), if (crashes.isBlank()) "none recorded" else "a crash is recorded: see Debug > Log, top")
+
+        out += backendChecks(api)
+        return out
+    }
+
+    private suspend fun backendChecks(api: ConfigApiClient): List<Check> {
+        val models: JsonObject = try {
+            api.getModels()
+        } catch (e: Exception) {
+            return listOf(Check("backend", false, "cannot reach the backend: ${e.message}", "Restart the app"))
+        }
+        val out = mutableListOf(Check("backend", true, "reachable"))
+        out += parseModels(models)
+        return out
+    }
+
+    /** Pure so it can be unit tested: turns the /api/models answer into checks. */
+    fun parseModels(models: JsonObject): List<Check> {
+        val profiles: JsonArray = models["profiles"]?.jsonArray ?: JsonArray(emptyList())
+        val saved = profiles.size
+        val usable = models["usable"]?.jsonPrimitive?.intOrNull ?: saved
+        val auto = models["auto_swap"]?.jsonPrimitive?.booleanOrNull == true
+        val skipped = models["skipped"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+        val out = mutableListOf<Check>()
+        out += Check("models_saved", saved > 0, "$saved saved")
+        out += Check(
+            "models_usable", usable == saved && saved > 0,
+            if (usable == saved) "$usable of $saved usable" else "only $usable of $saved usable: ${skipped.joinToString("; ").ifEmpty { "restart the app" }}",
+            "Edit the model: use provider/model, for example gemini/gemini-3-flash"
+        )
+        out += Check(
+            "auto_swap", auto && usable >= 2,
+            when {
+                usable < 2 -> "needs two usable models to swap"
+                auto -> "on"
+                else -> "off"
+            },
+            "Models > Automatic swap"
+        )
+        return out
+    }
+
+    fun format(checks: List<Check>): String = buildString {
+        val bad = checks.count { !it.ok }
+        appendLine("PixDroid self-test: ${checks.size - bad} ok, $bad need attention")
+        for (c in checks) {
+            appendLine("${if (c.ok) "[ok]  " else "[FAIL]"} ${c.name}: ${c.detail}")
+            if (!c.ok && c.fix.isNotEmpty()) appendLine("        fix: ${c.fix}")
+        }
+    }
+}

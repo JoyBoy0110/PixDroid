@@ -228,3 +228,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.6.6
 - Fix: a saved model whose name has no provider prefix (for example `gemini-4-hydrogen`) was silently dropped, so the app saw only one model and never swapped. Bare `gemini…` / `claude…` names are now recognised, a saved model that cannot be built is logged and refused with the reason, and it no longer disappears silently.
+
+### 3.7.0
+- Debug → Self-test: one tap checks accessibility, overlay, microphone, wake model, battery, crashes, backend, and whether every saved model is really usable. Costs no tokens.
+- `tests/regressions.json` records every fixed bug with its cause and expected result; `scripts/release-check.sh` (or `make regress`) replays all of them against the real backend with a pretend phone, so a fixed bug cannot return unnoticed. `make regress-live` adds scenarios that need a real model.
+- `/api/models` now reports how many saved models the backend can really use and why any were skipped.

@@ -51,3 +51,4 @@ local.properties
 
 # Added by goreleaser init:
 dist/
+tests/last-run.md
