@@ -131,3 +131,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Assistant debug**: Debug → App events now logs the overlay, phases, what it heard and errors; "Test assistant overlay" button opens it without the wake word.
 - **Chat look**: glassy gradient bubbles and a Siri-style glow along the bottom while the assistant works.
 - **Faster actions**: the assistant no longer double-checks a successful action with extra tool calls.
+
+### 2.10.3
+- **Slow-call guard** (LLM settings → "Retry slow replies after", default 10 s, 0 = off): a model call that has produced nothing for that long is abandoned and asked again once. It wraps every model call (chat, summaries, translate, event extraction, sub-agents). Hosted models sometimes stall one request for 20 s+ that normally takes 0.5 s.

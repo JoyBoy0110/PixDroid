@@ -49,7 +49,9 @@ type LLMConfig struct {
 	APIKey string `json:"api_key" label:"API Key" env:"PIXDROID_LLM_API_KEY"`
 	// VisionModel is used instead of Model for turns that contain an image (optional).
 	VisionModel string `json:"vision_model" label:"Vision Model" env:"PIXDROID_LLM_VISION_MODEL"`
-	BaseURL     string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
+	// RetrySlowAfter abandons and repeats a model call that has produced nothing for this many seconds (0 = off).
+	RetrySlowAfter int    `json:"retry_slow_after" label:"Retry slow replies after (seconds, 0 = off)" env:"PIXDROID_LLM_RETRY_SLOW_AFTER"`
+	BaseURL        string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
 }
 
 type Config struct {
@@ -403,7 +405,8 @@ func DefaultConfig() *Config {
 	return &Config{
 		Version: ConfigVersion,
 		LLM: LLMConfig{
-			Model: "",
+			RetrySlowAfter: 10,
+			Model:          "",
 		},
 		Agents: AgentsConfig{
 			Defaults: AgentDefaults{
