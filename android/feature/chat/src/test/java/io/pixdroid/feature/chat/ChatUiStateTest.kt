@@ -71,4 +71,48 @@ class ChatUiStateTest {
 
         assertEquals(true, state.canLoadMore)
     }
+
+    private fun msg(id: String, text: String, sender: io.pixdroid.core.domain.model.MessageSender) =
+        io.pixdroid.core.domain.model.ChatMessage(
+            id = id, content = text, sender = sender, timestamp = 1L,
+            status = io.pixdroid.core.domain.model.MessageStatus.RECEIVED
+        )
+
+    @Test
+    fun `not stuck while the wait is short`() {
+        assertNull(ChatUiState(waitingMs = 10_000).stuckReason)
+    }
+
+    @Test
+    fun `stuck after the wait passes the limit`() {
+        val reason = ChatUiState(waitingMs = ChatUiState.STUCK_AFTER_MS + 1000).stuckReason
+        assertTrue(reason!!.startsWith("No answer after"))
+    }
+
+    @Test
+    fun `stuck when the agent answers with an error right after the user`() {
+        val s = ChatUiState(
+            messages = listOf(
+                msg("2", "Sorry, the request failed: timed out", io.pixdroid.core.domain.model.MessageSender.AGENT),
+                msg("1", "what do I have today", io.pixdroid.core.domain.model.MessageSender.USER),
+            )
+        )
+        assertTrue(s.stuckReason != null)
+    }
+
+    @Test
+    fun `a normal answer is not stuck`() {
+        val s = ChatUiState(
+            messages = listOf(
+                msg("2", "You have a stand-up at 9:15.", io.pixdroid.core.domain.model.MessageSender.AGENT),
+                msg("1", "what do I have today", io.pixdroid.core.domain.model.MessageSender.USER),
+            )
+        )
+        assertNull(s.stuckReason)
+    }
+
+    @Test
+    fun `failure detection covers hebrew`() {
+        assertTrue(ChatUiState.looksLikeFailure("יש שגיאה בבקשה"))
+    }
 }

@@ -19,6 +19,8 @@ import io.pixdroid.core.ui.component.PixMascot
 import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.feature.chat.component.EmptyChat
+import io.pixdroid.feature.chat.HandOff
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -253,7 +255,11 @@ fun ChatScreen(
                             Column {
                                 Text(stringResource(R.string.chat_title), color = TextPrimary)
                                 Text(
-                                    uiState.statusLabel ?: stringResource(R.string.chat_tagline),
+                                    uiState.statusLabel
+                                        ?: uiState.lastResponseMs?.let {
+                                            stringResource(R.string.chat_answered_in, it / 1000f)
+                                        }
+                                        ?: stringResource(R.string.chat_tagline),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondary,
                                 )
@@ -287,6 +293,7 @@ fun ChatScreen(
                         messages = uiState.messages,
                         listState = listState,
                         isLoadingMore = uiState.isLoadingMore,
+                        streamingText = uiState.streamingText,
                         onEdit = { viewModel.onEvent(ChatEvent.OnMessageEdit(it)) },
                         onReuse = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) },
                         modifier = Modifier.fillMaxSize()
@@ -301,7 +308,29 @@ fun ChatScreen(
                     }
                 }
 
-                StatusIndicator(label = uiState.statusLabel)
+                uiState.stuckReason?.let { reason ->
+                    SuggestionChip(
+                        onClick = {
+                            val text = HandOff.buildText(reason, uiState.messages)
+                            HandOff.share(context, text)
+                        },
+                        label = { Text(stringResource(R.string.chat_ask_claude), color = TextPrimary) },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+
+                val waiting = uiState.waitingMs
+                StatusIndicator(
+                    label = if (waiting != null) {
+                        stringResource(
+                            R.string.chat_thinking_timer,
+                            uiState.statusLabel ?: stringResource(R.string.chat_thinking),
+                            waiting / 1000f
+                        )
+                    } else {
+                        uiState.statusLabel
+                    }
+                )
 
                 ImagePreviewRow(
                     images = uiState.pendingImages,

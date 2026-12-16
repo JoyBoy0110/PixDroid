@@ -36,6 +36,7 @@ class ChatRepositoryImpl(
 
     private val _displayLimit = MutableStateFlow(INITIAL_LOAD_COUNT)
     private val _statusLabel = MutableStateFlow<String?>(null)
+    private val _streamingText = MutableStateFlow("")
 
     @Suppress("OPT_IN_USAGE")
     override val messages: StateFlow<List<ChatMessage>> =
@@ -49,16 +50,24 @@ class ChatRepositoryImpl(
 
     override val statusLabel: StateFlow<String?> = _statusLabel.asStateFlow()
 
+    override val streamingText: StateFlow<String> = _streamingText.asStateFlow()
+
     init {
         scope.launch {
             webSocketClient.incomingMessages.collect { dto ->
                 when (dto.type) {
                     "status" -> _statusLabel.value = dto.content
                     "status_end" -> _statusLabel.value = null
+                    "delta" -> {
+                        _statusLabel.value = null
+                        _streamingText.value += dto.content
+                    }
+                    "delta_end" -> _streamingText.value = ""
                     "tool_request" -> handleToolRequest(dto.content)
                     "exit", "setup_required" -> { /* ignored in chat mode */ }
                     else -> {
                         _statusLabel.value = null
+                        _streamingText.value = ""
                         val entity = MessageMapper.toEntity(dto)
                         messageDao.insert(entity)
                     }

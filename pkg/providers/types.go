@@ -51,3 +51,10 @@ type ToolFunctionDefinition struct {
 	Description string                 `json:"description"`
 	Parameters  map[string]interface{} `json:"parameters"`
 }
+
+// StreamingProvider is implemented by providers that can stream text as it is generated.
+// onDelta receives each text fragment; the returned response is the complete result,
+// including any tool calls, exactly as Chat would return it.
+type StreamingProvider interface {
+	ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error)
+}

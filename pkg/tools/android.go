@@ -12,7 +12,8 @@ import (
 	"github.com/google/uuid"
 )
 
-const androidToolTimeout = 15 * time.Second
+// Long enough for actions that wait on the user (permission prompt, calendar picker).
+const androidToolTimeout = 45 * time.Second
 
 var (
 	packageNameRe  = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$`)
@@ -35,6 +36,7 @@ type AndroidTool struct {
 	chatID       string
 	clientType   string
 	cfg          config.AndroidToolsConfig
+	focus        map[string]bool
 }
 
 func NewAndroidTool(cfg config.AndroidToolsConfig) *AndroidTool {
@@ -50,11 +52,11 @@ func (t *AndroidTool) SetClientType(ct string) {
 }
 
 func (t *AndroidTool) Description() string {
-	return buildDescription(enabledActions(t.cfg, t.clientType))
+	return buildDescription(t.advertisedActions())
 }
 
 func (t *AndroidTool) Parameters() map[string]interface{} {
-	return buildParameters(enabledActions(t.cfg, t.clientType))
+	return buildParameters(t.advertisedActions())
 }
 
 func (t *AndroidTool) SetContext(channel, chatID string) {
@@ -361,7 +363,7 @@ func (t *AndroidTool) sendAndWait(ctx context.Context, action string, params map
 		return SilentResult(content)
 	case <-time.After(androidToolTimeout):
 		DeviceResponseWaiter.Cleanup(requestID)
-		return ErrorResult("android tool request timed out (15s)")
+		return ErrorResult("android tool request timed out (45s). The phone may be waiting for the user (permission or selection dialog); do not retry immediately.")
 	case <-ctx.Done():
 		DeviceResponseWaiter.Cleanup(requestID)
 		return ErrorResult("android tool request cancelled")

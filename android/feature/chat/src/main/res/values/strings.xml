@@ -57,4 +57,9 @@
     <string name="suggest_notifications">Summarize my notifications</string>
     <string name="suggest_alarm">Set an alarm for 7:00</string>
     <string name="suggest_remember">Remember that I like short answers</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_thinking_timer">%1$s · %2$.1fs</string>
+    <string name="chat_answered_in">Answered in %1$.1fs</string>
+    <string name="chat_ask_claude">Stuck? Ask Claude</string>
+    <string name="suggest_daily_review">Give me my daily review</string>
 </resources>

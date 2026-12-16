@@ -175,21 +175,49 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
     }
 }
 
-/** Downloads and unpacks the small English Vosk model (~40 MB) on demand. */
+/** An offline recognition language the user can download. */
+data class OfflineLanguage(val code: String, val label: String, val file: String, val sizeMb: Int) {
+    val url: String get() = "https://alphacephei.com/vosk/models/$file"
+}
+
+/**
+ * Downloads and unpacks small Vosk models on demand. Hebrew is not available from Vosk,
+ * so Hebrew wake names use the phone's own speech recognizer instead.
+ */
 object VoskModelManager {
-    private const val URL_EN = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+    val LANGUAGES = listOf(
+        OfflineLanguage("en", "English (US)", "vosk-model-small-en-us-0.15.zip", 40),
+        OfflineLanguage("fr", "French", "vosk-model-small-fr-0.22.zip", 41),
+        OfflineLanguage("de", "German", "vosk-model-small-de-0.15.zip", 45),
+        OfflineLanguage("es", "Spanish", "vosk-model-small-es-0.42.zip", 39),
+        OfflineLanguage("ru", "Russian", "vosk-model-small-ru-0.22.zip", 45),
+        OfflineLanguage("it", "Italian", "vosk-model-small-it-0.22.zip", 48),
+        OfflineLanguage("pt", "Portuguese", "vosk-model-small-pt-0.3.zip", 31),
+        OfflineLanguage("ja", "Japanese", "vosk-model-small-ja-0.22.zip", 48),
+        OfflineLanguage("tr", "Turkish", "vosk-model-small-tr-0.3.zip", 35),
+        OfflineLanguage("hi", "Hindi", "vosk-model-small-hi-0.22.zip", 42),
+        OfflineLanguage("cn", "Chinese", "vosk-model-small-cn-0.22.zip", 42),
+        OfflineLanguage("nl", "Dutch", "vosk-model-small-nl-0.22.zip", 39),
+        OfflineLanguage("pl", "Polish", "vosk-model-small-pl-0.22.zip", 50),
+        OfflineLanguage("fa", "Persian", "vosk-model-small-fa-0.42.zip", 53),
+    )
 
-    fun modelDir(context: Context): File = File(context.filesDir, "vosk/model-en")
+    fun modelDir(context: Context, code: String = "en"): File = File(context.filesDir, "vosk/model-$code")
 
-    fun isInstalled(context: Context): Boolean = File(modelDir(context), "am").exists()
+    fun isInstalled(context: Context, code: String = "en"): Boolean = File(modelDir(context, code), "am").exists()
+
+    fun delete(context: Context, code: String) {
+        modelDir(context, code).deleteRecursively()
+    }
 
     /** Blocking download; call from a background thread. Returns true on success. */
-    fun download(context: Context, onProgress: (Int) -> Unit = {}): Boolean {
+    fun download(context: Context, code: String = "en", onProgress: (Int) -> Unit = {}): Boolean {
+        val lang = LANGUAGES.firstOrNull { it.code == code } ?: return false
         return try {
-            val target = modelDir(context)
+            val target = modelDir(context, code)
             target.deleteRecursively()
             target.mkdirs()
-            val conn = URL(URL_EN).openConnection() as HttpURLConnection
+            val conn = URL(lang.url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15000
             conn.readTimeout = 30000
             val total = conn.contentLength.toLong().coerceAtLeast(1)
@@ -213,18 +241,18 @@ object VoskModelManager {
                                     if (n < 0) break
                                     o.write(b, 0, n)
                                     read += n
+                                    onProgress((read * 100 / total).coerceIn(0, 99).toInt())
                                 }
                             }
                         }
                     }
-                    onProgress(((read * 100) / (total * 1)).coerceIn(0, 99).toInt())
                     entry = zip.nextEntry
                 }
             }
             onProgress(100)
-            isInstalled(context)
+            isInstalled(context, code)
         } catch (e: Exception) {
-            modelDir(context).deleteRecursively()
+            modelDir(context, code).deleteRecursively()
             false
         }
     }

@@ -421,6 +421,20 @@ func (al *AgentLoop) ProcessDirectWithChannel(ctx context.Context, content, sess
 
 // ProcessHeartbeat processes a heartbeat request without session history.
 // Each heartbeat is independent and doesn't accumulate context.
+// LastMainChannel returns the channel and chat ID of the most recent app ("main") session,
+// or empty strings when none exists or it is internal.
+func (al *AgentLoop) LastMainChannel() (string, string) {
+	last := al.state.GetLastMainChannel()
+	if last == "" {
+		last = al.state.GetLastChannel()
+	}
+	parts := strings.SplitN(last, ":", 2)
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" || constants.IsInternalChannel(parts[0]) {
+		return "", ""
+	}
+	return parts[0], parts[1]
+}
+
 func (al *AgentLoop) ProcessHeartbeat(ctx context.Context, content, channel, chatID string) (string, error) {
 	return al.runAgentLoop(ctx, processOptions{
 		SessionKey:      "heartbeat",
@@ -630,6 +644,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		opts.InputMode,
 		opts.ResolvedUser,
 	)
+	applyPersonality(messages, opts.Metadata["personality"])
 
 	// 3. Save user message to session (with media if present)
 	userContent := opts.UserMessage
@@ -749,6 +764,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.Message, opts processOptions, currentStatus *atomic.Value) (string, int, error) {
 	iteration := 0
 	var finalContent string
+	usedAndroidCats := map[string]bool{}
 
 	// Use locale from opts (set by processMessage), default to "en"
 	locale := opts.Locale
@@ -771,6 +787,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				"iteration": iteration,
 				"max":       al.maxIterations,
 			})
+
+		// Only advertise the android categories this request can plausibly need; the full
+		// 47-action schema otherwise costs thousands of tokens on every LLM call.
+		al.focusAndroidTools(messages, usedAndroidCats)
 
 		// Build tool definitions
 		providerToolDefs := al.tools.ToProviderDefs()
@@ -807,7 +827,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			if al.temperature > 0 {
 				llmOpts["temperature"] = al.temperature
 			}
-			response, err = al.provider.Chat(ctx, messages, providerToolDefs, al.model, llmOpts)
+			response, err = al.callLLM(ctx, messages, providerToolDefs, llmOpts, opts)
 
 			if err == nil {
 				break // Success
@@ -865,6 +885,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					opts.InputMode,
 					opts.ResolvedUser,
 				)
+				applyPersonality(messages, opts.Metadata["personality"])
 
 				continue
 			}
@@ -926,10 +947,24 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Save assistant message with tool calls to session
 		al.sessions.AddFullMessage(opts.SessionKey, assistantMsg)
 
+		// Rate-limit check up front (once per call), then run independent calls concurrently.
+		limitErrs := make([]error, len(response.ToolCalls))
+		for i := range response.ToolCalls {
+			limitErrs[i] = al.rateLimiter.checkToolCall()
+		}
+		prefetched := al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
+
 		// Execute tool calls
-		for _, tc := range response.ToolCalls {
+		for idx, tc := range response.ToolCalls {
+			if tc.Name == "android" {
+				if a, _ := tc.Arguments["action"].(string); a != "" {
+					if c := tools.ActionCategory(a); c != "" {
+						usedAndroidCats[c] = true
+					}
+				}
+			}
 			// Check tool call rate limit
-			if err := al.rateLimiter.checkToolCall(); err != nil {
+			if err := limitErrs[idx]; err != nil {
 				logger.WarnCF("agent", "Tool call rate limited",
 					map[string]interface{}{
 						"tool":      tc.Name,
@@ -983,7 +1018,12 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				}
 			}
 
-			toolResult := al.tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, opts.Channel, opts.ChatID, asyncCallback)
+			var toolResult *tools.ToolResult
+			if r, ok := prefetched[idx]; ok {
+				toolResult = r
+			} else {
+				toolResult = al.tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, opts.Channel, opts.ChatID, asyncCallback)
+			}
 
 			// Send ForUser content to user immediately if not Silent
 			if !toolResult.Silent && toolResult.ForUser != "" && opts.SendResponse {
@@ -1435,4 +1475,156 @@ func (al *AgentLoop) handleCommand(ctx context.Context, msg bus.InboundMessage, 
 	}
 
 	return "", false
+}
+
+// focusAndroidTools restricts the android tool's advertised actions to the categories
+// suggested by the latest user messages plus any already used in this turn.
+// When nothing can be inferred it advertises everything, so capability is never lost.
+func (al *AgentLoop) focusAndroidTools(messages []providers.Message, used map[string]bool) {
+	tool, ok := al.tools.Get("android")
+	if !ok {
+		return
+	}
+	at, ok := tool.(*tools.AndroidTool)
+	if !ok {
+		return
+	}
+	var recent []string
+	for i := len(messages) - 1; i >= 0 && len(recent) < 2; i-- {
+		if messages[i].Role == "user" && messages[i].Content != "" {
+			recent = append(recent, messages[i].Content)
+		}
+	}
+	set := map[string]bool{}
+	for _, text := range recent {
+		for _, c := range tools.ClassifyAndroidCategories(text) {
+			set[c] = true
+		}
+	}
+	if len(set) == 0 {
+		at.SetFocus(nil)
+		return
+	}
+	for c := range used {
+		set[c] = true
+	}
+	cats := make([]string, 0, len(set))
+	for c := range set {
+		cats = append(cats, c)
+	}
+	at.SetFocus(cats)
+}
+
+// prefetchParallel runs tool calls concurrently when the response contains several
+// independent calls. Anything that depends on order (UI taps, device state, app
+// launches) disables parallelism for the whole batch. Returns results keyed by index.
+func (al *AgentLoop) prefetchParallel(ctx context.Context, calls []providers.ToolCall, limitErrs []error, opts processOptions) map[int]*tools.ToolResult {
+	if len(calls) < 2 {
+		return nil
+	}
+	for _, tc := range calls {
+		if tc.Name == "android" {
+			a, _ := tc.Arguments["action"].(string)
+			if tools.IsOrderSensitive(a) {
+				return nil
+			}
+		} else if !parallelSafeTool(tc.Name) {
+			return nil
+		}
+	}
+	results := make(map[int]*tools.ToolResult, len(calls))
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for i, tc := range calls {
+		if limitErrs[i] != nil {
+			continue
+		}
+		wg.Add(1)
+		go func(i int, tc providers.ToolCall) {
+			defer wg.Done()
+			r := al.tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, opts.Channel, opts.ChatID, nil)
+			mu.Lock()
+			results[i] = r
+			mu.Unlock()
+		}(i, tc)
+	}
+	wg.Wait()
+	return results
+}
+
+// parallelSafeTool lists read-only tools that can run side by side.
+func parallelSafeTool(name string) bool {
+	switch name {
+	case "web_search", "web_fetch", "read_file", "list_dir":
+		return true
+	}
+	return false
+}
+
+// callLLM calls the provider, streaming text to the app as it is generated when the client
+// supports it. Streaming problems fall back to a normal request, so it can only make
+// replies appear sooner, never break them.
+func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, defs []providers.ToolDefinition, llmOpts map[string]interface{}, opts processOptions) (*providers.LLMResponse, error) {
+	sp, ok := al.provider.(providers.StreamingProvider)
+	if !ok || opts.Channel != "websocket" || opts.InputMode == "voice" || opts.InputMode == "assistant" {
+		return al.provider.Chat(ctx, messages, defs, al.model, llmOpts)
+	}
+
+	var pending strings.Builder
+	var last time.Time
+	streamed := false
+	send := func(typ, content string) {
+		al.bus.PublishOutbound(bus.OutboundMessage{Channel: opts.Channel, ChatID: opts.ChatID, Content: content, Type: typ})
+	}
+	flush := func() {
+		if pending.Len() > 0 {
+			send("delta", pending.String())
+			pending.Reset()
+			last = time.Now()
+		}
+	}
+	resp, err := sp.ChatStream(ctx, messages, defs, al.model, llmOpts, func(d string) {
+		streamed = true
+		pending.WriteString(d)
+		if time.Since(last) > 60*time.Millisecond {
+			flush()
+		}
+	})
+	flush()
+	if err == nil && len(resp.ToolCalls) == 0 {
+		return resp, nil // the final reply replaces the streamed text on the client
+	}
+	if streamed {
+		send("delta_end", "") // drop partial or commentary text before tools run / fallback
+	}
+	if err == nil {
+		return resp, nil
+	}
+	if ctx.Err() != nil {
+		return nil, err
+	}
+	logger.WarnCF("agent", "Streaming failed, falling back to a normal request", map[string]interface{}{"error": err.Error()})
+	return al.provider.Chat(ctx, messages, defs, al.model, llmOpts)
+}
+
+const maxPersonalityChars = 1200
+
+// applyPersonality inserts the user's chosen personality into the system prompt, just before
+// the clock so everything above it stays a stable, cacheable prefix. Empty text is a no-op.
+func applyPersonality(messages []providers.Message, personality string) {
+	personality = strings.TrimSpace(personality)
+	if personality == "" || len(messages) == 0 || messages[0].Role != "system" {
+		return
+	}
+	if r := []rune(personality); len(r) > maxPersonalityChars {
+		personality = string(r[:maxPersonalityChars])
+	}
+	section := "\n\n## Personality\nAdopt this personality and tone in every reply. It never overrides safety rules or tool use.\n" + personality
+	const marker = "\n\n## Current Time\n"
+	sys := messages[0].Content
+	if i := strings.LastIndex(sys, marker); i >= 0 {
+		messages[0].Content = sys[:i] + section + sys[i:]
+	} else {
+		messages[0].Content = sys + section
+	}
 }

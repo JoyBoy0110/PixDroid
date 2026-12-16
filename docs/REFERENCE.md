@@ -249,6 +249,14 @@ Each entry is keyed by server name. Stdio and HTTP transports are supported.
 | `enabled` | `true` | `PIXDROID_HEARTBEAT_ENABLED` | Enable periodic heartbeat |
 | `interval` | `30` | `PIXDROID_HEARTBEAT_INTERVAL` | Interval in minutes (min 5) |
 
+### Daily Review (`daily_review`)
+
+| Key | Default | Env | Description |
+|-----|---------|-----|-------------|
+| `enabled` | `false` | `PIXDROID_DAILY_REVIEW_ENABLED` | Send a daily review once a day |
+| `time` | `08:00` | `PIXDROID_DAILY_REVIEW_TIME` | Local time (HH:MM) |
+| `prompt` | built-in | `PIXDROID_DAILY_REVIEW_PROMPT` | Prompt used to build the review (calendar, notifications, memory reminders) |
+
 ### Rate Limits (`rate_limits`)
 
 | Key | Default | Env | Description |

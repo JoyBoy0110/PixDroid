@@ -82,11 +82,13 @@ class WakeWordService : Service() {
     }
 
     private fun pickEngine(prefs: PixPrefs, names: List<String>): WakeEngine {
-        val offlineOk = names.all { n -> n.all { it.code < 128 } } && VoskModelManager.isInstalled(this)
+        val lang = prefs.wakeLanguage
+        // Vosk models only cover their own language's alphabet; Hebrew names always use the phone recognizer.
+        val hebrew = names.any { n -> n.any { it in '\u0590'..'\u05FF' } }
+        val offlineOk = !hebrew && VoskModelManager.isInstalled(this, lang)
         return when (prefs.wakeEngine) {
             "google" -> SpeechWakeEngine(this)
-            "offline" -> if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this)) else SpeechWakeEngine(this)
-            else -> if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this)) else SpeechWakeEngine(this)
+            else -> if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this, lang)) else SpeechWakeEngine(this)
         }
     }
 

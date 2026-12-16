@@ -99,7 +99,8 @@ class AssistantConnectionImpl(
         val dto = WsIncoming(
             content = text,
             images = images.ifEmpty { null },
-            inputMode = inputMode
+            inputMode = inputMode,
+            personality = io.pixdroid.core.data.remote.PersonalitySource.current()
         )
         wsClient.send(dto)
     }

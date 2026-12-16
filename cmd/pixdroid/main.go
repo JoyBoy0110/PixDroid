@@ -27,6 +27,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/channels"
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/JoyBoy0110/pixdroid/pkg/cron"
+	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
 	"github.com/JoyBoy0110/pixdroid/pkg/gateway"
 	"github.com/JoyBoy0110/pixdroid/pkg/heartbeat"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
@@ -597,6 +598,27 @@ func gatewayCmd() {
 			}
 			return tools.SilentResult(response)
 		})
+
+		dailyReview := dailyreview.New(cfg.DataPath(), cfg.DailyReview.Enabled, cfg.DailyReview.Time, cfg.DailyReview.Prompt)
+		dailyReview.Handle = func(prompt string) (string, error) {
+			channel, chatID := agentLoop.LastMainChannel()
+			if channel == "" || chatID == "" {
+				return "", fmt.Errorf("no app session to deliver the daily review to yet")
+			}
+			return agentLoop.ProcessHeartbeat(context.Background(), prompt, channel, chatID)
+		}
+		dailyReview.Send = func(text string) {
+			channel, chatID := agentLoop.LastMainChannel()
+			if channel == "" || chatID == "" {
+				return
+			}
+			msgBus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: chatID, Content: text})
+		}
+		dailyReview.Start()
+		defer dailyReview.Stop()
+		if cfg.DailyReview.Enabled {
+			fmt.Printf("✓ Daily review scheduled for %s\n", cfg.DailyReview.Time)
+		}
 
 		if err := cronService.Start(); err != nil {
 			fmt.Printf("Error starting cron service: %v\n", err)

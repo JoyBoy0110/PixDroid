@@ -51,6 +51,7 @@ fun MessageBubble(
     message: ChatMessage,
     onEdit: (String) -> Unit = {},
     onReuse: (String) -> Unit = {},
+    showMenu: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isUser = message.sender == MessageSender.USER
@@ -81,7 +82,7 @@ fun MessageBubble(
                 .widthIn(max = 300.dp)
                 .combinedClickable(
                     onClick = {},
-                    onLongClick = { if (message.content.isNotEmpty()) menuOpen = true }
+                    onLongClick = { if (showMenu && message.content.isNotEmpty()) menuOpen = true }
                 )
         ) {
             Column(modifier = Modifier.padding(12.dp)) {

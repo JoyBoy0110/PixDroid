@@ -113,6 +113,7 @@ val appModule = module {
     factory { ObserveMessagesUseCase(get()) }
     factory { ObserveConnectionUseCase(get()) }
     factory { ObserveStatusUseCase(get()) }
+    factory { io.pixdroid.core.domain.usecase.ObserveStreamingUseCase(get()) }
     factory { LoadMoreMessagesUseCase(get()) }
     factory { ConnectChatUseCase(get()) }
     factory { DisconnectChatUseCase(get()) }
@@ -134,7 +135,7 @@ val appModule = module {
     single { SetupApiClient(get()) }
 
     // ViewModel
-    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { AppSettingsViewModel(get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }

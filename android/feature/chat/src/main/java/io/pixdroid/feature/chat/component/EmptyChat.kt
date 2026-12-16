@@ -31,6 +31,7 @@ fun EmptyChat(onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
         stringResource(R.string.suggest_notifications),
         stringResource(R.string.suggest_alarm),
         stringResource(R.string.suggest_remember),
+        stringResource(R.string.suggest_daily_review),
     )
     Column(
         modifier = modifier.padding(24.dp),

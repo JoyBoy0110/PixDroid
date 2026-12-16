@@ -76,8 +76,16 @@ fun PreferencesScreen(onBack: () -> Unit, onOpenMemory: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var calendars by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
     var appPicker by remember { mutableStateOf<Pair<String, List<AppChoice>>?>(null) }
-    var modelInstalled by remember { mutableStateOf(VoskModelManager.isInstalled(context)) }
-    var modelProgress by remember { mutableIntStateOf(-1) }
+    var installedLangs by remember {
+        mutableStateOf(VoskModelManager.LANGUAGES.map { it.code }.filter { VoskModelManager.isInstalled(context, it) }.toSet())
+    }
+    var wakeLang by remember { mutableStateOf(prefs.wakeLanguage) }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    var modelProgress by remember { mutableIntStateOf(0) }
+    var personas by remember { mutableStateOf(prefs.allPersonalities()) }
+    var personaId by remember { mutableStateOf(prefs.personalityId) }
+    var newPersonaName by remember { mutableStateOf("") }
+    var newPersonaText by remember { mutableStateOf("") }
     var recordingName by remember { mutableStateOf<String?>(null) }
     var sampleTick by remember { mutableIntStateOf(0) }
 
@@ -222,28 +230,109 @@ fun PreferencesScreen(onBack: () -> Unit, onOpenMemory: () -> Unit) {
                 }
             }
             Text(
-                "Offline works on-device for English names. Other languages (such as Hebrew) use the " +
-                    "phone's speech recognizer, offline if the language pack is installed, otherwise Google.",
+                "Offline engine uses your downloaded language (below). Hebrew and other unsupported names use the " +
+                    "phone's speech recognizer, offline if its language pack is installed, otherwise Google.",
                 color = TextTertiary, style = MaterialTheme.typography.bodySmall,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    if (modelInstalled) "Offline English model installed"
-                    else if (modelProgress in 0..99) "Downloading… $modelProgress%"
-                    else "Offline English model not installed (40 MB)",
-                    color = TextSecondary, modifier = Modifier.weight(1f),
-                )
-                if (!modelInstalled && modelProgress < 0) Button(onClick = {
-                    modelProgress = 0
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            VoskModelManager.download(context) { p -> modelProgress = p }
-                        }
-                        modelInstalled = ok; modelProgress = -1
-                        if (!ok) message = "Model download failed. Check your connection and try again."
+        }
+
+        GlassCard("Offline languages") {
+            Text(
+                "Download a language to recognize wake-up names fully on-device. The selected one is used for " +
+                    "wake-up listening. Hebrew isn't available offline from this engine; for Hebrew, install the " +
+                    "Hebrew pack in the Google app (Settings → Voice → Offline speech recognition).",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+            )
+            VoskModelManager.LANGUAGES.forEach { lang ->
+                val installed = installedLangs.contains(lang.code)
+                val busy = downloading == lang.code
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "${lang.label}  ·  ${lang.sizeMb} MB" +
+                            (if (busy) "  ·  $modelProgress%" else "") +
+                            (if (installed && wakeLang == lang.code) "  ·  in use" else ""),
+                        color = TextPrimary, modifier = Modifier.weight(1f),
+                    )
+                    if (installed) {
+                        if (wakeLang != lang.code) TextButton(onClick = {
+                            wakeLang = lang.code; prefs.wakeLanguage = lang.code
+                        }) { Text("Use") }
+                        TextButton(onClick = {
+                            VoskModelManager.delete(context, lang.code)
+                            installedLangs = installedLangs - lang.code
+                        }) { Text("Delete") }
+                    } else {
+                        TextButton(enabled = downloading == null, onClick = {
+                            downloading = lang.code; modelProgress = 0
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    VoskModelManager.download(context, lang.code) { p -> modelProgress = p }
+                                }
+                                downloading = null
+                                if (ok) {
+                                    installedLangs = installedLangs + lang.code
+                                    if (installedLangs.size == 1) { wakeLang = lang.code; prefs.wakeLanguage = lang.code }
+                                } else {
+                                    message = "Download failed. Check your connection and try again."
+                                }
+                            }
+                        }) { Text(if (busy) "Downloading…" else "Download") }
                     }
-                }) { Text("Download") }
+                }
             }
+        }
+
+        GlassCard("Personality") {
+            Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+            personas.forEach { p ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { personaId = p.id; prefs.personalityId = p.id }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.RadioButton(selected = personaId == p.id, onClick = {
+                        personaId = p.id; prefs.personalityId = p.id
+                    })
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        Text(p.name, color = TextPrimary)
+                        Text(p.text, color = TextTertiary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                    }
+                    if (!p.builtIn) TextButton(onClick = {
+                        prefs.customPersonalities = prefs.customPersonalities.filter { it.id != p.id }
+                        personas = prefs.allPersonalities()
+                        if (personaId == p.id) { personaId = personas.first().id; prefs.personalityId = personaId }
+                    }) { Text("Delete") }
+                }
+            }
+            OutlinedTextField(
+                value = newPersonaName, onValueChange = { newPersonaName = it }, singleLine = true,
+                label = { Text("New personality name") }, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = newPersonaText, onValueChange = { newPersonaText = it.take(1200) },
+                label = { Text("How should it behave? (e.g. 'Answer in Hebrew, short and sarcastic')") },
+                modifier = Modifier.fillMaxWidth(), minLines = 2,
+            )
+            Button(enabled = newPersonaName.isNotBlank() && newPersonaText.isNotBlank(), onClick = {
+                val id = "custom_" + System.currentTimeMillis()
+                prefs.customPersonalities = prefs.customPersonalities + Personality(id, newPersonaName.trim(), newPersonaText.trim())
+                personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
+                newPersonaName = ""; newPersonaText = ""
+            }) { Text("Add personality") }
+        }
+
+        GlassCard("Daily review") {
+            Text(
+                "A morning briefing with today's calendar, a notifications digest and your reminders. Turn it on " +
+                    "and set the time under Backend Config → Daily Review. It needs the Calendar and Notifications " +
+                    "tool categories enabled.",
+                color = TextPrimary,
+            )
         }
 
         GlassCard("Memory") {

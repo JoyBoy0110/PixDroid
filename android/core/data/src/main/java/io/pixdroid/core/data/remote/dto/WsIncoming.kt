@@ -10,5 +10,6 @@ data class WsIncoming(
     val images: List<String>? = null,
     @SerialName("input_mode") val inputMode: String? = null,
     val type: String? = null,
-    @SerialName("request_id") val requestId: String? = null
+    @SerialName("request_id") val requestId: String? = null,
+    val personality: String? = null
 )

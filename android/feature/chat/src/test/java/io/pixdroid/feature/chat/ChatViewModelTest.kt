@@ -11,6 +11,7 @@ import io.pixdroid.core.domain.usecase.LoadMoreMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveConnectionUseCase
 import io.pixdroid.core.domain.usecase.ObserveMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveStatusUseCase
+import io.pixdroid.core.domain.usecase.ObserveStreamingUseCase
 import io.pixdroid.core.domain.usecase.SendMessageUseCase
 import io.pixdroid.feature.chat.voice.VoiceModeManager
 import io.pixdroid.feature.chat.voice.VoiceModeState
@@ -54,6 +55,10 @@ class ChatViewModelTest {
     private val observeStatus = mockk<ObserveStatusUseCase> {
         every { this@mockk() } returns statusFlow
     }
+    private val streamingFlow = MutableStateFlow("")
+    private val observeStreaming = mockk<ObserveStreamingUseCase> {
+        every { this@mockk() } returns streamingFlow
+    }
     private val loadMoreMessages = mockk<LoadMoreMessagesUseCase>(relaxed = true)
     private val connectChat = mockk<ConnectChatUseCase>(relaxed = true)
     private val disconnectChat = mockk<DisconnectChatUseCase>(relaxed = true)
@@ -67,7 +72,7 @@ class ChatViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         viewModel = ChatViewModel(
-            sendMessage, observeMessages, observeConnection, observeStatus,
+            sendMessage, observeMessages, observeConnection, observeStatus, observeStreaming,
             loadMoreMessages, connectChat, disconnectChat, voiceModeManager,
         )
     }

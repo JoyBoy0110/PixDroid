@@ -22,6 +22,10 @@ PixDroid is an Android app with a Go agent built in. You talk to it (typed or sp
 | **Knows your defaults** | Saves events to your default calendar without asking, and opens your preferred alarm, maps and music apps. Name another calendar in chat and it uses that one for that event only. |
 | **Wakes by name** | Give it as many wake-up names as you like (for example "Pix" or "פיקס"). Hands-free listening runs in a foreground service. |
 | **Remembers** | Say "remember that…" and it keeps the fact in long-term memory that you can read, edit and export. |
+| **Fast** | Replies stream in as they are written, independent tool calls run in parallel, the prompt is ordered so providers can cache it, and only the phone tools relevant to your request are sent to the model. |
+| **Personalities** | Pix (default), Professional and NOC engineer, plus your own custom ones. |
+| **Daily review** | A morning message with today's calendar, a digest of notifications and reminders from memory. |
+| **Stuck? Ask Claude** | A response timer runs while it thinks. If it stalls or fails, one tap hands the conversation to the Claude app. |
 | **Any model** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint (use a Base URL). |
 | **Optional channels** | Telegram, Discord, Slack, WhatsApp and LINE, plus MCP servers for extra tools. |
 
@@ -47,6 +51,9 @@ Open **Settings → Preferences**.
   - *Offline:* English names are matched fully on-device with a small Vosk model (about 40 MB, downloaded once from the app).
   - *Other languages (such as Hebrew):* Vosk has no Hebrew model, so these use Android's speech recognizer, which runs offline when the language pack is installed and otherwise uses Google.
   - Samples are saved for you; matching is by recognized text, so they do not train the recognizer.
+- **Offline languages:** download Vosk speech models (English, French, German, Spanish, Russian, Italian, Portuguese, Japanese, Turkish, Hindi, Chinese, Dutch, Polish, Persian) and pick which one wake-up matching uses. Delete them when you need the space.
+- **Personality:** choose how PixDroid talks, or add your own with a name and a short instruction. It applies to the next message.
+- **Daily review:** enable it and set the time under **Backend Config → Daily Review** (default 08:00). It needs the Calendar and Notifications tool categories turned on, and it runs once a day even if the phone was asleep at that time. If you edit the prompt, include what you want in the brief.
 - **Memory:** **Settings → Memory** shows what PixDroid knows about you. Edit it, or export it to your storage folder.
 
 Some tools are off until you enable them in **Settings → Backend Config → Tools → Android** because they touch private data: contacts, communication (calls) and notifications. Grant the matching Android permissions when asked; notification reading also needs notification access in system settings.
@@ -57,6 +64,7 @@ Some tools are off until you enable them in **Settings → Backend Config → To
 - "Call dad." It finds the contact as "dad" or "אבא" and calls.
 - "Summarize my notifications from the last few hours."
 - "Remember that I prefer short answers."
+- "Give me my daily review."
 - "Hey Pix, set a timer for ten minutes."
 
 ## Build from source

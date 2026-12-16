@@ -8,6 +8,10 @@ import io.pixdroid.core.domain.usecase.LoadMoreMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveConnectionUseCase
 import io.pixdroid.core.domain.usecase.ObserveMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveStatusUseCase
+import io.pixdroid.core.domain.usecase.ObserveStreamingUseCase
+import io.pixdroid.core.domain.model.MessageSender
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import io.pixdroid.core.domain.usecase.SendMessageUseCase
 import io.pixdroid.feature.chat.voice.VoiceModeManager
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,6 +27,7 @@ class ChatViewModel(
     private val observeMessages: ObserveMessagesUseCase,
     private val observeConnection: ObserveConnectionUseCase,
     private val observeStatus: ObserveStatusUseCase,
+    private val observeStreaming: ObserveStreamingUseCase,
     private val loadMoreMessages: LoadMoreMessagesUseCase,
     private val connectChat: ConnectChatUseCase,
     private val disconnectChat: DisconnectChatUseCase,
@@ -41,6 +46,13 @@ class ChatViewModel(
         viewModelScope.launch {
             observeMessages().collect { messages ->
                 _uiState.update { it.copy(messages = messages) }
+                updateWaiting(messages)
+            }
+        }
+
+        viewModelScope.launch {
+            observeStreaming().collect { text ->
+                _uiState.update { it.copy(streamingText = text) }
             }
         }
 
@@ -60,6 +72,33 @@ class ChatViewModel(
             voiceModeManager.state.collect { voiceState ->
                 _uiState.update { it.copy(voiceModeState = voiceState) }
             }
+        }
+    }
+
+    private var timerJob: Job? = null
+
+    /**
+     * Runs a stopwatch while the newest message is the user's (i.e. we are waiting for an
+     * answer) and records the final duration when the agent replies.
+     */
+    private fun updateWaiting(messages: List<io.pixdroid.core.domain.model.ChatMessage>) {
+        val latest = messages.firstOrNull()
+        if (latest?.sender == MessageSender.USER) {
+            if (timerJob?.isActive == true) return
+            val start = latest.timestamp.takeIf { it > 0 } ?: System.currentTimeMillis()
+            _uiState.update { it.copy(lastResponseMs = null) }
+            timerJob = viewModelScope.launch {
+                while (true) {
+                    val elapsed = (System.currentTimeMillis() - start).coerceAtLeast(0)
+                    _uiState.update { it.copy(waitingMs = elapsed) }
+                    if (elapsed > GIVE_UP_MS) break
+                    delay(100)
+                }
+                _uiState.update { it.copy(waitingMs = null) }
+            }
+        } else if (timerJob?.isActive == true) {
+            timerJob?.cancel()
+            _uiState.update { it.copy(lastResponseMs = it.waitingMs, waitingMs = null) }
         }
     }
 
@@ -126,6 +165,10 @@ class ChatViewModel(
                 voiceModeManager.toggleCamera()
             }
         }
+    }
+
+    private companion object {
+        const val GIVE_UP_MS = 5 * 60_000L
     }
 
     override fun onCleared() {

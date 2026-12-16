@@ -14,6 +14,9 @@ func init() {
 		"config.Gateway":            "ゲートウェイ",
 		"config.Tool Settings":      "ツール設定",
 		"config.Heartbeat":          "ハートビート",
+		"config.Daily Review":       "毎日のレビュー",
+		"config.Time (HH:MM)":       "時刻 (HH:MM)",
+		"config.Prompt":             "プロンプト",
 		"config.Rate Limits":        "レート制限",
 
 		// LLM
@@ -154,6 +157,9 @@ func configLabelsEN() map[string]string {
 		"config.Gateway":                   "Gateway",
 		"config.Tool Settings":             "Tool Settings",
 		"config.Heartbeat":                 "Heartbeat",
+		"config.Daily Review":              "Daily Review",
+		"config.Time (HH:MM)":              "Time (HH:MM)",
+		"config.Prompt":                    "Prompt",
 		"config.Rate Limits":               "Rate Limits",
 		"config.Model":                     "Model",
 		"config.API Key":                   "API Key",

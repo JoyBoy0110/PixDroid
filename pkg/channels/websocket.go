@@ -21,12 +21,13 @@ import (
 
 // wsIncoming is the JSON message sent from APK to pixdroid.
 type wsIncoming struct {
-	Content   string   `json:"content"`
-	SenderID  string   `json:"sender_id,omitempty"`
-	Images    []string `json:"images,omitempty"`
-	InputMode string   `json:"input_mode,omitempty"`
-	Type      string   `json:"type,omitempty"`       // "tool_response" for device tool responses
-	RequestID string   `json:"request_id,omitempty"` // correlates with tool_request
+	Content     string   `json:"content"`
+	SenderID    string   `json:"sender_id,omitempty"`
+	Images      []string `json:"images,omitempty"`
+	InputMode   string   `json:"input_mode,omitempty"`
+	Personality string   `json:"personality,omitempty"` // optional tone/persona text chosen in the app
+	Type        string   `json:"type,omitempty"`        // "tool_response" for device tool responses
+	RequestID   string   `json:"request_id,omitempty"`  // correlates with tool_request
 }
 
 // wsOutgoing is the JSON message sent from pixdroid to APK.
@@ -179,7 +180,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 // clientType must be read under lock by the caller to avoid data races.
 func (c *WebSocketChannel) maybeBroadcast(msg bus.OutboundMessage, clientType string, originalErr error) error {
 	// Status messages are ephemeral — don't broadcast.
-	if msg.Type == "status" || msg.Type == "status_end" {
+	if msg.Type == "status" || msg.Type == "status_end" || msg.Type == "delta" || msg.Type == "delta_end" {
 		return originalErr
 	}
 
@@ -357,6 +358,9 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 			"client_type": clientType,
 			"sender_name": "",
 			"locale":      locale,
+		}
+		if incoming.Personality != "" {
+			metadata["personality"] = incoming.Personality
 		}
 		c.HandleMessage(senderID, chatID, content, media, metadata)
 	}

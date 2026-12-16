@@ -6,6 +6,9 @@ import android.content.SharedPreferences
 import android.provider.CalendarContract
 import androidx.core.content.edit
 
+/** A tone/persona the assistant adopts. Built-ins ship with the app; custom ones are user-made. */
+data class Personality(val id: String, val name: String, val text: String, val builtIn: Boolean = false)
+
 /** A writable calendar on the device. */
 data class DeviceCalendar(val id: String, val name: String, val account: String)
 
@@ -57,7 +60,63 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
             putString(KEY_WAKE_NAMES, v.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n"))
         }
 
+    var wakeLanguage: String
+        get() = sp.getString(KEY_WAKE_LANG, "en") ?: "en"
+        set(v) = sp.edit { putString(KEY_WAKE_LANG, v) }
+
+    var personalityId: String
+        get() = sp.getString(KEY_PERSONA, BUILT_IN_PERSONALITIES.first().id) ?: BUILT_IN_PERSONALITIES.first().id
+        set(v) = sp.edit { putString(KEY_PERSONA, v) }
+
+    var customPersonalities: List<Personality>
+        get() = try {
+            val arr = org.json.JSONArray(sp.getString(KEY_CUSTOM_PERSONAS, "[]"))
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Personality(o.getString("id"), o.getString("name"), o.getString("text"))
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        set(v) = sp.edit {
+            val arr = org.json.JSONArray()
+            v.forEach { p ->
+                arr.put(org.json.JSONObject().put("id", p.id).put("name", p.name).put("text", p.text))
+            }
+            putString(KEY_CUSTOM_PERSONAS, arr.toString())
+        }
+
+    fun allPersonalities(): List<Personality> = BUILT_IN_PERSONALITIES + customPersonalities
+
+    /** Text sent with every message; empty for "no personality". */
+    fun activePersonalityText(): String =
+        allPersonalities().firstOrNull { it.id == personalityId }?.text.orEmpty()
+
     companion object {
+        val BUILT_IN_PERSONALITIES = listOf(
+            Personality(
+                "pix", "Pix (default)",
+                "You are Pix, a friendly pixel-block assistant. Upbeat, warm and brief. Short sentences, " +
+                    "at most one emoji, no filler.",
+                builtIn = true,
+            ),
+            Personality(
+                "professional", "Professional",
+                "Be concise, neutral and professional. No emoji and no small talk. Lead with the answer, " +
+                    "then only the details that matter.",
+                builtIn = true,
+            ),
+            Personality(
+                "noc", "NOC engineer",
+                "Be a blunt senior NOC/DevOps engineer. Terse and technical. Give exact commands and checks, " +
+                    "name the likely root cause first, state assumptions, skip pleasantries.",
+                builtIn = true,
+            ),
+        )
+
+        private const val KEY_WAKE_LANG = "wake_language"
+        private const val KEY_PERSONA = "personality_id"
+        private const val KEY_CUSTOM_PERSONAS = "custom_personalities"
         private const val FILE = "pixdroid_prefs"
         private const val KEY_CAL_ID = "default_calendar_id"
         private const val KEY_CAL_NAME = "default_calendar_name"

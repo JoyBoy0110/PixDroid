@@ -147,6 +147,25 @@ class ChatRepositoryImplTest {
         }
 
         @Test
+        fun `delta messages accumulate into streamingText and delta_end clears it`() = runTest {
+            incomingMessages.emit(WsOutgoing(content = "Hel", type = "delta"))
+            incomingMessages.emit(WsOutgoing(content = "lo", type = "delta"))
+            assertEquals("Hello", repository.streamingText.value)
+
+            incomingMessages.emit(WsOutgoing(content = "", type = "delta_end"))
+            assertEquals("", repository.streamingText.value)
+        }
+
+        @Test
+        fun `final message clears streamingText`() = runTest {
+            coEvery { messageDao.insert(any()) } returns Unit
+            incomingMessages.emit(WsOutgoing(content = "Hel", type = "delta"))
+            incomingMessages.emit(WsOutgoing(content = "Hello!"))
+
+            assertEquals("", repository.streamingText.value)
+        }
+
+        @Test
         fun `status_end clears statusLabel`() = runTest {
             incomingMessages.emit(WsOutgoing(content = "Thinking...", type = "status"))
             incomingMessages.emit(WsOutgoing(content = "", type = "status_end"))

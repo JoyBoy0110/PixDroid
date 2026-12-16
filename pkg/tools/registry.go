@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"fmt"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -106,7 +108,7 @@ func (r *ToolRegistry) GetDefinitions() []map[string]interface{} {
 	defer r.mu.RUnlock()
 
 	definitions := make([]map[string]interface{}, 0, len(r.tools))
-	for _, tool := range r.tools {
+	for _, tool := range r.sortedToolsLocked() {
 		if at, ok := tool.(ActivatableTool); ok && !at.IsActive() {
 			continue
 		}
@@ -122,7 +124,7 @@ func (r *ToolRegistry) ToProviderDefs() []providers.ToolDefinition {
 	defer r.mu.RUnlock()
 
 	definitions := make([]providers.ToolDefinition, 0, len(r.tools))
-	for _, tool := range r.tools {
+	for _, tool := range r.sortedToolsLocked() {
 		if at, ok := tool.(ActivatableTool); ok && !at.IsActive() {
 			continue
 		}
@@ -176,11 +178,40 @@ func (r *ToolRegistry) GetSummaries() []string {
 	defer r.mu.RUnlock()
 
 	summaries := make([]string, 0, len(r.tools))
-	for _, tool := range r.tools {
+	for _, tool := range r.sortedToolsLocked() {
 		if at, ok := tool.(ActivatableTool); ok && !at.IsActive() {
 			continue
 		}
-		summaries = append(summaries, fmt.Sprintf("- `%s` - %s", tool.Name(), tool.Description()))
+		// Full parameter schemas are sent separately as tool definitions, so the
+		// system prompt only needs a one-line summary (saves tokens on every call).
+		summaries = append(summaries, fmt.Sprintf("- `%s` - %s", tool.Name(), firstLine(tool.Description(), 160)))
 	}
 	return summaries
+}
+
+// sortedToolsLocked returns tools ordered by name so prompts and tool lists are
+// byte-identical between calls (required for provider-side prompt caching).
+// The caller must hold r.mu.
+func (r *ToolRegistry) sortedToolsLocked() []Tool {
+	names := make([]string, 0, len(r.tools))
+	for name := range r.tools {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]Tool, 0, len(names))
+	for _, n := range names {
+		out = append(out, r.tools[n])
+	}
+	return out
+}
+
+func firstLine(s string, max int) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		s = s[:i]
+	}
+	s = strings.TrimSpace(s)
+	if len(s) > max {
+		s = s[:max-1] + "…"
+	}
+	return s
 }

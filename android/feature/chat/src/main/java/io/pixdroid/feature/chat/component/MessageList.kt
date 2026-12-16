@@ -20,6 +20,7 @@ fun MessageList(
     messages: List<ChatMessage>,
     listState: LazyListState,
     isLoadingMore: Boolean,
+    streamingText: String = "",
     onEdit: (String) -> Unit = {},
     onReuse: (String) -> Unit = {},
     modifier: Modifier = Modifier
@@ -30,6 +31,22 @@ fun MessageList(
         modifier = modifier,
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
+        if (streamingText.isNotEmpty()) {
+            item(key = "streaming") {
+                MessageBubble(
+                    message = ChatMessage(
+                        id = "streaming",
+                        content = streamingText,
+                        sender = io.pixdroid.core.domain.model.MessageSender.AGENT,
+                        timestamp = 0L,
+                        status = io.pixdroid.core.domain.model.MessageStatus.RECEIVED
+                    ),
+                    onEdit = {},
+                    onReuse = {},
+                    showMenu = false
+                )
+            }
+        }
         items(
             items = messages,
             key = { it.id }

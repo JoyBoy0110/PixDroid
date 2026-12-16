@@ -72,7 +72,8 @@ object MessageMapper {
         return WsIncoming(
             content = text,
             images = base64Images.ifEmpty { null },
-            inputMode = inputMode
+            inputMode = inputMode,
+            personality = io.pixdroid.core.data.remote.PersonalitySource.current()
         )
     }
 }

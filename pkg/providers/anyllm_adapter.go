@@ -105,12 +105,23 @@ func createAnyLLMProvider(name, apiKey, baseURL string) (anyllm.Provider, error)
 
 // Chat implements LLMProvider.
 func (a *AnyLLMAdapter) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
+	params := a.buildParams(messages, tools, options)
+
+	result, err := a.provider.Completion(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return convertAnyLLMResult(result), nil
+}
+
+// buildParams converts a request into any-llm-go completion params.
+func (a *AnyLLMAdapter) buildParams(messages []Message, tools []ToolDefinition, options map[string]interface{}) anyllm.CompletionParams {
 	params := anyllm.CompletionParams{
 		Model:    a.modelName,
 		Messages: convertMessagesToAnyLLM(messages),
 		Tools:    convertToolsToAnyLLM(tools),
 	}
-
 	switch v := options["max_tokens"].(type) {
 	case int:
 		params.MaxTokens = &v
@@ -121,13 +132,74 @@ func (a *AnyLLMAdapter) Chat(ctx context.Context, messages []Message, tools []To
 	if temperature, ok := options["temperature"].(float64); ok {
 		params.Temperature = &temperature
 	}
+	return params
+}
 
-	result, err := a.provider.Completion(ctx, params)
-	if err != nil {
-		return nil, err
+// ChatStream implements StreamingProvider. Tool-call fragments are stitched together
+// (a new call starts when a fragment carries an ID; otherwise it extends the last call).
+// If a tool call's arguments are not valid JSON the caller should fall back to Chat.
+func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
+	chunks, errs := a.provider.CompletionStream(ctx, a.buildParams(messages, tools, options))
+
+	var content strings.Builder
+	var calls []*ToolCall
+	resp := &LLMResponse{}
+	for chunk := range chunks {
+		if chunk.Usage != nil {
+			resp.Usage = &UsageInfo{
+				PromptTokens:     chunk.Usage.PromptTokens,
+				CompletionTokens: chunk.Usage.CompletionTokens,
+				TotalTokens:      chunk.Usage.TotalTokens,
+			}
+		}
+		for _, ch := range chunk.Choices {
+			if ch.Delta.Content != "" {
+				content.WriteString(ch.Delta.Content)
+				if onDelta != nil {
+					onDelta(ch.Delta.Content)
+				}
+			}
+			for _, tc := range ch.Delta.ToolCalls {
+				if tc.ID != "" || len(calls) == 0 {
+					calls = append(calls, &ToolCall{
+						ID:       tc.ID,
+						Name:     tc.Function.Name,
+						Function: &FunctionCall{Name: tc.Function.Name, Arguments: tc.Function.Arguments},
+					})
+					continue
+				}
+				last := calls[len(calls)-1]
+				if tc.Function.Name != "" && last.Name == "" {
+					last.Name = tc.Function.Name
+					last.Function.Name = tc.Function.Name
+				}
+				last.Function.Arguments += tc.Function.Arguments
+			}
+			if ch.FinishReason != "" {
+				resp.FinishReason = ch.FinishReason
+			}
+		}
+	}
+	select {
+	case err := <-errs:
+		if err != nil {
+			return nil, err
+		}
+	default:
 	}
 
-	return convertAnyLLMResult(result), nil
+	resp.Content = content.String()
+	for _, c := range calls {
+		args := map[string]interface{}{}
+		if strings.TrimSpace(c.Function.Arguments) != "" {
+			if err := json.Unmarshal([]byte(c.Function.Arguments), &args); err != nil {
+				return nil, fmt.Errorf("stream: invalid tool arguments for %s: %w", c.Name, err)
+			}
+		}
+		c.Arguments = args
+		resp.ToolCalls = append(resp.ToolCalls, *c)
+	}
+	return resp, nil
 }
 
 // GetDefaultModel implements LLMProvider.

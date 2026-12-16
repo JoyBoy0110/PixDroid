@@ -103,21 +103,17 @@ func (cb *ContextBuilder) hasTool(name string) bool {
 // ---------------------------------------------------------------------------
 
 func (cb *ContextBuilder) getIdentity() string {
-	now := time.Now().Format("2006-01-02 15:04 MST (Monday)")
 	workspacePath, _ := filepath.Abs(cb.workspace)
 	toolsSection := cb.buildToolsSection()
 
-	return fmt.Sprintf(`## Current Time
-%s
-
-## Runtime
+	return fmt.Sprintf(`## Runtime
 Termux (Android)
 
 ## Workspace
 Your working directory is: %s
 Treat this directory as the single global workspace for file operations unless explicitly instructed otherwise.
 
-%s`, now, workspacePath, toolsSection)
+%s`, workspacePath, toolsSection)
 }
 
 func (cb *ContextBuilder) buildToolsSection() string {
@@ -489,6 +485,10 @@ func (cb *ContextBuilder) BuildMessages(history []providers.Message, summary str
 	if summary != "" {
 		systemPrompt += "\n\n## Summary of Previous Conversation\n\n" + summary
 	}
+
+	// The clock changes every minute, so it goes last to keep the rest of the prompt a
+	// stable prefix that providers can cache.
+	systemPrompt += "\n\n## Current Time\n" + time.Now().Format("2006-01-02 15:04 MST (Monday)")
 
 	// Sanitize tool messages: remove orphaned tool responses and strip
 	// tool_calls whose responses are missing. This prevents API errors

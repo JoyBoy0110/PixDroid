@@ -31,6 +31,8 @@ class PixDroidApp : Application() {
             modules(appModule, flavorModule, configModule)
         }
         NotificationHelper.createNotificationChannel(this)
+        io.pixdroid.core.data.remote.PersonalitySource.provider =
+            { io.pixdroid.prefs.PixPrefs.from(this).activePersonalityText() }
 
         val koin = koinApp.koin
         val backendLifecycle: BackendLifecycle = koin.get()

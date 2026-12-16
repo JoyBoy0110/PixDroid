@@ -51,15 +51,16 @@ type LLMConfig struct {
 }
 
 type Config struct {
-	Version    int              `json:"version"`
-	LLM        LLMConfig        `json:"llm" label:"LLM"`
-	Agents     AgentsConfig     `json:"agents" label:"Agent Defaults"`
-	Channels   ChannelsConfig   `json:"channels" label:"Messaging Channels"`
-	Gateway    GatewayConfig    `json:"gateway" label:"Gateway"`
-	Tools      ToolsConfig      `json:"tools" label:"Tool Settings"`
-	Heartbeat  HeartbeatConfig  `json:"heartbeat" label:"Heartbeat"`
-	RateLimits RateLimitsConfig `json:"rate_limits" label:"Rate Limits"`
-	mu         sync.RWMutex
+	Version     int               `json:"version"`
+	LLM         LLMConfig         `json:"llm" label:"LLM"`
+	Agents      AgentsConfig      `json:"agents" label:"Agent Defaults"`
+	Channels    ChannelsConfig    `json:"channels" label:"Messaging Channels"`
+	Gateway     GatewayConfig     `json:"gateway" label:"Gateway"`
+	Tools       ToolsConfig       `json:"tools" label:"Tool Settings"`
+	Heartbeat   HeartbeatConfig   `json:"heartbeat" label:"Heartbeat"`
+	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Review"`
+	RateLimits  RateLimitsConfig  `json:"rate_limits" label:"Rate Limits"`
+	mu          sync.RWMutex
 }
 
 type AgentsConfig struct {
@@ -136,6 +137,13 @@ type WebSocketConfig struct {
 type HeartbeatConfig struct {
 	Enabled  bool `json:"enabled" label:"Enabled" env:"PIXDROID_HEARTBEAT_ENABLED"`
 	Interval int  `json:"interval" label:"Interval" env:"PIXDROID_HEARTBEAT_INTERVAL"` // minutes, min 5
+}
+
+// DailyReviewConfig schedules a once-a-day briefing (calendar, notifications, reminders).
+type DailyReviewConfig struct {
+	Enabled bool   `json:"enabled" label:"Enabled" env:"PIXDROID_DAILY_REVIEW_ENABLED"`
+	Time    string `json:"time" label:"Time (HH:MM)" env:"PIXDROID_DAILY_REVIEW_TIME"`
+	Prompt  string `json:"prompt" label:"Prompt" env:"PIXDROID_DAILY_REVIEW_PROMPT"` // empty = built-in prompt
 }
 
 type RateLimitsConfig struct {
@@ -462,6 +470,10 @@ func DefaultConfig() *Config {
 			Enabled:  true,
 			Interval: 30, // default 30 minutes
 		},
+		DailyReview: DailyReviewConfig{
+			Enabled: false,
+			Time:    "08:00",
+		},
 		RateLimits: RateLimitsConfig{
 			MaxToolCallsPerMinute: 30,
 			MaxRequestsPerMinute:  15,
@@ -565,6 +577,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Gateway = src.Gateway
 	c.Tools = src.Tools
 	c.Heartbeat = src.Heartbeat
+	c.DailyReview = src.DailyReview
 	c.RateLimits = src.RateLimits
 }
 

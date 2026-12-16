@@ -79,3 +79,51 @@ func TestAdapterSendsExpectedModelName(t *testing.T) {
 		})
 	}
 }
+
+func sseServer(t *testing.T, events []string) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		for _, e := range events {
+			_, _ = w.Write([]byte("data: " + e + "\n\n"))
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+		}
+		_, _ = w.Write([]byte("data: [DONE]\n\n"))
+	}))
+}
+
+func TestChatStream_TextDeltas(t *testing.T) {
+	srv := sseServer(t, []string{
+		`{"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"role":"assistant","content":"Hel"}}]}`,
+		`{"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"lo"},"finish_reason":"stop"}]}`,
+	})
+	defer srv.Close()
+	a, err := NewAnyLLMAdapter("llama-3.1-8b-instant", "k", srv.URL)
+	require.NoError(t, err)
+
+	var got []string
+	resp, err := a.ChatStream(context.Background(), []Message{{Role: "user", Content: "hi"}}, nil, "m", map[string]interface{}{}, func(d string) { got = append(got, d) })
+	require.NoError(t, err)
+	assert.Equal(t, "Hello", resp.Content)
+	assert.Equal(t, []string{"Hel", "lo"}, got)
+	assert.Empty(t, resp.ToolCalls)
+}
+
+func TestChatStream_StitchesToolCallFragments(t *testing.T) {
+	srv := sseServer(t, []string{
+		`{"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"id":"call_1","type":"function","function":{"name":"android","arguments":""}}]}}]}`,
+		`{"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"function":{"arguments":"{\"action\":"}}]}}]}`,
+		`{"id":"1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"function":{"arguments":"\"query_events\"}"}}]},"finish_reason":"tool_calls"}]}`,
+	})
+	defer srv.Close()
+	a, err := NewAnyLLMAdapter("llama-3.1-8b-instant", "k", srv.URL)
+	require.NoError(t, err)
+
+	resp, err := a.ChatStream(context.Background(), []Message{{Role: "user", Content: "today?"}}, nil, "m", map[string]interface{}{}, nil)
+	require.NoError(t, err)
+	require.Len(t, resp.ToolCalls, 1)
+	assert.Equal(t, "android", resp.ToolCalls[0].Name)
+	assert.Equal(t, "query_events", resp.ToolCalls[0].Arguments["action"])
+}
