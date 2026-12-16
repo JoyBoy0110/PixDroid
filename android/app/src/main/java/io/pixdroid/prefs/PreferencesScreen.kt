@@ -153,60 +153,65 @@ fun PreferencesScreen(
     PixScreen(title = "Preferences", onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
-        GlassCard("Calendar") {
-            Text(
-                calName?.let { "Events are saved to: $it" } ?: "No default: I'll ask which calendar each time.",
-                color = TextPrimary,
-            )
-            Text("Tell me another calendar in chat and I'll use it just for that event.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
-                        == PackageManager.PERMISSION_GRANTED) loadCalendars()
-                    else calPermission.launch(Manifest.permission.READ_CALENDAR)
-                }) { Text("Choose") }
-                if (calName != null) OutlinedButton(onClick = {
-                    prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
-                }) { Text("Clear") }
-            }
+        SectionHeader("Get started")
+        GlassCard("Permissions and setup") {
+            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
+            Button(onClick = onOpenPermissions) { Text("Open setup") }
         }
 
-        GlassCard("Default apps") {
-            @Composable
-            fun row(label: String, pkg: String?, probe: Intent, set: (String?) -> Unit) {
+        GlassCard("Assistant button") {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Text(
+                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
+                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
+                color = TextPrimary
+            )
+            Button(onClick = {
+                runCatching {
+                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) { Text("Open assistant settings") }
+        }
+
+        SectionHeader("Assistant")
+        GlassCard("Personality") {
+            Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+            personas.forEach { p ->
                 Row(
-                    Modifier.fillMaxWidth().clickable {
-                        appPicker = label to candidates(context, probe)
-                    }.padding(vertical = 6.dp),
+                    Modifier.fillMaxWidth().clickable { personaId = p.id; prefs.personalityId = p.id }
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(label, color = TextPrimary)
-                    Text(
-                        pkg?.let { p -> runCatching {
-                            context.packageManager.getApplicationLabel(
-                                context.packageManager.getApplicationInfo(p, 0)).toString()
-                        }.getOrDefault(p) } ?: "System default",
-                        color = TextSecondary,
-                    )
+                    androidx.compose.material3.RadioButton(selected = personaId == p.id, onClick = {
+                        personaId = p.id; prefs.personalityId = p.id
+                    })
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        Text(p.name, color = TextPrimary)
+                        Text(p.text, color = TextTertiary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                    }
+                    if (!p.builtIn) TextButton(onClick = {
+                        prefs.customPersonalities = prefs.customPersonalities.filter { it.id != p.id }
+                        personas = prefs.allPersonalities()
+                        if (personaId == p.id) { personaId = personas.first().id; prefs.personalityId = personaId }
+                    }) { Text("Delete") }
                 }
             }
-            row("Alarms & timers", alarmPkg, Intent(AlarmClock.ACTION_SHOW_ALARMS)) { alarmPkg = it }
-            row("Navigation & maps", navPkg, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=cafe"))) { navPkg = it }
-            row("Music", musicPkg, Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) { musicPkg = it }
-        }
-
-        GlassCard("Storage folder") {
-            Text(folder, color = TextPrimary)
-            Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }
-                if (prefs.storageTreeUri != null) OutlinedButton(onClick = {
-                    prefs.storageTreeUri = null; folder = PixStorage.describe(context)
-                }) { Text("Reset") }
-            }
+            OutlinedTextField(
+                value = newPersonaName, onValueChange = { newPersonaName = it }, singleLine = true,
+                label = { Text("New personality name") }, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = newPersonaText, onValueChange = { newPersonaText = it.take(1200) },
+                label = { Text("How should it behave? (e.g. 'Answer in Hebrew, short and sarcastic')") },
+                modifier = Modifier.fillMaxWidth(), minLines = 2,
+            )
+            Button(enabled = newPersonaName.isNotBlank() && newPersonaText.isNotBlank(), onClick = {
+                val id = "custom_" + System.currentTimeMillis()
+                prefs.customPersonalities = prefs.customPersonalities + Personality(id, newPersonaName.trim(), newPersonaText.trim())
+                personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
+                newPersonaName = ""; newPersonaText = ""
+            }) { Text("Add personality") }
         }
 
         GlassCard("Wake-up names") {
@@ -313,72 +318,10 @@ fun PreferencesScreen(
             }
         }
 
-        GlassCard("Personality") {
-            Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            personas.forEach { p ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { personaId = p.id; prefs.personalityId = p.id }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.RadioButton(selected = personaId == p.id, onClick = {
-                        personaId = p.id; prefs.personalityId = p.id
-                    })
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(p.name, color = TextPrimary)
-                        Text(p.text, color = TextTertiary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                    }
-                    if (!p.builtIn) TextButton(onClick = {
-                        prefs.customPersonalities = prefs.customPersonalities.filter { it.id != p.id }
-                        personas = prefs.allPersonalities()
-                        if (personaId == p.id) { personaId = personas.first().id; prefs.personalityId = personaId }
-                    }) { Text("Delete") }
-                }
-            }
-            OutlinedTextField(
-                value = newPersonaName, onValueChange = { newPersonaName = it }, singleLine = true,
-                label = { Text("New personality name") }, modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = newPersonaText, onValueChange = { newPersonaText = it.take(1200) },
-                label = { Text("How should it behave? (e.g. 'Answer in Hebrew, short and sarcastic')") },
-                modifier = Modifier.fillMaxWidth(), minLines = 2,
-            )
-            Button(enabled = newPersonaName.isNotBlank() && newPersonaText.isNotBlank(), onClick = {
-                val id = "custom_" + System.currentTimeMillis()
-                prefs.customPersonalities = prefs.customPersonalities + Personality(id, newPersonaName.trim(), newPersonaText.trim())
-                personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
-                newPersonaName = ""; newPersonaText = ""
-            }) { Text("Add personality") }
-        }
-
-        ThemeCard(prefs)
-
-        ReviewCard(onShowReview = onShowReview)
-
-        GlassCard("Ratings") {
-            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
-            Button(onClick = onOpenRatings) { Text("Open ratings") }
-        }
-
-        GlassCard("Permissions and setup") {
-            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
-            Button(onClick = onOpenPermissions) { Text("Open setup") }
-        }
-
-        GlassCard("Assistant button") {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            Text(
-                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
-                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
-                color = TextPrimary
-            )
-            Button(onClick = {
-                runCatching {
-                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }) { Text("Open assistant settings") }
+        SectionHeader("Abilities")
+        GlassCard("Tools") {
+            Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
+            Button(onClick = onOpenTools) { Text("Open tools") }
         }
 
         GlassCard("Routines") {
@@ -404,9 +347,77 @@ fun PreferencesScreen(
             Button(onClick = onOpenTranslate) { Text("Open translate") }
         }
 
-        GlassCard("Tools") {
-            Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
-            Button(onClick = onOpenTools) { Text("Open tools") }
+        ReviewCard(onShowReview = onShowReview)
+
+        SectionHeader("Defaults")
+        GlassCard("Calendar") {
+            Text(
+                calName?.let { "Events are saved to: $it" } ?: "No default: I'll ask which calendar each time.",
+                color = TextPrimary,
+            )
+            Text("Tell me another calendar in chat and I'll use it just for that event.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
+                        == PackageManager.PERMISSION_GRANTED) loadCalendars()
+                    else calPermission.launch(Manifest.permission.READ_CALENDAR)
+                }) { Text("Choose") }
+                if (calName != null) OutlinedButton(onClick = {
+                    prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
+                }) { Text("Clear") }
+            }
+        }
+
+        GlassCard("Default apps") {
+            @Composable
+            fun row(label: String, pkg: String?, probe: Intent, set: (String?) -> Unit) {
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        appPicker = label to candidates(context, probe)
+                    }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(label, color = TextPrimary)
+                    Text(
+                        pkg?.let { p -> runCatching {
+                            context.packageManager.getApplicationLabel(
+                                context.packageManager.getApplicationInfo(p, 0)).toString()
+                        }.getOrDefault(p) } ?: "System default",
+                        color = TextSecondary,
+                    )
+                }
+            }
+            row("Alarms & timers", alarmPkg, Intent(AlarmClock.ACTION_SHOW_ALARMS)) { alarmPkg = it }
+            row("Navigation & maps", navPkg, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=cafe"))) { navPkg = it }
+            row("Music", musicPkg, Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) { musicPkg = it }
+        }
+
+        GlassCard("Storage folder") {
+            Text(folder, color = TextPrimary)
+            Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }
+                if (prefs.storageTreeUri != null) OutlinedButton(onClick = {
+                    prefs.storageTreeUri = null; folder = PixStorage.describe(context)
+                }) { Text("Reset") }
+            }
+        }
+
+        SectionHeader("Look")
+        ThemeCard(prefs)
+
+        SectionHeader("Data and help")
+        GlassCard("Memory") {
+            Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
+            Button(onClick = onOpenMemory) { Text("Open memory") }
+        }
+
+        GlassCard("Ratings") {
+            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
+            Button(onClick = onOpenRatings) { Text("Open ratings") }
         }
 
         GlassCard("Debug") {
@@ -414,10 +425,6 @@ fun PreferencesScreen(
             Button(onClick = onOpenDebug) { Text("Open debug") }
         }
 
-        GlassCard("Memory") {
-            Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
-            Button(onClick = onOpenMemory) { Text("Open memory") }
-        }
         Spacer(Modifier.height(24.dp))
     }
 
@@ -472,4 +479,15 @@ fun PreferencesScreen(
             confirmButton = { TextButton(onClick = { appPicker = null }) { Text("Cancel") } },
         )
     }
+}
+
+
+@androidx.compose.runtime.Composable
+private fun SectionHeader(title: String) {
+    Text(
+        title.uppercase(),
+        color = TextSecondary,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+    )
 }
