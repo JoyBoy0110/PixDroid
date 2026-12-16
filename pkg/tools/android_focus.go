@@ -37,6 +37,29 @@ func ClassifyAndroidCategories(text string) []string {
 			}
 		}
 	}
+	return withDependencies(out)
+}
+
+// categoryDeps lists categories whose actions are useless without another category.
+// Calling or messaging someone needs the contacts lookup, for example.
+var categoryDeps = map[string][]string{
+	"communication": {"contacts"},
+}
+
+func withDependencies(cats []string) []string {
+	seen := make(map[string]bool, len(cats))
+	for _, c := range cats {
+		seen[c] = true
+	}
+	out := append([]string(nil), cats...)
+	for _, c := range cats {
+		for _, dep := range categoryDeps[c] {
+			if !seen[dep] {
+				seen[dep] = true
+				out = append(out, dep)
+			}
+		}
+	}
 	return out
 }
 

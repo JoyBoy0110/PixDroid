@@ -523,3 +523,25 @@ func TestCallAndNotificationsDisabledByDefaultCategories(t *testing.T) {
 		t.Error("call should be enabled by default within the communication category")
 	}
 }
+
+func TestValidateCommunicationParams_ContactName(t *testing.T) {
+	for _, action := range []string{"call", "dial", "compose_sms"} {
+		params, err := validateCommunicationParams(action, map[string]interface{}{"contact_name": "  \u05d9\u05d5\u05e1\u05e3  "})
+		if err != nil {
+			t.Fatalf("%s: unexpected error %v", action, err)
+		}
+		if params["contact_name"] != "\u05d9\u05d5\u05e1\u05e3" {
+			t.Errorf("%s: contact_name = %v", action, params["contact_name"])
+		}
+		if _, ok := params["phone_number"]; ok {
+			t.Errorf("%s: phone_number should be absent", action)
+		}
+		if _, err := validateCommunicationParams(action, map[string]interface{}{}); err == nil {
+			t.Errorf("%s: neither phone nor name should fail", action)
+		}
+	}
+	params, _ := validateCommunicationParams("call", map[string]interface{}{"phone_number": "050-1234567", "contact_name": "x"})
+	if params["phone_number"] != "050-1234567" || params["contact_name"] != nil {
+		t.Errorf("an explicit number wins: %v", params)
+	}
+}

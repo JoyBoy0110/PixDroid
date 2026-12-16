@@ -140,14 +140,17 @@ var allActions = []androidAction{
 	}},
 
 	// ── Communication ──
-	{Name: "dial", Category: "communication", Desc: "Open the dialer with a phone number (does not call)", Params: []androidParam{
-		{Name: "phone_number", Type: "string", Desc: "Phone number to dial", Required: true},
+	{Name: "dial", Category: "communication", Desc: "Open the dialer (does not call). Give phone_number, or contact_name to look the contact up on the phone", Params: []androidParam{
+		{Name: "phone_number", Type: "string", Desc: "Phone number to dial"},
+		{Name: "contact_name", Type: "string", Desc: "Name as saved in contacts, any language (e.g. dad or \u05d0\u05d1\u05d0)"},
 	}},
-	{Name: "call", Category: "communication", Desc: "Place a phone call immediately (requires phone_number; look the number up with search_contacts first, matching names in any language, e.g. dad = \u05d0\u05d1\u05d0)", Params: []androidParam{
-		{Name: "phone_number", Type: "string", Desc: "Phone number to call", Required: true},
+	{Name: "call", Category: "communication", Desc: "Place a phone call immediately. Pass contact_name (as saved in contacts, any language, a partial name is fine) and the phone finds the number itself; pass phone_number only if you already have it. Never ask the user for a number before trying contact_name", Params: []androidParam{
+		{Name: "phone_number", Type: "string", Desc: "Phone number to call"},
+		{Name: "contact_name", Type: "string", Desc: "Name as saved in contacts, any language (e.g. dad or \u05d0\u05d1\u05d0)"},
 	}},
-	{Name: "compose_sms", Category: "communication", Desc: "Open SMS compose screen", Params: []androidParam{
-		{Name: "phone_number", Type: "string", Desc: "Recipient phone number", Required: true},
+	{Name: "compose_sms", Category: "communication", Desc: "Open SMS compose screen. Give phone_number, or contact_name to look the contact up on the phone", Params: []androidParam{
+		{Name: "phone_number", Type: "string", Desc: "Recipient phone number"},
+		{Name: "contact_name", Type: "string", Desc: "Name as saved in contacts"},
 		{Name: "message", Type: "string", Desc: "Pre-filled message body"},
 	}},
 	{Name: "compose_email", Category: "communication", Desc: "Open email compose screen", Params: []androidParam{

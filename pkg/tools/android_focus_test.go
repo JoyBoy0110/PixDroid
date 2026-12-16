@@ -107,3 +107,16 @@ func TestNowPlayingIsRegisteredMediaAction(t *testing.T) {
 		t.Fatalf("now_playing params = %v, err = %v", params, err)
 	}
 }
+
+func TestCallingAlsoExposesContacts(t *testing.T) {
+	for _, text := range []string{"Call \u05d9\u05d5\u05e1\u05e3", "call dad", "\u05ea\u05ea\u05e7\u05e9\u05e8 \u05dc\u05d0\u05d1\u05d0"} {
+		cats := ClassifyAndroidCategories(text)
+		have := map[string]bool{}
+		for _, c := range cats {
+			have[c] = true
+		}
+		if !have["communication"] || !have["contacts"] {
+			t.Errorf("%q -> %v, want communication and contacts", text, cats)
+		}
+	}
+}

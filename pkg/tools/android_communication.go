@@ -3,6 +3,7 @@ package tools
 import (
 	"fmt"
 	"regexp"
+	"strings"
 )
 
 var (
@@ -29,29 +30,37 @@ func validateEmail(email string) error {
 	return nil
 }
 
+// phoneOrContact accepts either a phone number or a contact name (resolved on the phone).
+func phoneOrContact(action string, args, params map[string]interface{}) error {
+	phone := toString(args["phone_number"])
+	name := strings.TrimSpace(toString(args["contact_name"]))
+	if phone == "" && name == "" {
+		return fmt.Errorf("%s requires phone_number or contact_name", action)
+	}
+	if phone != "" {
+		if err := validatePhoneNumber(phone); err != nil {
+			return err
+		}
+		params["phone_number"] = phone
+		return nil
+	}
+	params["contact_name"] = name
+	return nil
+}
+
 func validateCommunicationParams(action string, args map[string]interface{}) (map[string]interface{}, error) {
 	params := make(map[string]interface{})
 
 	switch action {
 	case "dial", "call":
-		phone := toString(args["phone_number"])
-		if phone == "" {
-			return nil, fmt.Errorf("%s requires phone_number", action)
-		}
-		if err := validatePhoneNumber(phone); err != nil {
+		if err := phoneOrContact(action, args, params); err != nil {
 			return nil, err
 		}
-		params["phone_number"] = phone
 
 	case "compose_sms":
-		phone := toString(args["phone_number"])
-		if phone == "" {
-			return nil, fmt.Errorf("compose_sms requires phone_number")
-		}
-		if err := validatePhoneNumber(phone); err != nil {
+		if err := phoneOrContact(action, args, params); err != nil {
 			return nil, err
 		}
-		params["phone_number"] = phone
 		if v := toString(args["message"]); v != "" {
 			params["message"] = v
 		}

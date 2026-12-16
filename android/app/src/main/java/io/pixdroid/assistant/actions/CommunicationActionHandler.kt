@@ -15,9 +15,41 @@ class CommunicationActionHandler : ActionHandler {
 
     override val supportedActions = setOf("dial", "call", "compose_sms", "compose_email")
 
-    override fun requiredPermissions(action: String): List<PermissionRequirement> = when (action) {
-        "call" -> listOf(PermissionRequirement.Runtime(Manifest.permission.CALL_PHONE, "Phone call access"))
-        else -> emptyList()
+    override fun requiredPermissions(action: String): List<PermissionRequirement> {
+        val contacts = PermissionRequirement.Runtime(Manifest.permission.READ_CONTACTS, "Contacts read access")
+        return when (action) {
+            "call" -> listOf(PermissionRequirement.Runtime(Manifest.permission.CALL_PHONE, "Phone call access"), contacts)
+            "dial", "compose_sms" -> listOf(contacts)
+            else -> emptyList()
+        }
+    }
+
+    /**
+     * The number to use: the explicit one, or the one found for contact_name.
+     * Returns the number and a label for the reply, or an error response.
+     */
+    private fun numberFor(request: ToolRequest, context: Context): Pair<String, String>? {
+        request.stringParam("phone_number")?.takeIf { it.isNotBlank() }?.let { return it to it }
+        return null
+    }
+
+    private fun resolveNumber(request: ToolRequest, context: Context): Result<Pair<String, String>> {
+        numberFor(request, context)?.let { return Result.success(it) }
+        val name = request.stringParam("contact_name")?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalArgumentException("phone_number or contact_name required"))
+        return try {
+            when (val r = ContactResolver.resolve(context, name)) {
+                is Resolution.Found -> Result.success(r.number to "${r.name} (${r.number})")
+                is Resolution.Ambiguous -> Result.failure(
+                    IllegalArgumentException("Several contacts match \"$name\": ${r.names.joinToString("; ")}. Ask the user which one, then call again with that exact name.")
+                )
+                Resolution.NotFound -> Result.failure(
+                    IllegalArgumentException("No contact with a phone number matches \"$name\". Try another spelling or language, or search_contacts.")
+                )
+            }
+        } catch (e: SecurityException) {
+            Result.failure(IllegalArgumentException("Contacts permission not granted."))
+        }
     }
 
     override suspend fun handle(request: ToolRequest, context: Context): ToolResponse {
@@ -31,8 +63,9 @@ class CommunicationActionHandler : ActionHandler {
     }
 
     private fun handleDial(request: ToolRequest, context: Context): ToolResponse {
-        val phone = request.stringParam("phone_number")
-            ?: return ToolResponse(request.requestId, false, error = "phone_number required")
+        val (phone, label) = resolveNumber(request, context).getOrElse {
+            return ToolResponse(request.requestId, false, error = it.message ?: "Could not find the number")
+        }
         if (!PHONE_NUMBER_RE.matches(phone)) {
             return ToolResponse(request.requestId, false, error = "Invalid phone number: only digits, +, -, (), spaces, #, * are allowed")
         }
@@ -41,13 +74,14 @@ class CommunicationActionHandler : ActionHandler {
             data = Uri.parse("tel:$phone")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return launchActivity(request, context, intent, "Dialer opened with: $phone")
+        return launchActivity(request, context, intent, "Dialer opened with: $label")
     }
 
     // Places the call immediately (needs CALL_PHONE); "dial" only opens the dialer.
     private fun handleCall(request: ToolRequest, context: Context): ToolResponse {
-        val phone = request.stringParam("phone_number")
-            ?: return ToolResponse(request.requestId, false, error = "phone_number required")
+        val (phone, label) = resolveNumber(request, context).getOrElse {
+            return ToolResponse(request.requestId, false, error = it.message ?: "Could not find the number")
+        }
         if (!PHONE_NUMBER_RE.matches(phone)) {
             return ToolResponse(request.requestId, false, error = "Invalid phone number: only digits, +, -, (), spaces, #, * are allowed")
         }
@@ -56,12 +90,13 @@ class CommunicationActionHandler : ActionHandler {
             data = Uri.parse("tel:" + Uri.encode(phone))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return launchActivity(request, context, intent, "Calling: $phone")
+        return launchActivity(request, context, intent, "Calling: $label")
     }
 
     private fun handleComposeSms(request: ToolRequest, context: Context): ToolResponse {
-        val phone = request.stringParam("phone_number")
-            ?: return ToolResponse(request.requestId, false, error = "phone_number required")
+        val (phone, label) = resolveNumber(request, context).getOrElse {
+            return ToolResponse(request.requestId, false, error = it.message ?: "Could not find the number")
+        }
         if (!PHONE_NUMBER_RE.matches(phone)) {
             return ToolResponse(request.requestId, false, error = "Invalid phone number: only digits, +, -, (), spaces, #, * are allowed")
         }
@@ -73,7 +108,7 @@ class CommunicationActionHandler : ActionHandler {
             }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return launchActivity(request, context, intent, "SMS compose opened for: $phone")
+        return launchActivity(request, context, intent, "SMS compose opened for: $label")
     }
 
     private fun handleComposeEmail(request: ToolRequest, context: Context): ToolResponse {
