@@ -191,7 +191,14 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
                     val now = System.currentTimeMillis()
                     if (now - lastLog > 1500) { lastLog = now; io.pixdroid.AppLog.add("wake", "recognizer error code $error") }
                 }
-                restart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500 else 300)
+                restart(
+                    when (error) {
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 1500
+                        // 11 = the speech service dropped us: reconnecting at once only repeats the beep and mic click.
+                        11, SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_NETWORK -> 4000
+                        else -> 400
+                    }
+                )
             }
             override fun onReadyForSpeech(params: Bundle?) { earcon.muteBriefly(300) }
             override fun onBeginningOfSpeech() {}

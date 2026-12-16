@@ -217,3 +217,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.6.3
 - Crash detection: every crash is saved with its stack trace and shown at the top of Debug → Log (and in bad-answer reports with the debug log), until you press Clear. The trail of events before a crash now survives the restart, and overlay start/stop and errors are logged.
+
+### 3.6.4
+- Crash fixed: waking the assistant while the app was in the background made Android refuse the microphone service and kill the app. It now catches that, and shows a "Tap to talk" notification instead.
+- Mic constantly opening: with no offline wake-word model installed, PixDroid listened through the phone's speech recognizer (always streaming to Google, with clicks and error 11 every few seconds). It now downloads the small offline model (~40 MB) by itself and switches to it, which is silent. Error 11 now backs off for 4 s.
+- Debug log now says why a failed model call was not retried on another model (only one model saved / auto-swap off / none left).

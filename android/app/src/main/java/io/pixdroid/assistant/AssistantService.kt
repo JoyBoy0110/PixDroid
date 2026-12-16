@@ -169,11 +169,23 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         }
         running = true
 
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(),
-            computeForegroundTypes()
-        )
+        try {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                computeForegroundTypes()
+            )
+        } catch (e: Exception) {
+            // Android 14+ refuses a microphone service started from the background (wake word while the
+            // screen is off or another app is open). Never crash: say so and ask for a tap instead.
+            io.pixdroid.AppLog.error("assist", e)
+            try {
+                startForeground(NOTIFICATION_ID, buildNotification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } catch (_: Exception) {}
+            offerTapToOpen()
+            shutdown()
+            return START_NOT_STICKY
+        }
 
         // Resolve wsUrl from the main WebSocketClient
         val mainWsClient: WebSocketClient by inject()
@@ -259,6 +271,28 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             assistantManager.toggleScreenCapture()
         } else {
             showAccessibilityGuide = true
+        }
+    }
+
+    /** Full-screen/heads-up notification that opens the assistant from a visible screen, which is allowed. */
+    private fun offerTapToOpen() {
+        runCatching {
+            val open = android.app.PendingIntent.getActivity(
+                this, 0,
+                Intent(this, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val n = NotificationCompat.Builder(this, NotificationHelper.ASSISTANT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("PixDroid heard you")
+                .setContentText("Tap to talk")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setFullScreenIntent(open, true)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            getSystemService(android.app.NotificationManager::class.java).notify(NOTIFICATION_ID + 7, n)
         }
     }
 

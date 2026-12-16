@@ -195,12 +195,32 @@ func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefi
 		}
 		lastErr = err
 		if ctx.Err() != nil || !swappable(err) || i == len(list)-1 {
+			m.logNoSwap(err, len(list))
 			return nil, err
 		}
 		m.markFailed(e.name)
 		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
 	}
 	return nil, lastErr
+}
+
+// logNoSwap says why a failed call was not retried on another model, so the debug log explains it.
+func (m *Manager) logNoSwap(err error, tried int) {
+	m.mu.RLock()
+	saved, auto := len(m.entries), m.auto
+	m.mu.RUnlock()
+	if !swappable(err) {
+		debuglog.Default.Addf("model", "not swapping: this error comes from the request itself")
+		return
+	}
+	switch {
+	case saved < 2:
+		debuglog.Default.Addf("model", "not swapping: only %d model is saved (add another in Models)", saved)
+	case !auto:
+		debuglog.Default.Addf("model", "not swapping: Auto-swap is OFF in Models")
+	default:
+		debuglog.Default.Addf("model", "no model left to try (%d of %d tried)", tried, saved)
+	}
 }
 
 func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
@@ -228,6 +248,9 @@ func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []To
 		lastErr = err
 		// Never swap once text has reached the user: the reply would be duplicated.
 		if ctx.Err() != nil || gotOutput.Load() || !swappable(err) || i == len(list)-1 {
+			if ctx.Err() == nil && !gotOutput.Load() {
+				m.logNoSwap(err, len(list))
+			}
 			return nil, err
 		}
 		m.markFailed(e.name)

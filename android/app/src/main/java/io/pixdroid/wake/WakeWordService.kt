@@ -32,6 +32,30 @@ class WakeWordService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var engine: WakeEngine? = null
+    @Volatile private var downloading = false
+    @Volatile private var offlineReady = false
+    private var lastDownloadTry = 0L
+
+    /**
+     * The phone's speech recognizer keeps the microphone open and streams to Google, which is what
+     * made the mic seem to trigger by itself. The offline engine is silent, so fetch its model once.
+     */
+    private fun ensureOfflineModel(prefs: PixPrefs, names: List<String>) {
+        val hebrew = names.any { n -> n.any { it in '\u0590'..'\u05FF' } }
+        val lang = prefs.wakeLanguage
+        if (hebrew || prefs.wakeEngine != "auto" || downloading) return
+        if (VoskModelManager.isInstalled(this, lang)) return
+        if (System.currentTimeMillis() - lastDownloadTry < 30 * 60_000L) return
+        lastDownloadTry = System.currentTimeMillis()
+        downloading = true
+        io.pixdroid.AppLog.add("wake", "downloading the offline wake-word model ($lang) so listening is silent and private")
+        scope.launch(Dispatchers.IO) {
+            val ok = try { VoskModelManager.download(this@WakeWordService, lang) } catch (_: Throwable) { false }
+            downloading = false
+            io.pixdroid.AppLog.add("wake", if (ok) "offline wake-word model ready, switching to it" else "offline model download failed; will retry later")
+            if (ok) offlineReady = true
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -86,16 +110,19 @@ class WakeWordService : Service() {
                 delay(1000)
                 continue
             }
+            ensureOfflineModel(prefs, names)
+            offlineReady = false
             val e = pickEngine(prefs, names)
             io.pixdroid.AppLog.add("wake", "listening with ${e.javaClass.simpleName} for $names")
             engine = e
             var heard: String? = null
             e.start(names) { heard = it }
-            while (scope.isActive && heard == null && !WakeControl.paused && !AssistantService.running) {
+            while (scope.isActive && heard == null && !WakeControl.paused && !AssistantService.running && !offlineReady) {
                 delay(250)
             }
             e.stop()
             engine = null
+            if (heard == null && offlineReady) continue
             if (heard == null) {
                 io.pixdroid.AppLog.add("wake", "listener paused: " + if (WakeControl.paused) "recording a voice sample" else "assistant is running")
             }
