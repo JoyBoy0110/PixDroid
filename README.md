@@ -210,3 +210,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Overlay is stable again: fixed-size window (no resizing), the character never moves, text card no longer flickers, controls appear above/below the character.
 - Mic: the Hebrew wake-word listener (Android speech recognizer) restarted every few seconds, opening the mic and beeping each time. It now mutes the beep, waits longer for silence and restarts more slowly. Latin-script wake names use the silent offline Vosk engine.
 - LLM errors are short: "Token limit reached. Switch model." / "API key rejected." / "Model not responding. Switch model."
+
+### 3.6.2
+- Auto model swap works again: Gemini 3 rejected tool history made by another model ("missing thought_signature"); the bundled client is patched to send Google's placeholder signature, and that error now triggers a swap to the next model.
+- Email: if PixDroid's accessibility service is off it no longer just opens the mail app; it opens Accessibility settings and says so. With the service on, Send is pressed automatically.

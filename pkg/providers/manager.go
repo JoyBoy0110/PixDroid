@@ -252,7 +252,7 @@ func swappable(err error) bool {
 		"401", "403", "unauthorized", "forbidden", "invalid api key", "invalid_api_key", "authentication", "permission",
 		"404", "not found", "not_found", "model_not_found", "does not exist",
 		"timeout", "timed out", "deadline", "connection", "eof", "reset by peer", "no such host", "network",
-		"decommissioned", "deprecated", "tokens per",
+		"decommissioned", "deprecated", "tokens per", "thought_signature",
 	} {
 		if strings.Contains(s, k) {
 			return true

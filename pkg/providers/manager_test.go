@@ -113,3 +113,10 @@ func TestManagerSetActive(t *testing.T) {
 		t.Fatal("unknown name must fail")
 	}
 }
+
+func TestSwappableThoughtSignature(t *testing.T) {
+	err := errors.New("[gemini] provider_error: Error 400, Message: Function call is missing a thought_signature in functionCall parts")
+	if !swappable(err) {
+		t.Fatal("thought_signature errors should swap to the next model")
+	}
+}

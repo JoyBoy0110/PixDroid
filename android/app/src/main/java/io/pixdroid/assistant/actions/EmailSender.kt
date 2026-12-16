@@ -12,7 +12,7 @@ import java.util.Locale
 
 /** Sends an email through the mail app that is signed in on the phone: fills the compose screen, then presses Send. */
 object EmailSender {
-    enum class Outcome { SENT, OPENED_ONLY }
+    enum class Outcome { SENT, OPENED_ONLY, NEEDS_ACCESSIBILITY }
 
     private const val GMAIL = "com.google.android.gm"
     private const val OUTLOOK = "com.microsoft.office.outlook"
@@ -36,6 +36,7 @@ object EmailSender {
         context: Context, controller: DeviceController,
         to: String, subject: String?, body: String?, account: String?
     ): Outcome {
+        if (!controller.isAvailable) return Outcome.NEEDS_ACCESSIBILITY
         val pkg = packageFor(context, account)
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:$to")
@@ -45,7 +46,7 @@ object EmailSender {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-        if (!controller.isAvailable) return Outcome.OPENED_ONLY
+        if (!controller.isAvailable) return Outcome.NEEDS_ACCESSIBILITY
         val packages = setOf(GMAIL, OUTLOOK).let { if (pkg != null) setOf(pkg) else it }
         repeat(20) {
             delay(400)

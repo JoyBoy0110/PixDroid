@@ -124,6 +124,18 @@ class CommunicationActionHandler(private val controller: io.pixdroid.assistant.D
             return try {
                 when (EmailSender.send(context, ctl, to, request.stringParam("subject"), request.stringParam("body"), request.stringParam("account"))) {
                     EmailSender.Outcome.SENT -> ToolResponse(request.requestId, true, result = "Email sent to $to")
+                    EmailSender.Outcome.NEEDS_ACCESSIBILITY -> {
+                        runCatching {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                        ToolResponse(
+                            request.requestId, false,
+                            error = "Cannot send automatically: PixDroid's accessibility service is off. I opened Accessibility settings. " +
+                                "Tell the user in one short sentence to turn on PixDroid there, then ask again. The email was NOT sent."
+                        )
+                    }
                     EmailSender.Outcome.OPENED_ONLY -> ToolResponse(
                         request.requestId, true,
                         result = "The email to $to is filled in but was NOT sent automatically (turn on PixDroid in Accessibility settings, or press Send). Tell the user it is not sent yet."
