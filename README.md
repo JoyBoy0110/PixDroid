@@ -205,3 +205,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Quiet microphone: the system "listening" beep is muted for the moment the recognizer opens the mic, then restored (music keeps playing; streams that were already silent are left alone).
 - New overlay: just the glowing pixel character. When there is something to say, a card grows next to it and fits the text (no fixed box). Tap the character to stop speech or open its small controls (mic, camera, screen, move, close); long-press to dismiss.
 - Customization (Preferences → Look): 7 character colours, 7 accessories (cap, glasses, antenna, headphones, crown, bow) and 10 launcher icons (7 colours plus cap, glasses and crown variants).
+
+### 3.6.1
+- Overlay is stable again: fixed-size window (no resizing), the character never moves, text card no longer flickers, controls appear above/below the character.
+- Mic: the Hebrew wake-word listener (Android speech recognizer) restarted every few seconds, opening the mic and beeping each time. It now mutes the beep, waits longer for silence and restarts more slowly. Latin-script wake names use the silent offline Vosk engine.
+- LLM errors are short: "Token limit reached. Switch model." / "API key rejected." / "Model not responding. Switch model."

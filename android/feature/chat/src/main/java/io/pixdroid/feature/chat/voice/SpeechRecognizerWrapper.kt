@@ -27,11 +27,12 @@ sealed interface SttResult {
  * assistant seamless we silence the notification and system streams for the moment it starts (and the
  * music stream too when nothing is playing, since some recognizers use it), then restore them.
  */
-internal class EarconMuter(context: Context) {
+class EarconMuter(private val context: Context) {
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val muted = mutableListOf<Int>()
     private val handler = Handler(Looper.getMainLooper())
     private val restore = Runnable { unmute() }
+    private val prefs get() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun muteBriefly(ms: Long = 900) {
         val am = audio ?: return
@@ -47,6 +48,8 @@ internal class EarconMuter(context: Context) {
             if (am.getStreamVolume(st) == 0) continue
             try { am.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0); muted += st } catch (_: SecurityException) {}
         }
+        // Remember what we muted so a crash cannot leave the phone silent (see recover).
+        runCatching { prefs.edit().putString(KEY, muted.joinToString(",")).commit() }
         handler.postDelayed(restore, ms)
     }
 
@@ -55,6 +58,23 @@ internal class EarconMuter(context: Context) {
         val am = audio ?: return
         for (st in muted) try { am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) } catch (_: SecurityException) {}
         muted.clear()
+        runCatching { prefs.edit().remove(KEY).apply() }
+    }
+
+    companion object {
+        private const val PREFS = "pix_earcon"
+        private const val KEY = "muted"
+
+        /** Call at app start: if the app died while a stream was muted, unmute it now. */
+        fun recover(context: Context) {
+            val left = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null).orEmpty()
+            if (left.isEmpty()) return
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            left.split(',').mapNotNull { it.toIntOrNull() }.forEach { st ->
+                try { am?.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) } catch (_: SecurityException) {}
+            }
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+        }
     }
 }
 

@@ -114,10 +114,15 @@ fun PixAssistantOverlay(
     modifier: Modifier = Modifier,
 ) {
     var controls by remember { mutableStateOf(false) }
-    val text = overlayText(state)
-    val glow = MascotStyleStore.current.palette.glow
+    // Keep the card for a moment after the text goes empty, so it does not flicker between phases.
+    val live = overlayText(state)
+    var text by remember { mutableStateOf(live) }
+    androidx.compose.runtime.LaunchedEffect(live) {
+        if (live.isNotEmpty()) text = live else { kotlinx.coroutines.delay(1500); text = "" }
+    }
+    val palette = MascotStyleStore.current.palette
     val strength = glowStrength(state.phase)
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+    val pulse = rememberInfiniteTransition(label = "pulse").animateFloat(
         initialValue = 0.75f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "pulse",
     )
@@ -125,89 +130,87 @@ fun PixAssistantOverlay(
     val card: @Composable () -> Unit = {
         AnimatedVisibility(
             visible = text.isNotEmpty(),
-            enter = fadeIn() + expandVertically(expandFrom = if (isAtTop) Alignment.Top else Alignment.Bottom),
-            exit = fadeOut() + shrinkVertically(shrinkTowards = if (isAtTop) Alignment.Top else Alignment.Bottom),
+            enter = fadeIn(), exit = fadeOut(),
         ) {
             Column(
                 Modifier
-                    .padding(bottom = if (isAtTop) 0.dp else 10.dp, top = if (isAtTop) 10.dp else 0.dp)
+                    .padding(vertical = 8.dp)
                     .widthIn(max = 320.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(CardColor)
-                    .animateContentSize()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                     Text(
                         text,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state.errorMessage != null) ErrorColor else TextPrimary,
                     )
                 }
-                if (state.phase == VoicePhase.LISTENING || state.phase == VoicePhase.THINKING) {
-                    state.statusText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextSecondary, modifier = Modifier.padding(top = 4.dp)) }
-                }
+            }
+        }
+    }
+
+    val controlRow: @Composable () -> Unit = {
+        AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut()) {
+            Row(
+                Modifier.padding(vertical = 4.dp).clip(RoundedCornerShape(50)).background(CardColor).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val micOn = state.phase == VoicePhase.LISTENING || state.phase == VoicePhase.PAUSED
+                CtrlIcon(
+                    if (state.phase == VoicePhase.PAUSED) LucideR.drawable.lucide_ic_mic_off else LucideR.drawable.lucide_ic_mic,
+                    enabled = micOn, tint = TextPrimary, onClick = onListeningPauseToggle,
+                )
+                CtrlIcon(
+                    if (state.isCameraActive) LucideR.drawable.lucide_ic_camera_off else LucideR.drawable.lucide_ic_camera,
+                    tint = if (state.isCameraActive) palette.top else TextSecondary, onClick = onCameraToggle,
+                )
+                CtrlIcon(
+                    if (state.isScreenCaptureActive) LucideR.drawable.lucide_ic_monitor_off else LucideR.drawable.lucide_ic_monitor,
+                    tint = if (state.isScreenCaptureActive) palette.top else TextSecondary, onClick = onScreenCaptureToggle,
+                )
+                CtrlIcon(
+                    if (isAtTop) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_up,
+                    tint = TextSecondary, onClick = { onPositionChange(!isAtTop) },
+                )
+                CtrlIcon(LucideR.drawable.lucide_ic_x, tint = TextSecondary, onClick = onClose)
             }
         }
     }
 
     val character: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .drawBehind {
-                        drawCircle(
-                            Brush.radialGradient(
-                                listOf(glow.copy(alpha = 0.55f * strength * pulse), glow.copy(alpha = 0.18f * strength), Color.Transparent),
-                                radius = size.minDimension * 0.95f
-                            ),
-                            radius = size.minDimension * 0.95f,
-                        )
-                    }
-                    .pointerInput(state.phase) {
-                        detectTapGestures(
-                            onTap = { if (state.phase.isInterruptable) onInterrupt() else controls = !controls },
-                            onLongPress = { onClose() },
-                        )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                PixMascot(size = 60.dp, mood = moodFor(state.phase))
-            }
-            AnimatedVisibility(visible = controls) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(CardColor).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val micOn = state.phase == VoicePhase.LISTENING || state.phase == VoicePhase.PAUSED
-                    CtrlIcon(
-                        if (state.phase == VoicePhase.PAUSED) LucideR.drawable.lucide_ic_mic_off else LucideR.drawable.lucide_ic_mic,
-                        enabled = micOn, tint = TextPrimary, onClick = onListeningPauseToggle,
+        Box(
+            Modifier
+                .size(96.dp)
+                .drawBehind {
+                    val p = pulse.value
+                    drawCircle(
+                        Brush.radialGradient(
+                            listOf(palette.glow.copy(alpha = 0.55f * strength * p), palette.glow.copy(alpha = 0.18f * strength), Color.Transparent),
+                            radius = size.minDimension * 0.95f
+                        ),
+                        radius = size.minDimension * 0.95f,
                     )
-                    CtrlIcon(
-                        if (state.isCameraActive) LucideR.drawable.lucide_ic_camera_off else LucideR.drawable.lucide_ic_camera,
-                        tint = if (state.isCameraActive) MascotStyleStore.current.palette.top else TextSecondary, onClick = onCameraToggle,
-                    )
-                    CtrlIcon(
-                        if (state.isScreenCaptureActive) LucideR.drawable.lucide_ic_monitor_off else LucideR.drawable.lucide_ic_monitor,
-                        tint = if (state.isScreenCaptureActive) MascotStyleStore.current.palette.top else TextSecondary, onClick = onScreenCaptureToggle,
-                    )
-                    CtrlIcon(
-                        if (isAtTop) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_up,
-                        tint = TextSecondary, onClick = { onPositionChange(!isAtTop) },
-                    )
-                    CtrlIcon(LucideR.drawable.lucide_ic_x, tint = TextSecondary, onClick = onClose)
                 }
-            }
+                .pointerInput(state.phase) {
+                    detectTapGestures(
+                        onTap = { if (state.phase.isInterruptable) onInterrupt() else controls = !controls },
+                        onLongPress = { onClose() },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            PixMascot(size = 60.dp, mood = moodFor(state.phase))
         }
     }
 
+    // The character never moves: the card and controls grow away from it, toward the middle of the screen.
     Column(
         modifier = modifier.padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (isAtTop) { character(); card() } else { card(); character() }
+        if (isAtTop) { character(); controlRow(); card() } else { card(); controlRow(); character() }
         AnimatedVisibility(visible = state.isCameraActive) {
             val lifecycleOwner = LocalLifecycleOwner.current
             Box(Modifier.padding(top = 6.dp).width(120.dp).height(90.dp).clip(RoundedCornerShape(12.dp))) {

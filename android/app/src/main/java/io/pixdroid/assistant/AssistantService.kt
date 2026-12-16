@@ -304,8 +304,8 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
 
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (380 * resources.displayMetrics.density).toInt(),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -316,10 +316,13 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         }
 
         val wrapper = object : FrameLayout(this@AssistantService) {
-            // The window is only as big as the character and its text, so every touch is on content.
-            private var gestureInContent = true
+            // The window has a fixed size so it never jumps; only the character and its card take touches.
+            @Volatile var contentRect = android.graphics.Rect(0, Int.MAX_VALUE, 0, Int.MAX_VALUE)
+            private var gestureInContent = false
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) gestureInContent = true
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                    gestureInContent = contentRect.contains(ev.x.toInt(), ev.y.toInt())
+                }
                 if (!gestureInContent) return false
                 return super.dispatchTouchEvent(ev)
             }
@@ -333,7 +336,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                 PixDroidTheme {
                     val state by assistantManager.state.collectAsState()
                     Box(
-                        modifier = Modifier.padding(bottom = 24.dp, top = 24.dp),
+                        modifier = Modifier.fillMaxSize().padding(bottom = 8.dp, top = 8.dp),
                         contentAlignment = if (overlayAtTop) Alignment.TopCenter else Alignment.BottomCenter
                     ) {
                         io.pixdroid.feature.chat.assistant.PixAssistantOverlay(
@@ -346,6 +349,12 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                             onCameraToggle = { handleCameraToggle() },
                             onScreenCaptureToggle = { handleScreenCaptureToggle() },
                             cameraCaptureManager = cameraCaptureManager,
+                            modifier = Modifier.onGloballyPositioned { c ->
+                                val p = c.positionInWindow()
+                                wrapper.contentRect = android.graphics.Rect(
+                                    p.x.toInt(), p.y.toInt(), (p.x + c.size.width).toInt(), (p.y + c.size.height).toInt()
+                                )
+                            },
                         )
                     }
 

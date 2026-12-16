@@ -7,6 +7,10 @@ func init() {
 		"agent.memory_threshold_warning": "⚠️ Memory threshold reached. Optimizing conversation history...",
 		"agent.rate_limited":             "Rate limited: %s. Please try again later.",
 		"agent.rate_limited_tool":        "Rate limited: %s",
+		"agent.err_tokens":               "Token limit reached. Switch model.",
+		"agent.err_key":                  "API key rejected. Check the model's key.",
+		"agent.err_down":                 "Model not responding. Switch model.",
+		"agent.err_generic":              "Model error. Try again or switch model.",
 		"agent.events_one":               "You have 1 event:",
 		"agent.events_many":              "You have %d events:",
 	})
@@ -17,6 +21,10 @@ func init() {
 		"agent.memory_threshold_warning": "⚠️ メモリしきい値に達しました。会話履歴を最適化しています...",
 		"agent.rate_limited":             "レート制限中: %s。しばらくしてからお試しください。",
 		"agent.rate_limited_tool":        "レート制限中: %s",
+		"agent.err_tokens":               "トークン上限です。モデルを切り替えてください。",
+		"agent.err_key":                  "API キーが拒否されました。キーを確認してください。",
+		"agent.err_down":                 "モデルが応答しません。モデルを切り替えてください。",
+		"agent.err_generic":              "モデルエラー。再試行するかモデルを切り替えてください。",
 		"agent.events_one":               "予定が 1 件あります:",
 		"agent.events_many":              "予定が %d 件あります:",
 	})

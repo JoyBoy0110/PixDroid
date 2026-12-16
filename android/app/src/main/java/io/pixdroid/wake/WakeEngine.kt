@@ -151,6 +151,7 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
 class SpeechWakeEngine(private val context: Context) : WakeEngine {
     private val main = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
+    private val earcon = io.pixdroid.feature.chat.voice.EarconMuter(context)
     @Volatile private var running = false
     private var names: List<String> = emptyList()
     private var callback: ((String) -> Unit)? = null
@@ -192,11 +193,11 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
                 }
                 restart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500 else 300)
             }
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) { earcon.muteBriefly(300) }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            override fun onEndOfSpeech() { earcon.muteBriefly(700) }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         val hebrew = names.any { n -> n.any { it in '֐'..'׿' } }
@@ -204,11 +205,15 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // Longer sessions mean fewer restarts (each restart opens the mic again).
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L)
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE,
                 if (hebrew) "he-IL" else Locale.getDefault().toLanguageTag()
             )
         }
+        earcon.muteBriefly()
         r.startListening(intent)
     }
 
@@ -231,13 +236,14 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
         }
     }
 
-    private fun restart(delayMs: Long = 150) {
+    private fun restart(delayMs: Long = 400) {
         if (running) main.postDelayed({ begin() }, delayMs)
     }
 
     override fun stop() {
         running = false
         main.post {
+            earcon.unmute()
             recognizer?.destroy()
             recognizer = null
         }

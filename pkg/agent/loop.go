@@ -353,7 +353,7 @@ func (al *AgentLoop) Run(ctx context.Context) error {
 					if al.showErrors {
 						al.bus.PublishOutbound(bus.OutboundMessage{
 							Channel: m.Channel, ChatID: m.ChatID,
-							Content: fmt.Sprintf("Error: %v", err), Type: "error",
+							Content: shortLLMError(errLocale(m), err), Type: "error",
 						})
 					}
 					return
@@ -1746,4 +1746,12 @@ func toolCallsForLog(calls []providers.ToolCall) string {
 		parts = append(parts, tc.Name+debuglog.Clip(fmt.Sprint(tc.Arguments), 120))
 	}
 	return strings.Join(parts, " | ")
+}
+
+// errLocale reads the app's language from the message metadata.
+func errLocale(m bus.InboundMessage) string {
+	if l, ok := m.Metadata["locale"]; ok && l != "" {
+		return i18n.NormalizeLocale(l)
+	}
+	return "en"
 }

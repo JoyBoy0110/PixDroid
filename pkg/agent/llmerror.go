@@ -1,0 +1,34 @@
+package agent
+
+import (
+	"strings"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
+)
+
+// shortLLMError turns a long provider failure into one short line the user can act on.
+// The full text stays in the debug log. Errors that did not come from the model are returned as is.
+func shortLLMError(locale string, err error) string {
+	msg := err.Error()
+	if !strings.Contains(msg, "LLM call failed") {
+		return "Error: " + msg
+	}
+	low := strings.ToLower(msg)
+	has := func(words ...string) bool {
+		for _, w := range words {
+			if strings.Contains(low, w) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case has("rate_limit", "rate limit", "429", "413", "quota", "tokens per", "too large", "context length"):
+		return i18n.T(locale, "agent.err_tokens")
+	case has("401", "403", "unauthorized", "api key", "api_key", "authentication", "permission_denied"):
+		return i18n.T(locale, "agent.err_key")
+	case has("timeout", "deadline", "502", "503", "504", "overloaded", "unavailable", "connection", "no such host", "eof"):
+		return i18n.T(locale, "agent.err_down")
+	}
+	return i18n.T(locale, "agent.err_generic")
+}
