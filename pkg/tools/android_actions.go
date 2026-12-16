@@ -143,6 +143,9 @@ var allActions = []androidAction{
 	{Name: "dial", Category: "communication", Desc: "Open the dialer with a phone number (does not call)", Params: []androidParam{
 		{Name: "phone_number", Type: "string", Desc: "Phone number to dial", Required: true},
 	}},
+	{Name: "call", Category: "communication", Desc: "Place a phone call immediately (requires phone_number; look the number up with search_contacts first, matching names in any language, e.g. dad = \u05d0\u05d1\u05d0)", Params: []androidParam{
+		{Name: "phone_number", Type: "string", Desc: "Phone number to call", Required: true},
+	}},
 	{Name: "compose_sms", Category: "communication", Desc: "Open SMS compose screen", Params: []androidParam{
 		{Name: "phone_number", Type: "string", Desc: "Recipient phone number", Required: true},
 		{Name: "message", Type: "string", Desc: "Pre-filled message body"},
@@ -218,6 +221,13 @@ var allActions = []androidAction{
 		{Name: "text", Type: "string", Desc: "Text to copy", Required: true},
 	}},
 	{Name: "clipboard_read", Category: "clipboard", Desc: "Read the current clipboard contents"},
+
+	// ── Notifications ──
+	{Name: "read_notifications", Category: "notifications", Desc: "Read recent notifications captured on the phone (optional: since_minutes, limit, app). Use it to summarize what the user missed", Params: []androidParam{
+		{Name: "since_minutes", Type: "integer", Desc: "Only notifications from the last N minutes (default 720)"},
+		{Name: "limit", Type: "integer", Desc: "Max notifications to return (default 50, max 100)"},
+		{Name: "app", Type: "string", Desc: "Filter by app name or package name"},
+	}},
 }
 
 // actionCategoryMap is a lookup table from action name to its category.
@@ -323,6 +333,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 	// Communication
 	case "dial":
 		return !cfg.Communication.Actions.Dial
+	case "call":
+		return !cfg.Communication.Actions.Call
 	case "compose_sms":
 		return !cfg.Communication.Actions.ComposeSMS
 	case "compose_email":
@@ -369,6 +381,9 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Clipboard.Actions.ClipboardCopy
 	case "clipboard_read":
 		return !cfg.Clipboard.Actions.ClipboardRead
+	// Notifications
+	case "read_notifications":
+		return !cfg.Notifications.Actions.ReadNotifications
 	default:
 		return false // unknown actions are not disabled
 	}
@@ -403,6 +418,8 @@ func isCategoryEnabled(cfg config.AndroidToolsConfig, category string) bool {
 		return cfg.Web.Enabled
 	case "clipboard":
 		return cfg.Clipboard.Enabled
+	case "notifications":
+		return cfg.Notifications.Enabled
 	default:
 		return false
 	}

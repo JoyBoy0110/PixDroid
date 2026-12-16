@@ -227,6 +227,7 @@ type ContactsActions struct {
 
 type CommunicationActions struct {
 	Dial         bool `json:"dial"          label:"Dial"`
+	Call         bool `json:"call"          label:"Call"`
 	ComposeSMS   bool `json:"compose_sms"   label:"Compose SMS"`
 	ComposeEmail bool `json:"compose_email" label:"Compose Email"`
 }
@@ -265,6 +266,10 @@ type WebActions struct {
 type ClipboardActions struct {
 	ClipboardCopy bool `json:"clipboard_copy" label:"Copy"`
 	ClipboardRead bool `json:"clipboard_read" label:"Read"`
+}
+
+type NotificationsActions struct {
+	ReadNotifications bool `json:"read_notifications" label:"Read Notifications"`
 }
 
 // ── Category wrappers (Enabled toggle + Actions) ──
@@ -335,6 +340,11 @@ type ClipboardCategory struct {
 	Actions ClipboardActions `json:"actions" label:""`
 }
 
+type NotificationsCategory struct {
+	Enabled bool                 `json:"enabled" label:"Notifications"`
+	Actions NotificationsActions `json:"actions" label:""`
+}
+
 type AndroidToolsConfig struct {
 	Enabled         bool                  `json:"enabled"                    label:"Enabled" env:"CLAWDROID_TOOLS_ANDROID_ENABLED"`
 	App             AppCategory           `json:"app"                       label:"App"`
@@ -350,6 +360,7 @@ type AndroidToolsConfig struct {
 	Settings        SettingsCategory      `json:"settings"                 label:"Settings"`
 	Web             WebCategory           `json:"web"                      label:"Web"`
 	Clipboard       ClipboardCategory     `json:"clipboard"                label:"Clipboard"`
+	Notifications   NotificationsCategory `json:"notifications"            label:"Notifications"`
 	DisabledActions []string              `json:"disabled_actions,omitempty" label:""`
 }
 
@@ -549,13 +560,14 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true}
 	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}
 	allContacts := ContactsActions{SearchContacts: true, GetContactDetail: true, AddContact: true}
-	allComm := CommunicationActions{Dial: true, ComposeSMS: true, ComposeEmail: true}
+	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true}
 	allMedia := MediaActions{PlayPause: true, Next: true, Previous: true, PlayMusicSearch: true}
 	allNav := NavigationActions{Navigate: true, SearchNearby: true, ShowMap: true, GetCurrentLocation: true}
 	allDevice := DeviceControlActions{Flashlight: true, SetVolume: true, SetRingerMode: true, SetDND: true, SetBrightness: true}
 	allSettings := SettingsActions{OpenSettings: true}
 	allWeb := WebActions{OpenURL: true, WebSearch: true}
 	allClipboard := ClipboardActions{ClipboardCopy: true, ClipboardRead: true}
+	allNotifications := NotificationsActions{ReadNotifications: true}
 
 	return AndroidToolsConfig{
 		Enabled:       true,
@@ -572,6 +584,7 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 		Settings:      SettingsCategory{Enabled: true, Actions: allSettings},
 		Web:           WebCategory{Enabled: true, Actions: allWeb},
 		Clipboard:     ClipboardCategory{Enabled: true, Actions: allClipboard},
+		Notifications: NotificationsCategory{Enabled: false, Actions: allNotifications},
 	}
 }
 

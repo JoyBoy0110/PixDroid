@@ -46,6 +46,7 @@ class ToolRequestHandler(
         SettingsActionHandler(),
         WebActionHandler(),
         ClipboardActionHandler(),
+        NotificationsActionHandler(),
     )
 
     private val handlerMap: Map<String, ActionHandler> = actionHandlers

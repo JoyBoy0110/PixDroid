@@ -11,6 +11,7 @@ func allEnabledConfig() config.AndroidToolsConfig {
 	// Enable privacy categories for testing
 	cfg.Contacts.Enabled = true
 	cfg.Communication.Enabled = true
+	cfg.Notifications.Enabled = true
 	return cfg
 }
 
@@ -474,4 +475,51 @@ func searchString(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestValidateCommunicationParams_Call(t *testing.T) {
+	params, err := validateCommunicationParams("call", map[string]interface{}{"phone_number": "+972-50-123-4567"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if params["phone_number"] != "+972-50-123-4567" {
+		t.Errorf("phone_number = %v", params["phone_number"])
+	}
+	if _, err := validateCommunicationParams("call", map[string]interface{}{}); err == nil {
+		t.Error("call without phone_number should fail")
+	}
+	if _, err := validateCommunicationParams("call", map[string]interface{}{"phone_number": "abc"}); err == nil {
+		t.Error("call with invalid phone_number should fail")
+	}
+}
+
+func TestValidateNotificationsParams(t *testing.T) {
+	params, err := validateNotificationsParams("read_notifications", map[string]interface{}{
+		"since_minutes": float64(180), "limit": float64(20), "app": "WhatsApp",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if params["since_minutes"] != 180 || params["limit"] != 20 || params["app"] != "WhatsApp" {
+		t.Errorf("unexpected params: %v", params)
+	}
+	params, err = validateNotificationsParams("read_notifications", map[string]interface{}{})
+	if err != nil || len(params) != 0 {
+		t.Errorf("empty args should yield empty params, got %v, %v", params, err)
+	}
+}
+
+func TestCallAndNotificationsDisabledByDefaultCategories(t *testing.T) {
+	cfg := config.DefaultAndroidToolsConfig()
+	if isCategoryEnabled(cfg, "notifications") {
+		t.Error("notifications category should be off by default")
+	}
+	cfg.Notifications.Enabled = true
+	cfg.Communication.Enabled = true
+	if !isCategoryEnabled(cfg, "notifications") || isActionDisabledByConfig(cfg, "read_notifications") {
+		t.Error("read_notifications should be available once the category is enabled")
+	}
+	if isActionDisabledByConfig(cfg, "call") {
+		t.Error("call should be enabled by default within the communication category")
+	}
 }

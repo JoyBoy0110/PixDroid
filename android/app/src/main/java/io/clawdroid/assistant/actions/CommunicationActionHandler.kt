@@ -1,5 +1,6 @@
 package io.clawdroid.assistant.actions
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,11 +13,17 @@ class CommunicationActionHandler : ActionHandler {
         private val EMAIL_RE = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     }
 
-    override val supportedActions = setOf("dial", "compose_sms", "compose_email")
+    override val supportedActions = setOf("dial", "call", "compose_sms", "compose_email")
+
+    override fun requiredPermissions(action: String): List<PermissionRequirement> = when (action) {
+        "call" -> listOf(PermissionRequirement.Runtime(Manifest.permission.CALL_PHONE, "Phone call access"))
+        else -> emptyList()
+    }
 
     override suspend fun handle(request: ToolRequest, context: Context): ToolResponse {
         return when (request.action) {
             "dial" -> handleDial(request, context)
+            "call" -> handleCall(request, context)
             "compose_sms" -> handleComposeSms(request, context)
             "compose_email" -> handleComposeEmail(request, context)
             else -> ToolResponse(request.requestId, false, error = "Unknown communication action")
@@ -35,6 +42,21 @@ class CommunicationActionHandler : ActionHandler {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return launchActivity(request, context, intent, "Dialer opened with: $phone")
+    }
+
+    // Places the call immediately (needs CALL_PHONE); "dial" only opens the dialer.
+    private fun handleCall(request: ToolRequest, context: Context): ToolResponse {
+        val phone = request.stringParam("phone_number")
+            ?: return ToolResponse(request.requestId, false, error = "phone_number required")
+        if (!PHONE_NUMBER_RE.matches(phone)) {
+            return ToolResponse(request.requestId, false, error = "Invalid phone number: only digits, +, -, (), spaces, #, * are allowed")
+        }
+
+        val intent = Intent(Intent.ACTION_CALL).apply {
+            data = Uri.parse("tel:" + Uri.encode(phone))
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return launchActivity(request, context, intent, "Calling: $phone")
     }
 
     private fun handleComposeSms(request: ToolRequest, context: Context): ToolResponse {

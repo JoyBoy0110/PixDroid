@@ -112,6 +112,9 @@ func disableActions(cfg *AndroidToolsConfig, disabled map[string]bool) {
 	if disabled["dial"] {
 		cfg.Communication.Actions.Dial = false
 	}
+	if disabled["call"] {
+		cfg.Communication.Actions.Call = false
+	}
 	if disabled["compose_sms"] {
 		cfg.Communication.Actions.ComposeSMS = false
 	}
@@ -177,5 +180,9 @@ func disableActions(cfg *AndroidToolsConfig, disabled map[string]bool) {
 	}
 	if disabled["clipboard_read"] {
 		cfg.Clipboard.Actions.ClipboardRead = false
+	}
+	// Notifications
+	if disabled["read_notifications"] {
+		cfg.Notifications.Actions.ReadNotifications = false
 	}
 }
