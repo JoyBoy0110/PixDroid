@@ -1,0 +1,84 @@
+name: Version Bump
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Semver bump type"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read current version
+        id: current
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Calculate next version
+        id: next
+        run: |
+          IFS='.' read -r major minor patch <<< "${{ steps.current.outputs.version }}"
+          case "${{ inputs.bump }}" in
+            major) major=$((major+1)); minor=0; patch=0 ;;
+            minor) minor=$((minor+1)); patch=0 ;;
+            patch) patch=$((patch+1)) ;;
+          esac
+          echo "version=${major}.${minor}.${patch}" >> "$GITHUB_OUTPUT"
+
+      - name: Update VERSION file
+        run: echo "${{ steps.next.outputs.version }}" > VERSION
+
+      - name: Increment versionCode
+        id: vcode
+        run: |
+          FILE=android/app/build.gradle.kts
+          CODE=$(grep -oP 'versionCode\s*=\s*\K\d+' "$FILE")
+          NEW_CODE=$((CODE+1))
+          sed -i "s/versionCode\s*=\s*[0-9]\+/versionCode = $NEW_CODE/" "$FILE"
+          echo "versionCode: $CODE -> $NEW_CODE"
+          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Generate fastlane changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            MERGED_SINCE=$(git log -1 --format=%aI "$PREV_TAG")
+            NOTES=$(gh pr list --state merged --base main \
+              --search "merged:>$MERGED_SINCE" \
+              --json title --jq '.[].title | "* " + .' | head -20)
+          fi
+          if [ -z "${NOTES:-}" ]; then
+            NOTES="* v${{ steps.next.outputs.version }}"
+          fi
+          CODE=${{ steps.vcode.outputs.code }}
+          for locale in en-US ja; do
+            dir="android/app/fastlane/metadata/android/${locale}/changelogs"
+            mkdir -p "$dir"
+            printf '%s\n' "$NOTES" > "${dir}/${CODE}.txt"
+          done
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore: bump version to ${{ steps.next.outputs.version }}"
+          title: "chore: bump version to ${{ steps.next.outputs.version }}"
+          body: "Automated version bump: `${{ steps.current.outputs.version }}` → `${{ steps.next.outputs.version }}`"
+          branch: chore/bump-${{ steps.next.outputs.version }}
+          delete-branch: true
+          add-paths: |
+            VERSION
+            android/app/build.gradle.kts
+            android/app/fastlane/metadata/android/
