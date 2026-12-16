@@ -18,6 +18,11 @@ val keystoreProperties =
 val versionFile = rootProject.file("../VERSION")
 val appVersionName = if (versionFile.exists()) versionFile.readText().trim() else "0.1.0"
 
+// 3.0.1 -> 30001. Every release gets a higher code than the one before, so Android always accepts it as an update.
+val appVersionCode = appVersionName.split('.').map { it.toIntOrNull() ?: 0 }.let { p ->
+    (p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }).coerceAtLeast(1)
+}
+
 android {
     namespace = "io.pixdroid"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -26,7 +31,7 @@ android {
         applicationId = "io.pixdroid"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 5
+        versionCode = appVersionCode
         versionName = appVersionName
     }
 
