@@ -42,7 +42,7 @@ func (t *EmailTool) Execute(ctx context.Context, args map[string]interface{}) *T
 	acct := t.cfg.Email
 	t.cfg.RUnlock()
 	if !acct.Configured() {
-		return ErrorResult("Email sending is not set up. Tell the user to open Preferences → Email on the phone and add their mail account.")
+		return ErrorResult("No mail server is set up. Send with the android tool instead: action compose_email with send=true (it uses the account linked on the phone). Only if that fails, tell the user to add an account in Preferences → You and accounts.")
 	}
 	to, err := mail.ParseAddresses(toString(args["to"]))
 	if err != nil {

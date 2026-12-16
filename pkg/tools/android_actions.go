@@ -158,6 +158,8 @@ var allActions = []androidAction{
 		{Name: "to", Type: "string", Desc: "Recipient email address", Required: true},
 		{Name: "subject", Type: "string", Desc: "Email subject"},
 		{Name: "body", Type: "string", Desc: "Email body"},
+		{Name: "send", Type: "boolean", Desc: "true to SEND it now from the user's linked account (opens the mail app and presses Send). Use when the user said to send. Without it the compose screen is only opened"},
+		{Name: "account", Type: "string", Desc: "Optional: which linked account to send from, an address or Google/Microsoft"},
 	}},
 	{Name: "send_whatsapp", Category: "communication", Desc: "Send a WhatsApp message now: opens the chat and presses Send. Use when the user says to SEND a WhatsApp. Give phone_number, or contact_name to look the contact up on the phone", Params: []androidParam{
 		{Name: "phone_number", Type: "string", Desc: "Recipient phone number"},

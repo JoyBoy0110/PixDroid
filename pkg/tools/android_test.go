@@ -565,3 +565,15 @@ func TestValidateSendWhatsAppAndAddNote(t *testing.T) {
 		t.Fatal("add_note must require text")
 	}
 }
+
+func TestComposeEmailSendFlagPassesThrough(t *testing.T) {
+	p, err := validateCommunicationParams("compose_email", map[string]interface{}{
+		"to": "a@b.com", "body": "hi", "send": true, "account": "Google",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p["send"] != true || p["account"] != "Google" {
+		t.Fatalf("params = %v", p)
+	}
+}

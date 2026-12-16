@@ -112,11 +112,26 @@ class CommunicationActionHandler(private val controller: io.pixdroid.assistant.D
         return launchActivity(request, context, intent, "SMS compose opened for: $label")
     }
 
-    private fun handleComposeEmail(request: ToolRequest, context: Context): ToolResponse {
+    private suspend fun handleComposeEmail(request: ToolRequest, context: Context): ToolResponse {
         val to = request.stringParam("to")
             ?: return ToolResponse(request.requestId, false, error = "to required")
         if (!EMAIL_RE.matches(to)) {
             return ToolResponse(request.requestId, false, error = "Invalid email address: $to")
+        }
+
+        if (request.boolParam("send") == true) {
+            val ctl = controller ?: io.pixdroid.assistant.DeviceController()
+            return try {
+                when (EmailSender.send(context, ctl, to, request.stringParam("subject"), request.stringParam("body"), request.stringParam("account"))) {
+                    EmailSender.Outcome.SENT -> ToolResponse(request.requestId, true, result = "Email sent to $to")
+                    EmailSender.Outcome.OPENED_ONLY -> ToolResponse(
+                        request.requestId, true,
+                        result = "The email to $to is filled in but was NOT sent automatically (turn on PixDroid in Accessibility settings, or press Send). Tell the user it is not sent yet."
+                    )
+                }
+            } catch (e: Exception) {
+                ToolResponse(request.requestId, false, error = "Could not open the mail app: ${e.message}")
+            }
         }
 
         val intent = Intent(Intent.ACTION_SENDTO).apply {

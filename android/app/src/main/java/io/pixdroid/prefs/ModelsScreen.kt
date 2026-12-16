@@ -84,6 +84,21 @@ internal fun modelsToJson(items: List<ModelItem>, auto: Boolean): JsonObject = J
     )
 )
 
+/** Existing profiles first (their saved keys are kept), then the new ones. A new model with an existing name replaces it. The first new model becomes active. */
+internal fun mergeModels(existing: List<ModelItem>, added: List<ModelItem>): List<ModelItem> {
+    if (added.isEmpty()) return existing
+    val names = added.map { it.name }.toSet()
+    val kept = existing.filter { it.name !in names }.map { it.copy(active = false) }
+    return kept + added.mapIndexed { i, m -> m.copy(active = i == 0) }
+}
+
+internal fun uniqueName(base: String, taken: List<String>): String {
+    if (base !in taken) return base
+    var i = 2
+    while ("$base $i" in taken) i++
+    return "$base $i"
+}
+
 private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

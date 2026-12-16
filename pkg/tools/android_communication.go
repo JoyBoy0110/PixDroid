@@ -90,6 +90,12 @@ func validateCommunicationParams(action string, args map[string]interface{}) (ma
 		if v := toString(args["body"]); v != "" {
 			params["body"] = v
 		}
+		if b, ok := toBool(args["send"]); ok && b {
+			params["send"] = true
+		}
+		if v := strings.TrimSpace(toString(args["account"])); v != "" {
+			params["account"] = v
+		}
 	}
 
 	return params, nil

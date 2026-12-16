@@ -177,3 +177,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.3.1
 - Preferences → Connected accounts: pick Google, Microsoft, Samsung and other accounts already signed in on the phone (the phone's own sign-in screen, no passwords in PixDroid). The assistant learns which accounts you have and uses their apps for you.
+
+### 3.4.0
+- Preferences reorganized into smaller sections: You and accounts, Get started, Assistant, Voice and wake-up, Abilities, Automations, Defaults, Look, Data and help.
+- Accounts: "Add account" lists the Google, Microsoft and Samsung accounts on the phone with their type; link the ones you want. Own SMTP server is now optional and tucked away.
+- Email now sends through the Gmail or Outlook app signed in on the phone (compose_email with send=true, auto-presses Send), so no credentials are typed in PixDroid.
+- First-run setup can add several models at once ("Add another model"); they are saved together with auto-swap.

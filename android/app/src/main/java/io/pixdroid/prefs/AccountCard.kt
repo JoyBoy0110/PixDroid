@@ -81,17 +81,25 @@ fun ConnectedAccountsCard() {
         }
     }
 
-    // The system account picker is the phone's own sign-in and verification screen; PixDroid never sees a password.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val name = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-        val type = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE)
-        if (name != null && type != null) save(accounts + LinkedAccount(name, type))
+    // Accounts the phone already knows (Google, Microsoft, Samsung, ...). Sign-in and verification stay on the phone's own screens.
+    var onPhone by remember { mutableStateOf<List<LinkedAccount>?>(null) }
+    fun loadPhoneAccounts() {
+        onPhone = runCatching {
+            AccountManager.get(context).accounts
+                .map { LinkedAccount(it.name, it.type) }
+                .filter { it.provider in setOf("Google", "Microsoft", "Samsung", "Yahoo") }
+                .distinct()
+                .filter { it !in accounts }
+        }.getOrDefault(emptyList())
     }
-    val adder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) loadPhoneAccounts() else status = "Allow account access to list the accounts on this phone, or use Add on phone."
+    }
+    val adder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { loadPhoneAccounts() }
 
     GlassCard("Connected accounts") {
         Text(
-            "Pick accounts that are already signed in on this phone. The assistant then uses their apps (Gmail, Outlook, Calendar…) for you. Sign-in and verification stay on the phone's own screens.",
+            "Link the accounts that are signed in on this phone. The assistant then uses their apps (Gmail, Outlook, Calendar) for you, so there is nothing to type here.",
             color = TextSecondary
         )
         accounts.forEach { a ->
@@ -100,18 +108,27 @@ fun ConnectedAccountsCard() {
                 TextButton(onClick = { save(accounts - a) }) { Text("Remove") }
             }
         }
+        onPhone?.let { list ->
+            if (list.isEmpty()) Text("No more accounts found on this phone.", color = TextSecondary)
+            list.forEach { a ->
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text(a.label, color = io.pixdroid.core.ui.theme.TextPrimary)
+                    TextButton(onClick = { save(accounts + a); loadPhoneAccounts() }) { Text("Link") }
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                runCatching {
-                    picker.launch(AccountManager.newChooseAccountIntent(null, null, null, null, null, null, null))
-                }.onFailure { status = "Could not open the account picker." }
-            }) { Text("Choose account") }
+                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.GET_ACCOUNTS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) loadPhoneAccounts()
+                else permission.launch(android.Manifest.permission.GET_ACCOUNTS)
+            }) { Text("Add account") }
             androidx.compose.material3.OutlinedButton(onClick = {
                 runCatching {
                     adder.launch(android.content.Intent(android.provider.Settings.ACTION_ADD_ACCOUNT)
                         .putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google", "com.osp.app.signin")))
                 }
-            }) { Text("Add on phone") }
+            }) { Text("New on phone") }
         }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
     }

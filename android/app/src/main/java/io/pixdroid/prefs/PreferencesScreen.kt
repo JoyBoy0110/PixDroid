@@ -161,33 +161,28 @@ fun PreferencesScreen(
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    PixScreen(title = when (section) { "start" -> "Get started"; "assistant" -> "Assistant"; "abilities" -> "Abilities"; "defaults" -> "Defaults"; "look" -> "Look"; "data" -> "Data and help"; else -> "Preferences" }, onBack = onBack) {
+    PixScreen(title = when (section) { "accounts" -> "You and accounts"; "start" -> "Get started"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "abilities" -> "Abilities"; "automations" -> "Automations"; "defaults" -> "Defaults"; "look" -> "Look"; "data" -> "Data and help"; else -> "Preferences" }, onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
-            GlassCard("Get started") {
-                Text("Permissions, default assistant, assistant button", color = TextSecondary)
-                Button(onClick = { onOpenSection("start") }) { Text("Open") }
-            }
-            GlassCard("Assistant") {
-                Text("Personality, wake-up names and phrase, offline languages", color = TextSecondary)
-                Button(onClick = { onOpenSection("assistant") }) { Text("Open") }
-            }
-            GlassCard("Abilities") {
-                Text("Tools, routines, email to calendar, translate, daily review", color = TextSecondary)
-                Button(onClick = { onOpenSection("abilities") }) { Text("Open") }
-            }
-            GlassCard("Defaults") {
-                Text("Default calendar, apps and storage folder", color = TextSecondary)
-                Button(onClick = { onOpenSection("defaults") }) { Text("Open") }
-            }
-            GlassCard("Look") {
-                Text("Theme, colors and accent", color = TextSecondary)
-                Button(onClick = { onOpenSection("look") }) { Text("Open") }
-            }
-            GlassCard("Data and help") {
-                Text("Memory, ratings and debug", color = TextSecondary)
-                Button(onClick = { onOpenSection("data") }) { Text("Open") }
+            MenuRow("You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
+            MenuRow("Get started", "Permissions, default assistant, assistant button") { onOpenSection("start") }
+            MenuRow("Assistant", "Models and personality") { onOpenSection("assistant") }
+            MenuRow("Voice and wake-up", "Wake-up names, offline languages") { onOpenSection("voice") }
+            MenuRow("Abilities", "Tools and translate") { onOpenSection("abilities") }
+            MenuRow("Automations", "Routines, email to calendar, daily review") { onOpenSection("automations") }
+            MenuRow("Defaults", "Calendar and apps") { onOpenSection("defaults") }
+            MenuRow("Look", "Theme, colors and accent") { onOpenSection("look") }
+            MenuRow("Data and help", "Memory, ratings, storage, debug") { onOpenSection("data") }
+        }
+
+        if (section == "accounts") {
+            AccountCard()
+            ConnectedAccountsCard()
+            var ownServer by remember { mutableStateOf(false) }
+            if (ownServer) EmailCard() else GlassCard("Own mail server (optional)") {
+                Text("Email is sent through your linked Google or Microsoft account. Only use this if you want to send from your own SMTP server instead.", color = TextSecondary)
+                OutlinedButton(onClick = { ownServer = true }) { Text("Set up") }
             }
         }
 
@@ -258,6 +253,9 @@ fun PreferencesScreen(
             }) { Text("Add personality") }
         }
 
+        }
+
+        if (section == "voice") {
         GlassCard("Wake-up names") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -369,12 +367,13 @@ fun PreferencesScreen(
             Button(onClick = onOpenTools) { Text("Open tools") }
         }
 
-        AccountCard()
+        GlassCard("Translate") {
+            Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
+            Button(onClick = onOpenTranslate) { Text("Open translate") }
+        }
+        }
 
-        ConnectedAccountsCard()
-
-        EmailCard()
-
+        if (section == "automations") {
         GlassCard("Routines") {
             Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)
             Button(onClick = onOpenRoutines) { Text("Open routines") }
@@ -391,11 +390,6 @@ fun PreferencesScreen(
                 Switch(checked = mailOn, onCheckedChange = { mailOn = it; prefs.mailEvents = it })
                 Text(if (mailOn) "On" else "Off", color = TextPrimary)
             }
-        }
-
-        GlassCard("Translate") {
-            Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
-            Button(onClick = onOpenTranslate) { Text("Open translate") }
         }
 
         ReviewCard(onShowReview = onShowReview)
@@ -447,17 +441,6 @@ fun PreferencesScreen(
             row("Notes", notesPkg, Intent(Intent.ACTION_SEND).setType("text/plain")) { notesPkg = it }
         }
 
-        GlassCard("Storage folder") {
-            Text(folder, color = TextPrimary)
-            Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }
-                if (prefs.storageTreeUri != null) OutlinedButton(onClick = {
-                    prefs.storageTreeUri = null; folder = PixStorage.describe(context)
-                }) { Text("Reset") }
-            }
-        }
         }
 
         if (section == "look") {
@@ -473,6 +456,18 @@ fun PreferencesScreen(
         GlassCard("Ratings") {
             Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
             Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        GlassCard("Storage folder") {
+            Text(folder, color = TextPrimary)
+            Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }
+                if (prefs.storageTreeUri != null) OutlinedButton(onClick = {
+                    prefs.storageTreeUri = null; folder = PixStorage.describe(context)
+                }) { Text("Reset") }
+            }
         }
 
         GlassCard("Debug") {
@@ -539,4 +534,16 @@ fun PreferencesScreen(
     }
 }
 
-
+@Composable
+private fun MenuRow(title: String, subtitle: String, onClick: () -> Unit) {
+    GlassCard(title) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(subtitle, color = TextSecondary, modifier = Modifier.weight(1f))
+            Text("\u203A", color = TextSecondary, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}

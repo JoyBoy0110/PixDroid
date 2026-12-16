@@ -65,6 +65,8 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     var key by remember { mutableStateOf("") }
     var modelStatus by remember { mutableStateOf("") }
     var haveModel by remember { mutableStateOf(false) }
+    var existing by remember { mutableStateOf<List<ModelItem>>(emptyList()) }
+    var added by remember { mutableStateOf<List<ModelItem>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
     var folder by remember { mutableStateOf(PixStorage.describe(context)) }
 
@@ -72,6 +74,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         runCatching { api.getModels() }.onSuccess { o ->
             val (list, _) = parseModels(o)
+            existing = list
             haveModel = list.any { it.hasKey }
         }
     }
@@ -98,7 +101,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
             GlassCard("1. Choose your AI model") {
                 Text(
                     "PixDroid needs an AI model to think with. Pick a service, paste its API key and you are done. " +
-                        "You can save more models later and switch between them (Preferences → Assistant → Models).",
+                        "Add as many as you like with Add another model: if one hits a limit, PixDroid switches to the next. You can change them later in Preferences → Assistant → Models.",
                     color = TextPrimary
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,17 +121,26 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
                 if (haveModel) Text("A model with a key is already saved, you can skip this step.", color = TextSecondary)
                 if (modelStatus.isNotEmpty()) Text(modelStatus, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !saving && model.isNotBlank() && key.isNotBlank(), onClick = {
+                added.forEach { Text("\u2713 ${it.name}: ${it.model}", color = TextPrimary) }
+                val formReady = model.isNotBlank() && key.isNotBlank()
+                fun currentItem() = ModelItem(uniqueName(preset.name, added.map { it.name }), model, baseUrl, "", key)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !saving && formReady, onClick = {
+                        added = added + currentItem()
+                        key = ""; model = preset.model; baseUrl = preset.baseUrl
+                        modelStatus = "Added. Pick another service or continue."
+                    }) { Text("Add another model") }
+                    Button(enabled = !saving && (formReady || added.isNotEmpty()), onClick = {
                         saving = true; modelStatus = "Saving…"
+                        val all = added + if (formReady) listOf(currentItem()) else emptyList()
                         scope.launch {
-                            val item = ModelItem(preset.name, model, baseUrl, "", key, active = true)
-                            runCatching { api.saveModels(modelsToJson(listOf(item), true)) }
+                            val merged = mergeModels(existing, all)
+                            runCatching { api.saveModels(modelsToJson(merged, true)) }
                                 .onSuccess { modelStatus = ""; step = 1 }
-                                .onFailure { modelStatus = "Could not save: ${it.message}. Check the model name and key, or skip and set it later." }
+                                .onFailure { modelStatus = "Could not save: ${it.message}. Check the model names and keys, or skip and set them later." }
                             saving = false
                         }
-                    }) { Text("Save and continue") }
+                    }) { Text(if (added.size + (if (formReady) 1 else 0) > 1) "Save all and continue" else "Save and continue") }
                     OutlinedButton(onClick = { step = 1 }) { Text(if (haveModel) "Continue" else "Skip for now") }
                 }
             }
