@@ -248,8 +248,11 @@ class CalendarActionHandler : ActionHandler {
                         appendLine("---")
                         appendLine("ID: $eventId")
                         appendLine("Title: $title")
-                        appendLine("Start: ${fmt.format(begin)}")
-                        appendLine("End: ${fmt.format(end)}")
+                        // All-day events are stored as UTC midnight to midnight; read them in UTC so a
+                        // one-day event stays on its date instead of showing as 02:00 to 02:00.
+                        val shown = if (allDay) isoFormat().apply { timeZone = TimeZone.getTimeZone("UTC") } else fmt
+                        appendLine("Start: ${shown.format(begin)}")
+                        appendLine("End: ${shown.format(end)}")
                         if (allDay) appendLine("All day: true")
                         if (location.isNotEmpty()) appendLine("Location: $location")
                         if (description.isNotEmpty()) appendLine("Description: $description")

@@ -31,12 +31,25 @@ class CalendarCardTest {
     }
 
     @Test
-    fun overlappingEventsShareLanes() {
+    fun agendaIsSortedAndSkipsAllDay() {
         val (_, events) = splitCalendarCard("x\n\n$marker")
-        val placed = placeOnDay(events, LocalDate.of(2026, 12, 17))
-        assertEquals(2, placed.size) // the all-day event is not on the timeline
-        assertEquals(2, placed[0].lanes)
-        assertTrue(placed[0].lane != placed[1].lane)
+        val items = agendaForDay(events, LocalDate.of(2026, 12, 17))
+        assertEquals(listOf("Movie", "Party"), items.map { it.event.title })
+        assertEquals(17 * 60 + 30, items[0].fromMin)
+    }
+
+    @Test
+    fun durationsReadNaturally() {
+        assertEquals("3h", durationText(180))
+        assertEquals("45m", durationText(45))
+        assertEquals("1h 30m", durationText(90))
+    }
+
+    @Test
+    fun allDayEventShowsOnItsDay() {
+        val (_, events) = splitCalendarCard("x\n\n$marker")
+        assertTrue(onDay(events[2], LocalDate.of(2026, 12, 17)))
+        assertTrue(!onDay(events[2], LocalDate.of(2026, 12, 18)))
     }
 
     @Test

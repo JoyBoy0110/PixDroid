@@ -148,3 +148,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 2.13.0
 - **Calendar day view in the chat**: when you ask about your events, the reply now shows a mini calendar: a card per day with the weekday and date, all-day events as chips, and an hour timeline with colored event blocks (overlapping events sit side by side, today shows a red "now" line). The text answer is shorter because the card carries the detail. The card is stripped from copied, rated and spoken text.
+
+### 2.13.1
+- **Calendar card restyled** like a timeline agenda: dated header with rules either side ("Tomorrow · Thu, Dec 17"), all-day events as white pills under "On this day", then each event as a white card with a colored edge, start time on the left joined by a vertical line, time range, place and duration ("3h"). Past events today are dimmed and the one in progress shows "now".
+- **All-day events keep their date** (they showed as 02:00 to 02:00 and could appear on two days).
+- Asking again about your calendar runs the lookup again so the card shows every time.

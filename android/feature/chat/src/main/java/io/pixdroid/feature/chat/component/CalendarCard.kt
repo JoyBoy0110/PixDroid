@@ -3,13 +3,13 @@ package io.pixdroid.feature.chat.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,15 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.pixdroid.core.ui.theme.AccentPink
 import io.pixdroid.core.ui.theme.ConnectedGreen
-import io.pixdroid.core.ui.theme.DisconnectedRed
 import io.pixdroid.core.ui.theme.ElectricPurple
 import io.pixdroid.core.ui.theme.NeonCyan
-import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.ReconnectingYellow
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
@@ -94,41 +91,28 @@ internal fun parseCardEvents(arr: JsonArray): List<CardEvent> = arr.mapNotNull {
     }.getOrNull()
 }
 
-/** An event placed on a day's timeline: [lane] of [lanes] side by side columns, minutes from midnight. */
-internal data class Placed(val event: CardEvent, val fromMin: Int, val toMin: Int, val lane: Int, val lanes: Int)
+/** A timed event of one day, clipped to it: minutes from midnight. */
+internal data class DayItem(val event: CardEvent, val fromMin: Int, val toMin: Int)
 
-/** The events of [day] (all-day ones excluded): clipped to the day, with overlapping ones put in separate lanes. */
-internal fun placeOnDay(events: List<CardEvent>, day: LocalDate): List<Placed> {
-    val items = events.filter { !it.allDay && it.start.toLocalDate() <= day && it.end.toLocalDate() >= day }
+/** The timed events of [day] in order (all-day ones excluded), clipped to the day. */
+internal fun agendaForDay(events: List<CardEvent>, day: LocalDate): List<DayItem> =
+    events.filter { !it.allDay && it.start.toLocalDate() <= day && it.end.toLocalDate() >= day }
         .map {
             val from = if (it.start.toLocalDate() < day) 0 else it.start.hour * 60 + it.start.minute
-            val to = if (it.end.toLocalDate() > day) 24 * 60 else (it.end.hour * 60 + it.end.minute).coerceAtLeast(from + 20)
-            Triple(it, from, to.coerceAtMost(24 * 60))
+            val to = if (it.end.toLocalDate() > day) 24 * 60 else (it.end.hour * 60 + it.end.minute).coerceAtLeast(from + 1)
+            DayItem(it, from, to.coerceAtMost(24 * 60))
         }
-        .sortedWith(compareBy({ it.second }, { it.third }))
-    // Group into clusters of mutually overlapping events; each cluster shares its lanes.
-    val out = mutableListOf<Placed>()
-    var cluster = mutableListOf<Triple<CardEvent, Int, Int>>()
-    var clusterEnd = -1
-    fun flush() {
-        if (cluster.isEmpty()) return
-        val laneEnds = mutableListOf<Int>()
-        val lanes = IntArray(cluster.size)
-        cluster.forEachIndexed { i, t ->
-            var lane = laneEnds.indexOfFirst { it <= t.second }
-            if (lane < 0) { laneEnds.add(t.third); lane = laneEnds.lastIndex } else laneEnds[lane] = t.third
-            lanes[i] = lane
-        }
-        cluster.forEachIndexed { i, t -> out.add(Placed(t.first, t.second, t.third, lanes[i], laneEnds.size)) }
-        cluster = mutableListOf()
+        .sortedWith(compareBy({ it.fromMin }, { it.toMin }))
+
+/** "3h", "45m", "1h 30m". */
+internal fun durationText(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "${m}m"
+        m == 0 -> "${h}h"
+        else -> "${h}h ${m}m"
     }
-    for (t in items) {
-        if (cluster.isNotEmpty() && t.second >= clusterEnd) { flush(); clusterEnd = -1 }
-        cluster.add(t)
-        clusterEnd = maxOf(clusterEnd, t.third)
-    }
-    flush()
-    return out
 }
 
 /** Distinct days the events touch, in order. All-day events cover each day of their range (end is exclusive). */
@@ -136,132 +120,121 @@ internal fun daysOf(events: List<CardEvent>): List<LocalDate> {
     val days = sortedSetOf<LocalDate>()
     for (e in events) {
         var d = e.start.toLocalDate()
-        val last = if (e.allDay) {
-            // All-day events end at midnight of the day after; keep at least the start day.
-            val l = e.end.toLocalDate().let { if (e.end.toLocalTime().toSecondOfDay() == 0) it.minusDays(1) else it }
-            if (l < d) d else l
-        } else e.end.let { if (it.toLocalTime().toSecondOfDay() == 0 && it.toLocalDate() > d) it.toLocalDate().minusDays(1) else it.toLocalDate() }
+        val endsAtMidnight = e.end.toLocalTime().toSecondOfDay() == 0 && e.end.toLocalDate() > d
+        val last = if (endsAtMidnight) e.end.toLocalDate().minusDays(1) else e.end.toLocalDate()
         var n = 0
         while (d <= last && n++ < 14) { days.add(d); d = d.plusDays(1) }
     }
     return days.toList()
 }
 
-private val HOUR_HEIGHT = 46.dp
-private val LABEL_WIDTH = 38.dp
+/** Does [e] belong on [day]'s card (timed events on their days, all-day events on each day of their range)? */
+internal fun onDay(e: CardEvent, day: LocalDate): Boolean {
+    val endsAtMidnight = e.end.toLocalTime().toSecondOfDay() == 0 && e.end.toLocalDate() > e.start.toLocalDate()
+    val last = if (endsAtMidnight) e.end.toLocalDate().minusDays(1) else e.end.toLocalDate()
+    return day >= e.start.toLocalDate() && day <= last
+}
+
+private val CardWhite = Color(0xFFFFFFFF)
+private val CardInk = Color(0xFF1B1B26)
+private val CardInkSoft = Color(0xFF6B6B7B)
 
 @Composable
 private fun eventColor(index: Int): Color =
-    listOf(NeonCyan, ElectricPurple, AccentPink, ReconnectingYellow, ConnectedGreen)[index % 5]
+    listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B), Color(0xFF16A34A))[index % 5]
 
 private fun hh(min: Int) = "%02d:%02d".format(min / 60 % 24, min % 60)
 
-/** A mini calendar: one day view (all-day chips plus an hour timeline) for each day that has events. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** A mini calendar: for each day with events, a dated header, all-day pills and a timeline of event cards. */
 @Composable
 fun CalendarCard(events: List<CardEvent>, modifier: Modifier = Modifier) {
-    val days = daysOf(events).take(4)
+    val allDays = daysOf(events)
+    val days = allDays.take(4)
     val colorOf = events.withIndex().associate { it.value to it.index }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        days.forEach { day ->
-            val dayEvents = events.filter { e ->
-                val covers = e.start.toLocalDate() <= day && (e.end.toLocalDate() > day || (e.end.toLocalDate() == day && e.end.toLocalTime().toSecondOfDay() > 0) || e.start.toLocalDate() == day)
-                covers && !(e.allDay && e.end.toLocalDate() <= day && e.start.toLocalDate() < day)
-            }
-            DayView(day, dayEvents, colorOf)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        days.forEach { day -> DayView(day, events.filter { onDay(it, day) }, colorOf) }
+        if (allDays.size > days.size) {
+            Text("+ ${allDays.size - days.size} more days", color = TextTertiary, fontSize = 12.sp)
         }
-        if (daysOf(events).size > days.size) {
-            Text("+ ${daysOf(events).size - days.size} more days", color = TextTertiary, fontSize = 12.sp)
-        }
+    }
+}
+
+private fun dayTitle(day: LocalDate): String {
+    val today = LocalDate.now()
+    val name = day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + ", " +
+        day.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + day.dayOfMonth
+    return when (day) {
+        today -> "Today · $name"
+        today.plusDays(1) -> "Tomorrow · $name"
+        else -> name
     }
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun DayView(day: LocalDate, events: List<CardEvent>, colorOf: Map<CardEvent, Int>) {
-    val accent = NeonCyan
-    val onAccent = OnAccent
     val textPrimary = TextPrimary
     val textSecondary = TextSecondary
     val textTertiary = TextTertiary
-    val line = textTertiary.copy(alpha = 0.18f)
+    val accent = NeonCyan
     val allDay = events.filter { it.allDay }
-    val placed = placeOnDay(events, day)
+    val items = agendaForDay(events, day)
     val isToday = day == LocalDate.now()
+    val nowMin = LocalDateTime.now().let { it.hour * 60 + it.minute }
 
-    Column(
-        Modifier.fillMaxWidth()
-            .background(textPrimary.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(
-                Modifier.size(46.dp).background(if (isToday) accent else accent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Text(day.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase(), fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                    color = if (isToday) onAccent else textSecondary)
-                Text("${day.dayOfMonth}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (isToday) onAccent else textPrimary)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()), fontWeight = FontWeight.SemiBold, color = textPrimary,
-                    style = MaterialTheme.typography.titleSmall)
-                Text("${events.size} ${if (events.size == 1) "event" else "events"}" + if (isToday) " · today" else "", color = textSecondary, fontSize = 12.sp)
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Date header with a rule on each side.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).height(3.dp).background(textPrimary.copy(alpha = 0.55f), RoundedCornerShape(50)))
+            Text(dayTitle(day), color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.weight(1f).height(3.dp).background(textPrimary.copy(alpha = 0.55f), RoundedCornerShape(50)))
         }
 
         if (allDay.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                allDay.forEach { e ->
-                    val c = eventColor(colorOf[e] ?: 0)
-                    Text(
-                        e.title, color = textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.background(c.copy(alpha = 0.22f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+            Text("On this day", color = textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            allDay.forEach { e ->
+                val c = eventColor(colorOf[e] ?: 0)
+                Row(
+                    Modifier.fillMaxWidth().background(CardWhite, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(9.dp).background(c, RoundedCornerShape(50)))
+                    Text(e.title, color = CardInk, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
-        if (placed.isNotEmpty()) {
-            val startH = (placed.minOf { it.fromMin } / 60 - 1).coerceAtLeast(0)
-            val endH = ((placed.maxOf { it.toMin } + 59) / 60 + 1).coerceAtMost(24).coerceAtLeast(startH + 3)
-            val height = HOUR_HEIGHT * (endH - startH)
-            BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-                val trackWidth = maxWidth - LABEL_WIDTH - 6.dp
-                for (h in startH..endH) {
-                    val y = HOUR_HEIGHT * (h - startH)
-                    Text("%02d:00".format(h % 24), fontSize = 10.sp, color = textTertiary,
-                        modifier = Modifier.offset(y = (y - 7.dp).coerceAtLeast(0.dp)).width(LABEL_WIDTH))
-                    Box(Modifier.offset(x = LABEL_WIDTH + 4.dp, y = y).width(trackWidth + 2.dp).height(1.dp).background(line))
+        items.forEachIndexed { i, it ->
+            val c = eventColor(colorOf[it.event] ?: 0)
+            val last = i == items.lastIndex
+            val past = isToday && it.toMin <= nowMin
+            val now = isToday && it.fromMin <= nowMin && nowMin < it.toMin
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Start time with a line running down to the next event.
+                Column(Modifier.width(44.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(hh(it.fromMin), color = if (past) textTertiary else textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    if (!last) Box(Modifier.padding(top = 4.dp).width(2.dp).weight(1f).background(textPrimary.copy(alpha = 0.22f), RoundedCornerShape(50)))
                 }
-                placed.forEach { p ->
-                    val c = eventColor(colorOf[p.event] ?: 0)
-                    val top = HOUR_HEIGHT * ((p.fromMin - startH * 60) / 60f)
-                    val h = (HOUR_HEIGHT * ((p.toMin - p.fromMin) / 60f)).coerceAtLeast(30.dp)
-                    val w: Dp = trackWidth / p.lanes
-                    Row(
-                        Modifier.offset(x = LABEL_WIDTH + 6.dp + w * p.lane, y = top + 1.dp)
-                            .width(w - 3.dp).height(h - 2.dp)
-                            .background(c.copy(alpha = 0.22f), RoundedCornerShape(8.dp)),
-                    ) {
-                        Box(Modifier.width(4.dp).height(h - 2.dp).background(c, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)))
-                        Column(Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-                            Text(p.event.title, color = textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (h > 44.dp) {
-                                Text(hh(p.fromMin) + "–" + hh(p.toMin), color = textSecondary, fontSize = 10.sp, maxLines = 1)
-                            }
-                            if (h > 62.dp && p.event.location.isNotBlank()) {
-                                Text(p.event.location, color = textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                Row(
+                    Modifier.weight(1f).padding(bottom = if (last) 0.dp else 10.dp)
+                        .background(CardWhite.copy(alpha = if (past) 0.62f else 1f), RoundedCornerShape(16.dp))
+                        .height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.padding(start = 10.dp).width(4.dp).height(34.dp).background(c, RoundedCornerShape(50)))
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp)) {
+                        Text(it.event.title, color = CardInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(hh(it.fromMin) + " – " + hh(it.toMin), color = CardInkSoft, fontSize = 12.sp, maxLines = 1)
+                        if (it.event.location.isNotBlank()) {
+                            Text(it.event.location, color = CardInkSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                }
-                if (isToday) {
-                    val now = LocalDateTime.now()
-                    val m = now.hour * 60 + now.minute
-                    if (m in (startH * 60)..(endH * 60)) {
-                        Box(Modifier.offset(x = LABEL_WIDTH, y = HOUR_HEIGHT * ((m - startH * 60) / 60f)).width(trackWidth + 6.dp).height(2.dp).background(DisconnectedRed))
+                    Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
+                        Text(durationText(it.toMin - it.fromMin), color = CardInkSoft, fontSize = 13.sp)
+                        if (now) {
+                            Text("now", color = CardWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 4.dp).background(accent, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp))
+                        }
                     }
                 }
             }
