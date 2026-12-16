@@ -437,9 +437,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                                         }
                                         TextButton(onClick = {
                                             showAccessibilityGuide = false
-                                            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            startActivity(intent)
+                                            io.pixdroid.prefs.RestrictedSettings.openFix(this@AssistantService)
                                         }) {
                                             Text(getString(io.pixdroid.R.string.assistant_accessibility_open_settings))
                                         }

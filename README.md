@@ -233,3 +233,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Debug → Self-test: one tap checks accessibility, overlay, microphone, wake model, battery, crashes, backend, and whether every saved model is really usable. Costs no tokens.
 - `tests/regressions.json` records every fixed bug with its cause and expected result; `scripts/release-check.sh` (or `make regress`) replays all of them against the real backend with a pretend phone, so a fixed bug cannot return unnoticed. `make regress-live` adds scenarios that need a real model.
 - `/api/models` now reports how many saved models the backend can really use and why any were skipped.
+
+### 3.7.1
+- Accessibility could not be switched on ("App was denied access"): Android blocks it for apps installed from a file until "Allow restricted settings" is chosen in App info. PixDroid now detects this, opens App info (three dots → Allow restricted settings) from the permissions list, the screen-capture guide and the email Send flow, and Self-test names the cause.

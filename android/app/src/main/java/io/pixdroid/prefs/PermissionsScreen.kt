@@ -85,7 +85,8 @@ internal fun setupItems(): List<SetupItem> = buildList {
             Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
                 ?.contains(c.packageName) == true
         },
-        settings = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
+        // Installed from a file? Android blocks the toggle until "Allow restricted settings" is chosen in App info.
+        settings = { if (RestrictedSettings.isRestricted(it)) RestrictedSettings.appInfoIntent(it) else Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }))
     add(SetupItem("battery", "Run in background", "Set battery to Unrestricted so wake-up and the backend keep running.",
         { (it.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(it.packageName) },
         settings = { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }))

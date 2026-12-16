@@ -33,10 +33,16 @@ object SelfTest {
         val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
         out += Check("version", true, version ?: "unknown")
 
+        val restricted = RestrictedSettings.isRestricted(context)
         out += Check(
             "accessibility", controller.isAvailable,
-            if (controller.isAvailable) "service connected" else "service is OFF: email/WhatsApp cannot press Send",
-            "Settings > Accessibility > PixDroid"
+            when {
+                controller.isAvailable -> "service connected"
+                restricted -> "service is OFF and Android is BLOCKING it (installed from a file): email/WhatsApp cannot press Send"
+                else -> "service is OFF: email/WhatsApp cannot press Send"
+            },
+            if (restricted) "App info > three dots (top right) > Allow restricted settings, then Settings > Accessibility > PixDroid"
+            else "Settings > Accessibility > PixDroid"
         )
         val overlay = Settings.canDrawOverlays(context)
         out += Check("overlay", overlay, if (overlay) "allowed" else "'Display over other apps' is off", "Settings > Apps > PixDroid > Display over other apps")
