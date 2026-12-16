@@ -15,6 +15,7 @@ type Server struct {
 	configPath string
 	server     *http.Server
 	onRestart  func()
+	translator func(ctx context.Context, text, from, to string) (string, error)
 }
 
 // NewServer creates a new Gateway HTTP server.
@@ -26,6 +27,11 @@ func NewServer(cfg *config.Config, configPath string, onRestart func()) *Server 
 	}
 }
 
+// SetTranslator installs the function behind POST /api/translate (needs a working LLM provider).
+func (s *Server) SetTranslator(fn func(ctx context.Context, text, from, to string) (string, error)) {
+	s.translator = fn
+}
+
 // Start begins listening for HTTP requests on the configured host:port.
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
@@ -35,6 +41,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/debug/log", s.authMiddleware(s.handleDebugLog))
 	mux.HandleFunc("GET /api/debug/tools", s.authMiddleware(s.handleDebugTools))
 	mux.HandleFunc("POST /api/debug/clear", s.authMiddleware(s.handleDebugClear))
+	mux.HandleFunc("POST /api/translate", s.authMiddleware(s.handleTranslate))
 	mux.HandleFunc("POST /api/setup/init", s.handleSetupInit)
 	mux.HandleFunc("PUT /api/setup/complete", s.authMiddleware(s.handleSetupComplete))
 

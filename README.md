@@ -113,3 +113,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Preferences → Tools**: a switch per ability (contacts, calls/SMS, calendar, notifications, …). Contacts, communication and notifications are off by default; turn them on to use "call dad".
 - **Stop button**: while a reply is being produced the send button turns into Stop and cancels the request.
 - **Debug on/off**: switch in Preferences → Debug (`debug_log` in the config).
+
+### 2.5.0
+- **Translate** (Preferences → Translate): pick two languages, tap a microphone to speak in one and hear the other. Text mode detects the source language. Uses your configured LLM through a short, history-free call (`POST /api/translate`), so it is fast and cheap.

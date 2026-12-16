@@ -35,6 +35,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 	"github.com/JoyBoy0110/pixdroid/pkg/skills"
 	"github.com/JoyBoy0110/pixdroid/pkg/tools"
+	"github.com/JoyBoy0110/pixdroid/pkg/translate"
 	_ "time/tzdata"
 
 	"github.com/chzyer/readline"
@@ -531,6 +532,11 @@ func gatewayCmd() {
 	// Try to create LLM provider — if it fails, run in degraded mode
 	// (Gateway + Channels available, but no AgentLoop).
 	provider, providerErr := providers.CreateProvider(cfg)
+	if providerErr == nil {
+		gwServer.SetTranslator(func(ctx context.Context, text, from, to string) (string, error) {
+			return translate.Run(ctx, provider, cfg.LLM.Model, text, from, to)
+		})
+	}
 
 	var agentLoop *agent.AgentLoop
 	var cronService *cron.CronService

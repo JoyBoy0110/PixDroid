@@ -76,6 +76,7 @@ fun PreferencesScreen(
     onOpenRatings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
     onOpenTools: () -> Unit = {},
+    onOpenTranslate: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -351,6 +352,11 @@ fun PreferencesScreen(
         GlassCard("Ratings") {
             Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
             Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        GlassCard("Translate") {
+            Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
+            Button(onClick = onOpenTranslate) { Text("Open translate") }
         }
 
         GlassCard("Tools") {

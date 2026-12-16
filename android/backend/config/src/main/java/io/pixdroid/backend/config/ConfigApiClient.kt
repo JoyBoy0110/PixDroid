@@ -90,6 +90,21 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         }.ensureSuccess().body()
     }
 
+    /** Tool-free, history-free translation through the configured LLM. */
+    suspend fun translate(text: String, from: String, to: String): String {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("text", kotlinx.serialization.json.JsonPrimitive(text))
+            put("from", kotlinx.serialization.json.JsonPrimitive(from))
+            put("to", kotlinx.serialization.json.JsonPrimitive(to))
+        }
+        val resp: JsonObject = client.post("$baseUrl/api/translate") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+        return resp["translation"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }.orEmpty()
+    }
+
     suspend fun clearDebugLog() {
         client.post("$baseUrl/api/debug/clear") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
