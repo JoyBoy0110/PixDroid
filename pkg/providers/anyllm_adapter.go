@@ -52,6 +52,14 @@ func resolveModel(model, baseURL string) (providerName, modelName string) {
 	if isCustomEndpoint(baseURL) {
 		return "openai", model
 	}
+	// No provider tag and no custom endpoint: a bare vendor model name still says who serves it.
+	lower := strings.ToLower(model)
+	switch {
+	case strings.HasPrefix(lower, "gemini"):
+		return "gemini", model
+	case strings.HasPrefix(lower, "claude"):
+		return "anthropic", model
+	}
 	return "", model
 }
 

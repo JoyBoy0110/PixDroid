@@ -127,3 +127,19 @@ func TestChatStream_StitchesToolCallFragments(t *testing.T) {
 	assert.Equal(t, "android", resp.ToolCalls[0].Name)
 	assert.Equal(t, "query_events", resp.ToolCalls[0].Arguments["action"])
 }
+
+func TestResolveModelBareVendorNames(t *testing.T) {
+	for model, want := range map[string]string{
+		"gemini-4-hydrogen":     "gemini",
+		"claude-sonnet-4-6":     "anthropic",
+		"gemini/gemini-4-hydro": "gemini",
+	} {
+		got, _ := resolveModel(model, "")
+		if got != want {
+			t.Errorf("%s: got %q want %q", model, got, want)
+		}
+	}
+	if got, _ := resolveModel("mystery-model", ""); got != "" {
+		t.Errorf("unknown names must stay undetermined, got %q", got)
+	}
+}

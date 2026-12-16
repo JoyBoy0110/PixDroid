@@ -18,6 +18,7 @@ func (f *fakeModels) Status() []providers.ModelStatus {
 }
 func (f *fakeModels) SetActive(n string) error    { f.active = n; return nil }
 func (f *fakeModels) Reload(*config.Config) error { return nil }
+func (f *fakeModels) Skipped() []string           { return nil }
 
 func TestModelsPutKeepsKeyAndMirrors(t *testing.T) {
 	cfg := config.DefaultConfig()

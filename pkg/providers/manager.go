@@ -33,6 +33,7 @@ type Manager struct {
 	active  int
 	auto    bool
 	cool    map[string]time.Time
+	skipped []string
 }
 
 // ModelStatus describes one profile for the UI.
@@ -64,6 +65,7 @@ func (m *Manager) Reload(cfg *config.Config) error {
 	}
 	var entries []entry
 	var firstErr error
+	var skipped []string
 	active := -1
 	for _, pr := range profiles {
 		p, err := NewAnyLLMAdapter(pr.Model, pr.APIKey, pr.BaseURL)
@@ -74,6 +76,8 @@ func (m *Manager) Reload(cfg *config.Config) error {
 			if firstErr == nil {
 				firstErr = fmt.Errorf("profile %q: %w", pr.Name, err)
 			}
+			skipped = append(skipped, fmt.Sprintf("%s: %v", pr.Name, err))
+			debuglog.Default.Addf("model", "saved model %q is not usable and was skipped: %v", pr.Name, err)
 			continue // a broken saved profile must not take the others down
 		}
 		e := entry{name: pr.Name, model: pr.Model, p: Guard(p, after)}
@@ -98,9 +102,17 @@ func (m *Manager) Reload(cfg *config.Config) error {
 	}
 	m.mu.Lock()
 	m.entries, m.active, m.auto = entries, active, cfg.Models.AutoSwap && len(entries) > 1
+	m.skipped = skipped
 	m.cool = map[string]time.Time{}
 	m.mu.Unlock()
 	return nil
+}
+
+// Skipped lists saved profiles that could not be built at the last Reload, with the reason.
+func (m *Manager) Skipped() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return append([]string(nil), m.skipped...)
 }
 
 // SetActive switches to the named profile immediately.

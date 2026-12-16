@@ -225,3 +225,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.6.5
 - Ask "which model are you?" (or "what model", "current model") and PixDroid answers from the app itself: no LLM call, no tokens, works even when the model's quota is used up. Say "switch model" / "next model" to move to the next saved model the same way.
+
+### 3.6.6
+- Fix: a saved model whose name has no provider prefix (for example `gemini-4-hydrogen`) was silently dropped, so the app saw only one model and never swapped. Bare `gemini…` / `claude…` names are now recognised, a saved model that cannot be built is logged and refused with the reason, and it no longer disappears silently.

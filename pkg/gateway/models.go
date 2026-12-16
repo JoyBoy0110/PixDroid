@@ -15,6 +15,7 @@ type ModelController interface {
 	Status() []providers.ModelStatus
 	SetActive(name string) error
 	Reload(cfg *config.Config) error
+	Skipped() []string
 }
 
 // SetModels gives the gateway the model manager behind /api/models.
@@ -120,6 +121,13 @@ func (s *Server) handlePutModels(w http.ResponseWriter, r *http.Request) {
 	var err error
 	if s.models != nil {
 		err = s.models.Reload(next)
+		// A profile that cannot be built used to vanish silently; refuse it so the user sees why.
+		if err == nil {
+			if bad := s.models.Skipped(); len(bad) > 0 {
+				err = fmt.Errorf("cannot use this model: %s", bad[0])
+				_ = s.models.Reload(s.cfg)
+			}
+		}
 	}
 	if err == nil {
 		err = config.SaveConfigLocked(s.configPath, next)
