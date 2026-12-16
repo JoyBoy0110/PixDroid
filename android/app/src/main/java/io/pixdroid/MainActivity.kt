@@ -16,12 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import io.pixdroid.backend.config.ConfigSectionDetailScreen
-import io.pixdroid.backend.config.ConfigSectionListScreen
-import io.pixdroid.backend.config.ConfigViewModel
 import io.pixdroid.core.data.remote.WebSocketClient
 import io.pixdroid.core.ui.theme.PixDroidTheme
 import io.pixdroid.feature.chat.screen.ChatScreen
@@ -113,14 +109,16 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                     composable(NavRoutes.CHAT) {
+                        val debugApi: io.pixdroid.backend.config.ConfigApiClient = org.koin.compose.koinInject()
                         ChatScreen(
-                            onNavigateToSettings = { navController.navigate(NavRoutes.SETTINGS) }
+                            onNavigateToSettings = { navController.navigate(NavRoutes.SETTINGS) },
+                            debugOn = { io.pixdroid.prefs.DebugReport.isOn(debugApi) },
+                            debugText = { io.pixdroid.prefs.DebugReport.text(debugApi) },
                         )
                     }
                     composable(NavRoutes.SETTINGS) {
                         SettingsScreen(
                             onNavigateBack = { navController.popBackStack() },
-                            onNavigateToBackendSettings = { navController.navigate(NavRoutes.BACKEND_SETTINGS) },
                             onNavigateToAppSettings = { navController.navigate(NavRoutes.appSettings()) },
                             onNavigateToPreferences = { navController.navigate(NavRoutes.PREFERENCES) },
                             onNavigateToMemory = { navController.navigate(NavRoutes.MEMORY) },
@@ -189,41 +187,6 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(NavRoutes.MEMORY) {
                         MemoryScreen(onBack = { navController.popBackStack() })
-                    }
-                    navigation(
-                        route = NavRoutes.BACKEND_SETTINGS,
-                        startDestination = NavRoutes.BACKEND_SETTINGS_LIST,
-                    ) {
-                        composable(NavRoutes.BACKEND_SETTINGS_LIST) { entry ->
-                            val parentEntry = remember(entry) {
-                                navController.getBackStackEntry(NavRoutes.BACKEND_SETTINGS)
-                            }
-                            val viewModel: ConfigViewModel = koinViewModel(viewModelStoreOwner = parentEntry)
-                            ConfigSectionListScreen(
-                                onNavigateBack = { navController.popBackStack() },
-                                onSectionSelected = { sectionKey ->
-                                    navController.navigate("backend_settings/$sectionKey")
-                                },
-                                onNavigateToAppSettings = {
-                                    navController.navigate(NavRoutes.appSettings(localOnly = true))
-                                },
-                                viewModel = viewModel,
-                            )
-                        }
-                        composable(
-                            NavRoutes.BACKEND_SETTINGS_SECTION,
-                            arguments = listOf(navArgument("sectionKey") { type = NavType.StringType }),
-                        ) { entry ->
-                            val parentEntry = remember(entry) {
-                                navController.getBackStackEntry(NavRoutes.BACKEND_SETTINGS)
-                            }
-                            val viewModel: ConfigViewModel = koinViewModel(viewModelStoreOwner = parentEntry)
-                            ConfigSectionDetailScreen(
-                                sectionKey = entry.arguments?.getString("sectionKey") ?: "",
-                                onNavigateBack = { navController.popBackStack() },
-                                viewModel = viewModel,
-                            )
-                        }
                     }
                     composable(
                         NavRoutes.APP_SETTINGS,

@@ -37,4 +37,12 @@ class FeedbackTest {
         assertTrue(text.contains("What I asked:\nplay something"))
         assertTrue(text.contains("What it answered:\nOpened YouTube Music"))
     }
+
+    @Test
+    fun `feedback text carries the debug log only when given`() {
+        val msgs = listOf(m(2, "ok", MessageSender.AGENT), m(1, "hi", MessageSender.USER))
+        assertTrue(!HandOff.buildFeedbackText("x", "", msgs[0], msgs).contains("Debug log"))
+        val withLog = HandOff.buildFeedbackText("x", "", msgs[0], msgs, "TOOL FAILED")
+        assertTrue(withLog.contains("Debug log") && withLog.contains("TOOL FAILED"))
+    }
 }

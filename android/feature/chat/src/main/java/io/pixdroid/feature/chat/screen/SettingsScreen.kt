@@ -69,7 +69,6 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToBackendSettings: () -> Unit,
     onNavigateToAppSettings: () -> Unit,
     onNavigateToPreferences: () -> Unit = {},
     onNavigateToMemory: () -> Unit = {},
@@ -194,12 +193,6 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_memory),
                     subtitle = stringResource(R.string.settings_memory_desc),
                     onClick = onNavigateToMemory,
-                )
-
-                NavigationCard(
-                    title = stringResource(R.string.settings_backend_config),
-                    subtitle = stringResource(R.string.settings_backend_config_desc),
-                    onClick = onNavigateToBackendSettings,
                 )
 
                 NavigationCard(

@@ -70,6 +70,7 @@ import io.pixdroid.feature.chat.component.MessageList
 import io.pixdroid.feature.chat.component.StatusIndicator
 import io.pixdroid.feature.chat.voice.CameraCaptureManager
 import io.pixdroid.feature.chat.voice.VoiceModeOverlay
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import java.io.File
@@ -78,11 +79,14 @@ import java.io.File
 @Composable
 fun ChatScreen(
     onNavigateToSettings: () -> Unit = {},
+    debugOn: suspend () -> Boolean = { false },
+    debugText: suspend () -> String = { "" },
     viewModel: ChatViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val cameraCaptureManager: CameraCaptureManager = koinInject()
 
     var ratings by remember { mutableStateOf(FeedbackStore.load(context)) }
@@ -370,15 +374,22 @@ fun ChatScreen(
                 }
 
                 badRated?.let { bad ->
+                    var debugAvailable by remember(bad.id) { mutableStateOf(false) }
+                    LaunchedEffect(bad.id) { debugAvailable = runCatching { debugOn() }.getOrDefault(false) }
                     FeedbackDialog(
+                        debugAvailable = debugAvailable,
                         onDismiss = { badRated = null },
                         onSave = { reason, note ->
                             FeedbackLog.record(context, feedbackEntryFor(bad, uiState.messages, -1, reason, note))
                             badRated = null
                         },
-                        onSend = { reason, note ->
+                        onSend = { reason, note, includeDebug ->
                             FeedbackLog.record(context, feedbackEntryFor(bad, uiState.messages, -1, reason, note))
-                            HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, uiState.messages))
+                            val msgs = uiState.messages
+                            scope.launch {
+                                val log = if (includeDebug) runCatching { debugText() }.getOrNull() else null
+                                HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, msgs, log))
+                            }
                             badRated = null
                         }
                     )

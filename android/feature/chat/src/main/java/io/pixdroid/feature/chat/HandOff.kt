@@ -37,8 +37,10 @@ object HandOff {
         }
     }
 
+    private const val MAX_DEBUG = 12_000
+
     /** Report for a badly rated answer. [messages] is newest first; [answer] is the rated message. */
-    fun buildFeedbackText(reason: String, note: String, answer: ChatMessage, messages: List<ChatMessage>): String {
+    fun buildFeedbackText(reason: String, note: String, answer: ChatMessage, messages: List<ChatMessage>, debugLog: String? = null): String {
         val idx = messages.indexOfFirst { it.id == answer.id }
         val question = if (idx >= 0) messages.drop(idx + 1).firstOrNull { it.sender == MessageSender.USER }?.content.orEmpty() else ""
         return buildString {
@@ -52,6 +54,11 @@ object HandOff {
             appendLine("What it answered:")
             appendLine(answer.content.take(MAX_PER_MESSAGE * 2))
             appendLine()
+            if (!debugLog.isNullOrBlank()) {
+                appendLine("Debug log (newest part):")
+                appendLine(debugLog.takeLast(MAX_DEBUG))
+                appendLine()
+            }
             append("Explain what went wrong and what to change. If it is a bug, say which part (Go backend tool, Android action or prompt).")
         }
     }

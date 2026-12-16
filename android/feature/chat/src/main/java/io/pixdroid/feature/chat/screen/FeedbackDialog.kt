@@ -28,11 +28,13 @@ import io.pixdroid.feature.chat.R
 fun FeedbackDialog(
     onDismiss: () -> Unit,
     onSave: (reason: String, note: String) -> Unit,
-    onSend: (reason: String, note: String) -> Unit
+    onSend: (reason: String, note: String, includeDebug: Boolean) -> Unit,
+    debugAvailable: Boolean = false
 ) {
     val reasons = stringArrayResource(R.array.feedback_reasons)
     var selected by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
+    var includeDebug by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = { onSave(reasons[selected], note) },
         title = { Text(stringResource(R.string.feedback_title)) },
@@ -53,10 +55,19 @@ fun FeedbackDialog(
                     label = { Text(stringResource(R.string.feedback_note)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 )
+                if (debugAvailable) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { includeDebug = !includeDebug }
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = includeDebug, onCheckedChange = { includeDebug = it })
+                        Text(stringResource(R.string.feedback_include_debug))
+                    }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSend(reasons[selected], note) }) { Text(stringResource(R.string.feedback_send)) }
+            TextButton(onClick = { onSend(reasons[selected], note, debugAvailable && includeDebug) }) { Text(stringResource(R.string.feedback_send)) }
         },
         dismissButton = { TextButton(onClick = { onSave(reasons[selected], note) }) { Text(stringResource(R.string.feedback_skip)) } },
     )

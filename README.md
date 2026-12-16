@@ -183,3 +183,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Accounts: "Add account" lists the Google, Microsoft and Samsung accounts on the phone with their type; link the ones you want. Own SMTP server is now optional and tucked away.
 - Email now sends through the Gmail or Outlook app signed in on the phone (compose_email with send=true, auto-presses Send), so no credentials are typed in PixDroid.
 - First-run setup can add several models at once ("Add another model"); they are saved together with auto-swap.
+
+### 3.4.1
+- Removed the unused "Backend config" entry from Settings.
+- The bad-answer report can include the debug log (backend log and app events) with one checkbox, shown only when debug is on, so you no longer copy them separately.
