@@ -10,6 +10,7 @@ func TestLegacyEnvAliases(t *testing.T) {
 	t.Setenv("CLAWDROID_LLM_MODEL", "openai/old")
 	t.Setenv("CLAWDROID_LLM_BASE_URL", "http://old")
 	t.Setenv("PIXDROID_LLM_BASE_URL", "http://new")
+	t.Setenv("PIXDROID_LLM_MODEL", "")
 	os.Unsetenv("PIXDROID_LLM_MODEL")
 	legacyEnvAliases()
 	if got := os.Getenv("PIXDROID_LLM_MODEL"); got != "openai/old" {
