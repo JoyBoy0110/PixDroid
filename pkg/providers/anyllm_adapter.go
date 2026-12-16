@@ -109,6 +109,9 @@ func (a *AnyLLMAdapter) Chat(ctx context.Context, messages []Message, tools []To
 
 	result, err := a.provider.Completion(ctx, params)
 	if err != nil {
+		if rec, ok := recoverToolUseFailed(err, tools); ok {
+			return rec, nil
+		}
 		return nil, err
 	}
 
@@ -183,6 +186,9 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 	select {
 	case err := <-errs:
 		if err != nil {
+			if rec, ok := recoverToolUseFailed(err, tools); ok {
+				return rec, nil
+			}
 			return nil, err
 		}
 	default:

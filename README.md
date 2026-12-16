@@ -192,3 +192,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Models guide: a "?" button (top right) in Models and in first-run setup lists free and paid AI services, example model names and where to get each API key; "Use" fills the form.
 - In-app updates: Preferences → Data and help → App update checks GitHub Releases and installs the newer APK over the app, keeping your data (same signing key).
 - Fresh start: one button wipes all app data like a new install, so you never need to uninstall for a clean slate.
+
+### 3.5.1
+- Fixed Groq "tool_use_failed" errors: gpt-oss sometimes leaks internal markers into the tool name (for example `android<|channel|>analysis`). The backend now cleans the name and runs the call instead of failing the whole request.
+- Old-conversation summarizing starts later (after 40 messages instead of 20), so it no longer competes with your next question for the model's rate limit.
