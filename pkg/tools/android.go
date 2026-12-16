@@ -128,6 +128,15 @@ func (t *AndroidTool) validateAndBuildParams(action string, args map[string]inte
 	case "screenshot":
 		// No params needed
 
+	case "read_screen":
+		if v, ok := toFloat64(args["after_seconds"]); ok {
+			n := int(v)
+			if n < 0 || n > 10 {
+				return nil, fmt.Errorf("read_screen: after_seconds must be 0-10")
+			}
+			params["after_seconds"] = n
+		}
+
 	case "get_ui_tree":
 		// Start node selection: resource_id or bounds (mutually exclusive)
 		hasResourceID := false

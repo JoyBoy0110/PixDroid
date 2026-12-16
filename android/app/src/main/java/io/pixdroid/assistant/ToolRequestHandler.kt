@@ -64,6 +64,7 @@ class ToolRequestHandler(
                 "launch_app" -> handleLaunchApp(request)
                 "screenshot" -> handleScreenshot(request)
                 "get_ui_tree" -> handleGetUiTree(request)
+                "read_screen" -> handleReadScreen(request)
                 "tap" -> handleTap(request)
                 "swipe" -> handleSwipe(request)
                 "text" -> handleText(request)
@@ -241,6 +242,29 @@ class ToolRequestHandler(
             } finally {
                 bitmap.recycle()
             }
+        }
+    }
+
+    /** Visible text of whatever app is in front, flattened to reading order. */
+    private suspend fun handleReadScreen(request: ToolRequest): ToolResponse {
+        requireAccessibility(request)?.let { return it }
+        val wait = (request.params?.get("after_seconds")?.jsonPrimitive?.intOrNull ?: 0).coerceIn(0, 10)
+        if (wait > 0) kotlinx.coroutines.delay(wait * 1000L)
+        return withOverlayHidden {
+            val root = deviceController.getRootNode()
+                ?: return@withOverlayHidden ToolResponse(request.requestId, false, error = "Could not read the screen")
+            if (root.packageName?.toString() == context.packageName) {
+                return@withOverlayHidden ToolResponse(
+                    request.requestId, true,
+                    result = ScreenText.OWN_APP_MESSAGE
+                )
+            }
+            val text = ScreenText.collect(root)
+            ToolResponse(
+                request.requestId, true,
+                result = if (text.isBlank()) "The screen has no readable text (it may be an image, a game or a video). Use screenshot if available." else
+                    "App: ${root.packageName}\n$text"
+            )
         }
     }
 

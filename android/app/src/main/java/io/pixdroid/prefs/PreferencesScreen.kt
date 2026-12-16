@@ -354,6 +354,19 @@ fun PreferencesScreen(
             Button(onClick = onOpenRatings) { Text("Open ratings") }
         }
 
+        GlassCard("Email to calendar") {
+            var mailOn by remember { mutableStateOf(prefs.mailEvents) }
+            Text(
+                "When an email notification looks like a ticket, booking or invitation, add it to your calendar and tell you. " +
+                    "Needs notification access and calendar permission. Only the notification text is sent to your AI model.",
+                color = TextPrimary
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Switch(checked = mailOn, onCheckedChange = { mailOn = it; prefs.mailEvents = it })
+                Text(if (mailOn) "On" else "Off", color = TextPrimary)
+            }
+        }
+
         GlassCard("Translate") {
             Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
             Button(onClick = onOpenTranslate) { Text("Open translate") }

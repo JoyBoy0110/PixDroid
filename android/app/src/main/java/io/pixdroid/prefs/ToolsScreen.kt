@@ -45,6 +45,7 @@ internal val TOOL_CATEGORIES = listOf(
     ToolCategory("settings", "Phone settings", "Wi-Fi, Bluetooth, do not disturb"),
     ToolCategory("web", "Web", "Open pages and search"),
     ToolCategory("clipboard", "Clipboard", "Read and write the clipboard"),
+    ToolCategory("ui", "Screen reading", "\"What is on my screen?\" (needs the accessibility service)"),
 )
 
 /** Reads `tools.android.<key>.enabled` for every category from the full config JSON. */

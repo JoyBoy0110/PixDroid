@@ -105,6 +105,21 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return resp["translation"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }.orEmpty()
     }
 
+    /** Asks the backend whether [text] describes an event. Returns null when it does not. */
+    suspend fun extractEvent(text: String, nowLocal: String): JsonObject? {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("text", kotlinx.serialization.json.JsonPrimitive(text))
+            put("now", kotlinx.serialization.json.JsonPrimitive(nowLocal))
+        }
+        val resp: JsonObject = client.post("$baseUrl/api/events/extract") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+        val isEvent = (resp["is_event"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+        return if (isEvent) resp else null
+    }
+
     suspend fun clearDebugLog() {
         client.post("$baseUrl/api/debug/clear") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")

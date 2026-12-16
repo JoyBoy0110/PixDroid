@@ -1,0 +1,81 @@
+// Package events turns the text of a message (an email notification, a ticket confirmation)
+// into a calendar event, or says there is none. One short LLM call, no tools, no history.
+package events
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+)
+
+const maxChars = 3000
+
+// Event is the extraction result. Start/End are local times as "2006-01-02T15:04".
+type Event struct {
+	IsEvent  bool   `json:"is_event"`
+	Title    string `json:"title"`
+	Start    string `json:"start"`
+	End      string `json:"end"`
+	Location string `json:"location"`
+	AllDay   bool   `json:"all_day"`
+}
+
+// Prompt builds the instruction; now is the user's local time so relative dates resolve.
+func Prompt(now time.Time) string {
+	return fmt.Sprintf(
+		"You extract calendar events from a message (often an email notification: ticket, booking, reservation, invitation, appointment). "+
+			"Today is %s (%s). Reply with ONE JSON object and nothing else: "+
+			`{"is_event":bool,"title":string,"start":"YYYY-MM-DDTHH:MM","end":"YYYY-MM-DDTHH:MM or empty","location":string,"all_day":bool}. `+
+			"is_event is true only if the message confirms or invites to something with a concrete date (and time if given). "+
+			"Promotions, receipts, newsletters, shipping updates and past events are not events. Use the message's language for the title, keep it short. "+
+			"If only a date is given set all_day true and start to that date at 00:00.",
+		now.Format("2006-01-02 15:04"), now.Weekday())
+}
+
+// Parse reads the model's reply, tolerating code fences and surrounding text.
+func Parse(reply string) (Event, error) {
+	i, j := strings.Index(reply, "{"), strings.LastIndex(reply, "}")
+	if i < 0 || j <= i {
+		return Event{}, errors.New("no JSON in the reply")
+	}
+	var e Event
+	if err := json.Unmarshal([]byte(reply[i:j+1]), &e); err != nil {
+		return Event{}, err
+	}
+	e.Title = strings.TrimSpace(e.Title)
+	if e.IsEvent {
+		if e.Title == "" {
+			e.IsEvent = false
+		}
+		if _, err := time.Parse("2006-01-02T15:04", e.Start); err != nil {
+			e.IsEvent = false
+		}
+	}
+	return e, nil
+}
+
+// Extract asks the model whether text describes an event.
+func Extract(ctx context.Context, p providers.LLMProvider, model, text string, now time.Time) (Event, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return Event{}, errors.New("nothing to analyse")
+	}
+	if len([]rune(text)) > maxChars {
+		text = string([]rune(text)[:maxChars])
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	resp, err := p.Chat(ctx, []providers.Message{
+		{Role: "system", Content: Prompt(now)},
+		{Role: "user", Content: text},
+	}, nil, model, map[string]interface{}{"temperature": 0})
+	if err != nil {
+		return Event{}, err
+	}
+	return Parse(resp.Content)
+}

@@ -38,6 +38,7 @@ type AgentLoop struct {
 	provider       providers.LLMProvider
 	workspace      string
 	model          string
+	visionModel    string
 	maxTokens      int     // Maximum tokens for API response
 	temperature    float64 // Temperature for LLM (0 = not sent)
 	contextWindow  int     // Maximum context window size in tokens (for summarization)
@@ -249,6 +250,7 @@ func NewAgentLoop(cfg *config.Config, msgBus *bus.MessageBus, provider providers
 		provider:       provider,
 		workspace:      workspace,
 		model:          cfg.LLM.Model,
+		visionModel:    cfg.LLM.VisionModel,
 		maxTokens:      cfg.Agents.Defaults.MaxTokens,
 		temperature:    cfg.Agents.Defaults.Temperature,
 		contextWindow:  cfg.Agents.Defaults.ContextWindow,
@@ -1596,7 +1598,7 @@ func parallelSafeTool(name string) bool {
 func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, defs []providers.ToolDefinition, llmOpts map[string]interface{}, opts processOptions) (*providers.LLMResponse, error) {
 	sp, ok := al.provider.(providers.StreamingProvider)
 	if !ok || opts.Channel != "websocket" || opts.InputMode == "voice" || opts.InputMode == "assistant" {
-		return al.provider.Chat(ctx, messages, defs, al.model, llmOpts)
+		return al.provider.Chat(ctx, messages, defs, al.modelFor(messages), llmOpts)
 	}
 
 	var pending strings.Builder
@@ -1612,7 +1614,7 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 			last = time.Now()
 		}
 	}
-	resp, err := sp.ChatStream(ctx, messages, defs, al.model, llmOpts, func(d string) {
+	resp, err := sp.ChatStream(ctx, messages, defs, al.modelFor(messages), llmOpts, func(d string) {
 		streamed = true
 		pending.WriteString(d)
 		if time.Since(last) > 60*time.Millisecond {
@@ -1633,7 +1635,21 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 		return nil, err
 	}
 	logger.WarnCF("agent", "Streaming failed, falling back to a normal request", map[string]interface{}{"error": err.Error()})
-	return al.provider.Chat(ctx, messages, defs, al.model, llmOpts)
+	return al.provider.Chat(ctx, messages, defs, al.modelFor(messages), llmOpts)
+}
+
+// modelFor picks the vision model when the latest user/tool message carries an image and one is
+// configured; otherwise the normal model.
+func (al *AgentLoop) modelFor(messages []providers.Message) string {
+	if al.visionModel == "" {
+		return al.model
+	}
+	for i := len(messages) - 1; i >= 0 && i >= len(messages)-3; i-- {
+		if len(messages[i].Media) > 0 {
+			return al.visionModel
+		}
+	}
+	return al.model
 }
 
 const maxPersonalityChars = 1200

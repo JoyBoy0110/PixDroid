@@ -40,6 +40,9 @@ var allActions = []androidAction{
 
 	// ── UI Interaction (UIOnly) ──
 	{Name: "screenshot", Category: "ui", Desc: "Capture a screenshot of the current screen (no params)", UIOnly: true},
+	{Name: "read_screen", Category: "ui", Desc: "Read the visible text of the app currently on screen (for 'what is on my screen', summarize or translate this page). Works only while another app is in front; optional after_seconds (0-10) waits so the user can switch apps", Params: []androidParam{
+		{Name: "after_seconds", Type: "integer", Desc: "Wait this many seconds before reading (0-10)"},
+	}},
 	{Name: "get_ui_tree", Category: "ui", Desc: "Get the accessibility UI tree (optional: resource_id, index, bounds_x/bounds_y, max_depth, max_nodes)", UIOnly: true, Params: []androidParam{
 		{Name: "resource_id", Type: "string", Desc: "View resource ID to start UI tree from (e.g. com.example:id/button)"},
 		{Name: "index", Type: "integer", Desc: "Which match to use when resource_id has multiple hits (default 0)"},
@@ -292,6 +295,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 	// UI
 	case "screenshot":
 		return !cfg.UI.Actions.Screenshot
+	case "read_screen":
+		return !cfg.UI.Actions.ReadScreen
 	case "get_ui_tree":
 		return !cfg.UI.Actions.GetUITree
 	case "tap":

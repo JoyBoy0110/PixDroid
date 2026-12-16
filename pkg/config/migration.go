@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 8
+const ConfigVersion = 9
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -20,6 +20,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV5ToV6,
 		migrateV6ToV7,
 		migrateV7ToV8,
+		migrateV8ToV9,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -71,6 +72,11 @@ func migrateV3ToV4(cfg *Config) {
 func migrateV4ToV5(cfg *Config) {
 	// Daily review: off by default, 08:00.
 	cfg.DailyReview = DailyReviewConfig{Enabled: false, Time: "08:00"}
+}
+
+func migrateV8ToV9(cfg *Config) {
+	// New screen-reading action is on by default.
+	cfg.Tools.Android.UI.Actions.ReadScreen = true
 }
 
 func migrateV7ToV8(cfg *Config) {

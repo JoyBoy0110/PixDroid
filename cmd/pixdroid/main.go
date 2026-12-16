@@ -29,6 +29,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/cron"
 	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
 	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
+	"github.com/JoyBoy0110/pixdroid/pkg/events"
 	"github.com/JoyBoy0110/pixdroid/pkg/gateway"
 	"github.com/JoyBoy0110/pixdroid/pkg/heartbeat"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
@@ -533,6 +534,9 @@ func gatewayCmd() {
 	// (Gateway + Channels available, but no AgentLoop).
 	provider, providerErr := providers.CreateProvider(cfg)
 	if providerErr == nil {
+		gwServer.SetEventExtractor(func(ctx context.Context, text string, now time.Time) (events.Event, error) {
+			return events.Extract(ctx, provider, cfg.LLM.Model, text, now)
+		})
 		gwServer.SetTranslator(func(ctx context.Context, text, from, to string) (string, error) {
 			return translate.Run(ctx, provider, cfg.LLM.Model, text, from, to)
 		})

@@ -63,15 +63,15 @@ class PixDroidNotificationListener : NotificationListenerService() {
             sbn.packageName
         }
 
-        NotificationStore.put(
-            CapturedNotification(
-                key = sbn.key,
-                timeMs = sbn.postTime,
-                packageName = sbn.packageName,
-                appLabel = label,
-                title = title,
-                text = text,
-            )
+        val captured = CapturedNotification(
+            key = sbn.key,
+            timeMs = sbn.postTime,
+            packageName = sbn.packageName,
+            appLabel = label,
+            title = title,
+            text = text,
         )
+        NotificationStore.put(captured)
+        MailEvents.onNotification(this, captured)
     }
 }

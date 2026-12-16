@@ -45,9 +45,11 @@ func (f *FlexibleStringSlice) UnmarshalJSON(data []byte) error {
 }
 
 type LLMConfig struct {
-	Model   string `json:"model" label:"Model" env:"PIXDROID_LLM_MODEL"`
-	APIKey  string `json:"api_key" label:"API Key" env:"PIXDROID_LLM_API_KEY"`
-	BaseURL string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
+	Model  string `json:"model" label:"Model" env:"PIXDROID_LLM_MODEL"`
+	APIKey string `json:"api_key" label:"API Key" env:"PIXDROID_LLM_API_KEY"`
+	// VisionModel is used instead of Model for turns that contain an image (optional).
+	VisionModel string `json:"vision_model" label:"Vision Model" env:"PIXDROID_LLM_VISION_MODEL"`
+	BaseURL     string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
 }
 
 type Config struct {
@@ -213,6 +215,7 @@ type UIActions struct {
 	Swipe      bool `json:"swipe"        label:"Swipe"`
 	Text       bool `json:"text"         label:"Text Input"`
 	KeyEvent   bool `json:"keyevent"     label:"Key Event"`
+	ReadScreen bool `json:"read_screen"  label:"Read Screen"`
 }
 
 type IntentActions struct {
@@ -610,7 +613,7 @@ func (c *Config) DataPath() string {
 // all categories and actions enabled (except Contacts/Communication for privacy).
 func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allApp := AppActions{SearchApps: true, AppInfo: true, LaunchApp: true}
-	allUI := UIActions{Screenshot: true, GetUITree: true, Tap: true, Swipe: true, Text: true, KeyEvent: true}
+	allUI := UIActions{Screenshot: true, GetUITree: true, Tap: true, Swipe: true, Text: true, KeyEvent: true, ReadScreen: true}
 	allIntent := IntentActions{Broadcast: true, Intent: true}
 	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true}
 	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}

@@ -27,6 +27,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_CAL_NAME, null)
         set(v) = sp.edit { if (v == null) remove(KEY_CAL_NAME) else putString(KEY_CAL_NAME, v) }
 
+    /** Watch email notifications and add tickets/invitations to the calendar (off until the user opts in). */
+    var mailEvents: Boolean
+        get() = sp.getBoolean("mail_events", false)
+        set(v) = sp.edit { putBoolean("mail_events", v) }
+
     var alarmPackage: String?
         get() = sp.getString(KEY_ALARM_PKG, null)
         set(v) = sp.edit { if (v == null) remove(KEY_ALARM_PKG) else putString(KEY_ALARM_PKG, v) }
