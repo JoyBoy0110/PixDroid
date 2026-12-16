@@ -160,7 +160,9 @@ var allActions = []androidAction{
 	}},
 
 	// ── Media ──
-	{Name: "media_play_pause", Category: "media", Desc: "Toggle media play/pause"},
+	{Name: "media_play_pause", Category: "media", Desc: "Play, pause or toggle the current media. Use mode=play to resume/continue music, mode=pause to stop it. The result reports the final state; call this ONCE per request, never again to 'verify'", Params: []androidParam{
+		{Name: "mode", Type: "string", Desc: "play (resume, no-op if already playing), pause, or toggle (default)", Enum: []string{"play", "pause", "toggle"}},
+	}},
 	{Name: "media_next", Category: "media", Desc: "Skip to next track"},
 	{Name: "media_previous", Category: "media", Desc: "Skip to previous track"},
 	{Name: "now_playing", Category: "media", Desc: "Get the song currently playing (title, artist, app, playing or paused). Needs notification access"},

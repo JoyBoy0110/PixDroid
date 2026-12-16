@@ -34,13 +34,67 @@ class MediaActionHandler : ActionHandler {
 
     override suspend fun handle(request: ToolRequest, context: Context): ToolResponse {
         return when (request.action) {
-            "media_play_pause" -> dispatchMediaKey(context, request, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, "Play/Pause toggled")
+            "media_play_pause" -> handlePlayPause(request, context)
             "media_next" -> dispatchMediaKey(context, request, KeyEvent.KEYCODE_MEDIA_NEXT, "Skipped to next track")
             "media_previous" -> dispatchMediaKey(context, request, KeyEvent.KEYCODE_MEDIA_PREVIOUS, "Skipped to previous track")
             "play_music_search" -> handlePlayMusicSearch(request, context)
             "now_playing" -> handleNowPlaying(request, context)
             else -> ToolResponse(request.requestId, false, error = "Unknown media action")
         }
+    }
+
+    /** Active session's state, or null when nothing has a media session (or no notification access). */
+    private fun playbackState(context: Context): Int? = try {
+        val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+        val sessions = msm.getActiveSessions(ComponentName(context, PixDroidNotificationListener::class.java))
+        (sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: sessions.firstOrNull())
+            ?.playbackState?.state
+    } catch (e: Exception) { null }
+
+    private suspend fun handlePlayPause(request: ToolRequest, context: Context): ToolResponse {
+        val mode = request.stringParam("mode") ?: "toggle"
+        val before = playbackState(context)
+        val playing = before == PlaybackState.STATE_PLAYING
+        // Only skip the key when we are sure of the state; unknown state falls back to the key.
+        if (mode == "play" && playing) return ToolResponse(request.requestId, true, result = "Already playing. Nothing changed.")
+        if (mode == "pause" && before != null && !playing) return ToolResponse(request.requestId, true, result = "Already paused. Nothing changed.")
+        val key = when (mode) {
+            "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
+            "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
+            else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        }
+        val sent = dispatchMediaKey(context, request, key, "")
+        if (!sent.success) return sent
+        kotlinx.coroutines.delay(400)
+        var after = playbackState(context)
+        // Nothing started: the music app probably has no live session (closed or killed).
+        // Wake the preferred app, give it a moment, then press play again.
+        val started = after == PlaybackState.STATE_PLAYING || after == PlaybackState.STATE_BUFFERING
+        if (mode != "pause" && !started) {
+            val pkg = PixPrefs.from(context).musicPackage?.takeIf { it.isNotBlank() }
+            val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            if (launch != null) {
+                try { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                kotlinx.coroutines.delay(2500)
+                dispatchMediaKey(context, request, KeyEvent.KEYCODE_MEDIA_PLAY, "")
+                kotlinx.coroutines.delay(800)
+                after = playbackState(context)
+                if (after == PlaybackState.STATE_PLAYING || after == PlaybackState.STATE_BUFFERING) {
+                    return ToolResponse(request.requestId, true, result = "Music was not running, so I opened your music app and pressed play. Now playing.")
+                }
+                return ToolResponse(
+                    request.requestId, true,
+                    result = "I opened your music app and pressed play, but it did not start. Tell the user to press play once in the app; do not call this again."
+                )
+            }
+        }
+        val result = when (after) {
+            PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING -> "Now playing."
+            PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED -> "Now paused."
+            null -> "Sent the $mode command (state unknown: no media session or notification access)."
+            else -> "Sent the $mode command."
+        }
+        return ToolResponse(request.requestId, true, result = result)
     }
 
     private fun dispatchMediaKey(context: Context, request: ToolRequest, keyCode: Int, successMsg: String): ToolResponse {

@@ -11,7 +11,16 @@ func validateMediaParams(action string, args map[string]interface{}) (map[string
 	params := make(map[string]interface{})
 
 	switch action {
-	case "media_play_pause", "media_next", "media_previous", "now_playing":
+	case "media_play_pause":
+		switch m := toString(args["mode"]); m {
+		case "play", "pause", "toggle":
+			params["mode"] = m
+		case "":
+		default:
+			return nil, fmt.Errorf("mode must be play, pause or toggle")
+		}
+
+	case "media_next", "media_previous", "now_playing":
 		// No params needed
 
 	case "play_music_search":
