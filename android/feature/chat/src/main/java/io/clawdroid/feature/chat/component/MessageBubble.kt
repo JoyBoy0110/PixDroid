@@ -1,6 +1,19 @@
 package io.clawdroid.feature.chat.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import io.clawdroid.feature.chat.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,9 +45,12 @@ import io.clawdroid.core.ui.theme.UserBubble
 import io.clawdroid.core.ui.theme.UserBubbleBorder
 import java.io.File
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageBubble(
     message: ChatMessage,
+    onEdit: (String) -> Unit = {},
+    onReuse: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isUser = message.sender == MessageSender.USER
@@ -48,6 +64,9 @@ fun MessageBubble(
         bottomEnd = if (isUser) 4.dp else 20.dp
     )
 
+    var menuOpen by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -58,7 +77,12 @@ fun MessageBubble(
             shape = shape,
             color = bubbleColor,
             border = BorderStroke(0.5.dp, borderColor),
-            modifier = Modifier.widthIn(max = 300.dp)
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = { if (message.content.isNotEmpty()) menuOpen = true }
+                )
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 message.images.forEach { imageData ->
@@ -94,6 +118,29 @@ fun MessageBubble(
                     )
                 }
             }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_copy)) },
+                onClick = {
+                    clipboard.setText(AnnotatedString(message.content))
+                    menuOpen = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_edit)) },
+                onClick = {
+                    onEdit(message.content)
+                    menuOpen = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_reuse)) },
+                onClick = {
+                    onReuse(message.content)
+                    menuOpen = false
+                }
+            )
         }
     }
 }

@@ -82,6 +82,20 @@ class ChatViewModel(
                     }
                 }
             }
+            is ChatEvent.OnMessageEdit -> {
+                _uiState.update { it.copy(inputText = event.text) }
+            }
+            is ChatEvent.OnMessageReuse -> {
+                if (event.text.isBlank()) return
+                _scrollToBottom.tryEmit(Unit)
+                viewModelScope.launch {
+                    try {
+                        sendMessage(event.text.trim(), emptyList())
+                    } catch (e: Exception) {
+                        _uiState.update { it.copy(error = e.message) }
+                    }
+                }
+            }
             is ChatEvent.OnImageAdded -> {
                 _uiState.update { it.copy(pendingImages = it.pendingImages + event.image) }
             }

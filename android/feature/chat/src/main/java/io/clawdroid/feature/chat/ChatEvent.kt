@@ -7,6 +7,8 @@ sealed interface ChatEvent {
     data object OnSendClick : ChatEvent
     data class OnImageAdded(val image: ImageAttachment) : ChatEvent
     data class OnImageRemoved(val index: Int) : ChatEvent
+    data class OnMessageEdit(val text: String) : ChatEvent
+    data class OnMessageReuse(val text: String) : ChatEvent
     data object OnLoadMore : ChatEvent
     data class OnError(val message: String) : ChatEvent
     data object OnErrorDismissed : ChatEvent

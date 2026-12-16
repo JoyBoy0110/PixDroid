@@ -32,7 +32,10 @@ class CalendarActionHandler : ActionHandler {
         "query_events", "list_calendars" ->
             listOf(PermissionRequirement.Runtime(Manifest.permission.READ_CALENDAR, "Calendar read access"))
         "create_event", "update_event", "delete_event", "add_reminder" ->
-            listOf(PermissionRequirement.Runtime(Manifest.permission.WRITE_CALENDAR, "Calendar write access"))
+            listOf(
+                PermissionRequirement.Runtime(Manifest.permission.READ_CALENDAR, "Calendar read access"),
+                PermissionRequirement.Runtime(Manifest.permission.WRITE_CALENDAR, "Calendar write access")
+            )
         else -> emptyList()
     }
 
@@ -47,7 +50,11 @@ class CalendarActionHandler : ActionHandler {
         // For write actions without calendar_id, launch picker
         val resolvedRequest = if (request.action in writeActions && request.stringParam("calendar_id") == null) {
             val picked = pickCalendar(context)
-                ?: return ToolResponse(request.requestId, false, error = "Calendar selection cancelled")
+                ?: return ToolResponse(
+                    request.requestId, false,
+                    error = "Calendar selection cancelled or no writable calendar found. " +
+                        "Check that calendar permission is granted and a calendar account is set up."
+                )
             request.withParam("calendar_id", picked.first)
         } else {
             request
@@ -94,7 +101,14 @@ class CalendarActionHandler : ActionHandler {
                     }
                 }
 
-                context.startActivity(CalendarPickerActivity.intent(context))
+                try {
+                    context.startActivity(CalendarPickerActivity.intent(context))
+                } catch (e: Exception) {
+                    if (unregistered.compareAndSet(false, true)) {
+                        try { context.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                    }
+                    if (cont.isActive) cont.resume(null)
+                }
             }
         }
     }

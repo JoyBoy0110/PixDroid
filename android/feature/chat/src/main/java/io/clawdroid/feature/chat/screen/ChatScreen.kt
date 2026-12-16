@@ -256,6 +256,8 @@ fun ChatScreen(
                     messages = uiState.messages,
                     listState = listState,
                     isLoadingMore = uiState.isLoadingMore,
+                    onEdit = { viewModel.onEvent(ChatEvent.OnMessageEdit(it)) },
+                    onReuse = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) },
                     modifier = Modifier.weight(1f)
                 )
 

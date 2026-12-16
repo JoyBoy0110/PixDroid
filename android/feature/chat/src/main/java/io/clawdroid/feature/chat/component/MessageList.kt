@@ -20,6 +20,8 @@ fun MessageList(
     messages: List<ChatMessage>,
     listState: LazyListState,
     isLoadingMore: Boolean,
+    onEdit: (String) -> Unit = {},
+    onReuse: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -32,7 +34,7 @@ fun MessageList(
             items = messages,
             key = { it.id }
         ) { message ->
-            MessageBubble(message = message)
+            MessageBubble(message = message, onEdit = onEdit, onReuse = onReuse)
         }
         if (isLoadingMore) {
             item {

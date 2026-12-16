@@ -43,4 +43,7 @@
     <!-- Chat Screen -->
     <string name="chat_title">ClawDroid</string>
     <string name="chat_settings">Settings</string>
+    <string name="message_copy">Copy</string>
+    <string name="message_edit">Edit</string>
+    <string name="message_reuse">Send again</string>
 </resources>

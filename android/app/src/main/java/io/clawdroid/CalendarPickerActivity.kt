@@ -34,7 +34,11 @@ class CalendarPickerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val calendars = queryWritableCalendars()
+        val calendars = try {
+            queryWritableCalendars()
+        } catch (e: Exception) {
+            emptyList()
+        }
         when {
             calendars.isEmpty() -> {
                 broadcastResult(cancelled = true)
