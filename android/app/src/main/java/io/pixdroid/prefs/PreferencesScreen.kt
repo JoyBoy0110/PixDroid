@@ -52,11 +52,22 @@ import kotlinx.coroutines.withContext
 
 private data class AppChoice(val label: String, val pkg: String)
 
-private fun candidates(context: Context, probe: Intent): List<AppChoice> =
-    context.packageManager.queryIntentActivities(probe, 0)
-        .map { AppChoice(it.loadLabel(context.packageManager).toString(), it.activityInfo.packageName) }
-        .distinctBy { it.pkg }
-        .sortedBy { it.label.lowercase() }
+private fun candidates(context: Context, probe: Intent): List<AppChoice> {
+    val pm = context.packageManager
+    val probes = mutableListOf(probe)
+    if (probe.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+        // Music apps such as Apple Music do not handle "play from search", so also list every music app.
+        probes += Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)
+    }
+    val found = probes.flatMap { pm.queryIntentActivities(it, 0) }
+        .map { AppChoice(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+    val extra = if (probe.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+        listOf("com.apple.android.music", "com.spotify.music", "com.google.android.apps.youtube.music")
+            .filter { pm.getLaunchIntentForPackage(it) != null }
+            .map { pkg -> AppChoice(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(), pkg) }
+    } else emptyList()
+    return (found + extra).distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+}
 
 @Composable
 fun PreferencesScreen(onBack: () -> Unit, onOpenMemory: () -> Unit) {

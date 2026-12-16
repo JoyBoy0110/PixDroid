@@ -246,6 +246,7 @@ type MediaActions struct {
 	Next            bool `json:"media_next"        label:"Next"`
 	Previous        bool `json:"media_previous"    label:"Previous"`
 	PlayMusicSearch bool `json:"play_music_search" label:"Play Music Search"`
+	NowPlaying      bool `json:"now_playing"       label:"Now Playing"`
 }
 
 type NavigationActions struct {
@@ -603,7 +604,7 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}
 	allContacts := ContactsActions{SearchContacts: true, GetContactDetail: true, AddContact: true}
 	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true}
-	allMedia := MediaActions{PlayPause: true, Next: true, Previous: true, PlayMusicSearch: true}
+	allMedia := MediaActions{PlayPause: true, Next: true, Previous: true, PlayMusicSearch: true, NowPlaying: true}
 	allNav := NavigationActions{Navigate: true, SearchNearby: true, ShowMap: true, GetCurrentLocation: true}
 	allDevice := DeviceControlActions{Flashlight: true, SetVolume: true, SetRingerMode: true, SetDND: true, SetBrightness: true}
 	allSettings := SettingsActions{OpenSettings: true}

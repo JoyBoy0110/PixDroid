@@ -12,7 +12,7 @@ var categoryKeywords = map[string][]string{
 	"calendar":       {"calendar", "meeting", "event", "schedule", "appointment", "agenda", "today", "tomorrow", "tonight", "this week", "next week", "busy", "free time", "ticket", "יומן", "פגישה", "אירוע", "מחר", "היום", "השבוע", "לוח זמנים", "カレンダー", "予定", "会議"},
 	"contacts":       {"contact", "phone number", "who is", "number of", "אנשי קשר", "איש קשר", "מספר", "連絡先"},
 	"communication":  {"call ", "call\n", "dial", "phone", "sms", "text ", "message", "whatsapp", "email", "mail", "התקשר", "חייג", "תתקשר", "שלח", "הודעה", "אבא", "אמא", "電話", "メッセージ"},
-	"media":          {"music", "play", "song", "pause", "skip", "next track", "playlist", "spotify", "youtube", "volume", "שיר", "נגן", "מוזיקה", "תנגן", "עצור", "音楽", "再生"},
+	"media":          {"music", "play", "song", "pause", "skip", "next track", "playlist", "spotify", "youtube", "volume", "playing", "listening", "apple music", "מתנגן", "משמיע", "שיר", "נגן", "מוזיקה", "תנגן", "עצור", "音楽", "再生"},
 	"navigation":     {"navigate", "navigation", "directions", "route", "map", "nearby", "near me", "location", "where am i", "drive to", "how to get", "ניווט", "נווט", "מפה", "קרוב", "איך מגיעים", "מיקום", "ナビ", "地図"},
 	"device_control": {"brightness", "flashlight", "torch", "wifi", "wi-fi", "bluetooth", "airplane", "do not disturb", "dnd", "rotate", "battery", "בהירות", "פנס", "בלוטות", "מצב טיסה", "אל תפריע", "סוללה", "明るさ"},
 	"settings":       {"setting", "settings", "permission", "הגדרות", "הרשאה", "設定"},

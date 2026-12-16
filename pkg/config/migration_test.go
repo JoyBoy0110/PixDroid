@@ -197,3 +197,12 @@ func TestLoadConfig_NonExistent_HasCurrentVersion(t *testing.T) {
 		t.Errorf("new config Version = %d, want %d", cfg.Version, ConfigVersion)
 	}
 }
+
+func TestMigrateV5ToV6_EnablesNowPlaying(t *testing.T) {
+	cfg := &Config{Version: 5}
+	cfg.Tools.Android.Media.Actions.NowPlaying = false
+	migrateConfig(cfg)
+	if !cfg.Tools.Android.Media.Actions.NowPlaying {
+		t.Error("NowPlaying should be enabled after migration")
+	}
+}

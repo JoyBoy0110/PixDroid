@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 5
+const ConfigVersion = 6
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -17,6 +17,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV2ToV3,
 		migrateV3ToV4,
 		migrateV4ToV5,
+		migrateV5ToV6,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -68,6 +69,11 @@ func migrateV3ToV4(cfg *Config) {
 func migrateV4ToV5(cfg *Config) {
 	// Daily review: off by default, 08:00.
 	cfg.DailyReview = DailyReviewConfig{Enabled: false, Time: "08:00"}
+}
+
+func migrateV5ToV6(cfg *Config) {
+	// Now-playing action is new; enable it.
+	cfg.Tools.Android.Media.Actions.NowPlaying = true
 }
 
 // disableActions sets action fields to false for any action name present in disabled.
@@ -136,6 +142,9 @@ func disableActions(cfg *AndroidToolsConfig, disabled map[string]bool) {
 	}
 	if disabled["media_previous"] {
 		cfg.Media.Actions.Previous = false
+	}
+	if disabled["now_playing"] {
+		cfg.Media.Actions.NowPlaying = false
 	}
 	if disabled["play_music_search"] {
 		cfg.Media.Actions.PlayMusicSearch = false

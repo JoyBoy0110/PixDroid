@@ -4,14 +4,14 @@ import "fmt"
 
 func init() {
 	registerCategoryValidator(validateMediaParams,
-		"media_play_pause", "media_next", "media_previous", "play_music_search")
+		"media_play_pause", "media_next", "media_previous", "play_music_search", "now_playing")
 }
 
 func validateMediaParams(action string, args map[string]interface{}) (map[string]interface{}, error) {
 	params := make(map[string]interface{})
 
 	switch action {
-	case "media_play_pause", "media_next", "media_previous":
+	case "media_play_pause", "media_next", "media_previous", "now_playing":
 		// No params needed
 
 	case "play_music_search":

@@ -23,6 +23,8 @@ fun MessageList(
     streamingText: String = "",
     onEdit: (String) -> Unit = {},
     onReuse: (String) -> Unit = {},
+    ratings: Map<String, Int> = emptyMap(),
+    onRate: (ChatMessage, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -55,6 +57,8 @@ fun MessageList(
                 message = message,
                 onEdit = onEdit,
                 onReuse = onReuse,
+                rating = ratings[message.id] ?: 0,
+                onRate = { onRate(message, it) },
                 modifier = Modifier.animateItem()
             )
         }

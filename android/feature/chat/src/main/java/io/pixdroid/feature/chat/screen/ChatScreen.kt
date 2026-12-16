@@ -19,6 +19,7 @@ import io.pixdroid.core.ui.component.PixMascot
 import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.feature.chat.component.EmptyChat
+import io.pixdroid.feature.chat.FeedbackStore
 import io.pixdroid.feature.chat.HandOff
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,8 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val cameraCaptureManager: CameraCaptureManager = koinInject()
 
+    var ratings by remember { mutableStateOf(FeedbackStore.load(context)) }
+    var badRated by remember { mutableStateOf<io.pixdroid.core.domain.model.ChatMessage?>(null) }
     var cameraImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val voiceCameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -296,6 +299,12 @@ fun ChatScreen(
                         streamingText = uiState.streamingText,
                         onEdit = { viewModel.onEvent(ChatEvent.OnMessageEdit(it)) },
                         onReuse = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) },
+                        ratings = ratings,
+                        onRate = { msg, value ->
+                            ratings = (ratings + (msg.id to value)).filterValues { it != 0 }
+                            FeedbackStore.save(context, ratings)
+                            if (value == -1) badRated = msg
+                        },
                         modifier = Modifier.fillMaxSize()
                     )
                     androidx.compose.animation.AnimatedVisibility(
@@ -306,6 +315,16 @@ fun ChatScreen(
                     ) {
                         EmptyChat(onSuggestion = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) })
                     }
+                }
+
+                badRated?.let { bad ->
+                    FeedbackDialog(
+                        onDismiss = { badRated = null },
+                        onSend = { reason, note ->
+                            HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, uiState.messages))
+                            badRated = null
+                        }
+                    )
                 }
 
                 uiState.stuckReason?.let { reason ->

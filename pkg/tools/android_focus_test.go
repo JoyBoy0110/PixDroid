@@ -94,3 +94,16 @@ func (s *stubTool) Parameters() map[string]interface{} {
 func (s *stubTool) Execute(ctx context.Context, args map[string]interface{}) *ToolResult {
 	return SilentResult("ok")
 }
+
+func TestNowPlayingIsRegisteredMediaAction(t *testing.T) {
+	if got := ActionCategory("now_playing"); got != "media" {
+		t.Fatalf("now_playing category = %q, want media", got)
+	}
+	if cats := ClassifyAndroidCategories("what song is playing right now?"); len(cats) == 0 {
+		t.Fatal("expected a category for a now-playing question")
+	}
+	params, err := validateMediaParams("now_playing", map[string]interface{}{})
+	if err != nil || len(params) != 0 {
+		t.Fatalf("now_playing params = %v, err = %v", params, err)
+	}
+}

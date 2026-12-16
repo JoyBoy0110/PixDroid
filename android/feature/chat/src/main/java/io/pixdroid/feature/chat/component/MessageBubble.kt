@@ -2,7 +2,9 @@ package io.pixdroid.feature.chat.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -52,6 +54,8 @@ fun MessageBubble(
     onEdit: (String) -> Unit = {},
     onReuse: (String) -> Unit = {},
     showMenu: Boolean = true,
+    rating: Int = 0,
+    onRate: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isUser = message.sender == MessageSender.USER
@@ -117,6 +121,29 @@ fun MessageBubble(
                             paragraph = baseStyle,
                         ),
                     )
+                }
+                if (!isUser && showMenu && message.content.isNotEmpty()) {
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.padding(top = 6.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            "\uD83D\uDC4D",
+                            fontSize = 16.sp,
+                            modifier = Modifier
+                                .alpha(if (rating == 1) 1f else 0.45f)
+                                .clickable { onRate(if (rating == 1) 0 else 1) }
+                                .padding(2.dp)
+                        )
+                        Text(
+                            "\uD83D\uDC4E",
+                            fontSize = 16.sp,
+                            modifier = Modifier
+                                .alpha(if (rating == -1) 1f else 0.45f)
+                                .clickable { onRate(if (rating == -1) 0 else -1) }
+                                .padding(2.dp)
+                        )
+                    }
                 }
             }
         }

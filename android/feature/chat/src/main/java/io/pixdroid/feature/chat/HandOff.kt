@@ -37,6 +37,25 @@ object HandOff {
         }
     }
 
+    /** Report for a badly rated answer. [messages] is newest first; [answer] is the rated message. */
+    fun buildFeedbackText(reason: String, note: String, answer: ChatMessage, messages: List<ChatMessage>): String {
+        val idx = messages.indexOfFirst { it.id == answer.id }
+        val question = if (idx >= 0) messages.drop(idx + 1).firstOrNull { it.sender == MessageSender.USER }?.content.orEmpty() else ""
+        return buildString {
+            appendLine("I rated an answer from my phone assistant (PixDroid) as BAD. Please review it and tell me how to fix the assistant (prompt, tool use or code).")
+            appendLine("Problem: $reason")
+            if (note.isNotBlank()) appendLine("My note: ${note.take(MAX_PER_MESSAGE)}")
+            appendLine()
+            appendLine("What I asked:")
+            appendLine(question.take(MAX_PER_MESSAGE))
+            appendLine()
+            appendLine("What it answered:")
+            appendLine(answer.content.take(MAX_PER_MESSAGE * 2))
+            appendLine()
+            append("Explain what went wrong and what to change. If it is a bug, say which part (Go backend tool, Android action or prompt).")
+        }
+    }
+
     /** Opens the Claude app if installed, otherwise the system share sheet. */
     fun share(context: Context, text: String) {
         val send = Intent(Intent.ACTION_SEND).apply {

@@ -62,4 +62,15 @@
     <string name="chat_answered_in">Answered in %1$.1fs</string>
     <string name="chat_ask_claude">Stuck? Ask Claude</string>
     <string name="suggest_daily_review">Give me my daily review</string>
+    <string name="feedback_title">What went wrong?</string>
+    <string name="feedback_note">Anything to add (optional)</string>
+    <string name="feedback_send">Send to Claude</string>
+    <string name="feedback_skip">Just rate</string>
+    <string-array name="feedback_reasons">
+        <item>Wrong or made-up answer</item>
+        <item>Used the wrong app or did the wrong action</item>
+        <item>Could not do what I asked</item>
+        <item>Too slow</item>
+        <item>Other</item>
+    </string-array>
 </resources>

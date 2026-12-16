@@ -62,4 +62,15 @@
     <string name="chat_answered_in">%1$.1f秒で回答</string>
     <string name="chat_ask_claude">困ったら Claude に聞く</string>
     <string name="suggest_daily_review">今日のレビューをお願い</string>
+    <string name="feedback_title">何が問題でしたか？</string>
+    <string name="feedback_note">補足（任意）</string>
+    <string name="feedback_send">Claude に送る</string>
+    <string name="feedback_skip">評価のみ</string>
+    <string-array name="feedback_reasons">
+        <item>答えが間違い、または作り話</item>
+        <item>違うアプリや操作を使った</item>
+        <item>依頼を実行できなかった</item>
+        <item>遅すぎる</item>
+        <item>その他</item>
+    </string-array>
 </resources>

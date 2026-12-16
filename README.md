@@ -25,6 +25,7 @@ PixDroid is an Android app with a Go agent built in. You talk to it (typed or sp
 | **Fast** | Replies stream in as they are written, independent tool calls run in parallel, the prompt is ordered so providers can cache it, and only the phone tools relevant to your request are sent to the model. |
 | **Personalities** | Pix (default), Professional and NOC engineer, plus your own custom ones. |
 | **Daily review** | A morning message with today's calendar, a digest of notifications and reminders from memory. |
+| **Rate answers** | 👍/👎 under every answer. A 👎 asks what went wrong and can send a ready report (your question, its answer, your note) to the Claude app for review. |
 | **Stuck? Ask Claude** | A response timer runs while it thinks. If it stalls or fails, one tap hands the conversation to the Claude app. |
 | **Any model** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint (use a Base URL). |
 | **Optional channels** | Telegram, Discord, Slack, WhatsApp and LINE, plus MCP servers for extra tools. |
@@ -45,7 +46,7 @@ Type the model as `provider/model`, for example `anthropic/claude-sonnet-4-6` or
 Open **Settings → Preferences**.
 
 - **Calendar:** pick the calendar events are saved to. Clear it to be asked each time.
-- **Default apps:** choose the app for alarms and timers, navigation, and music.
+- **Default apps:** choose the app for alarms and timers, navigation, and music. The music list shows every installed music app (Apple Music, Spotify, YouTube Music…). Apple Music cannot start a search-and-play from outside, so PixDroid opens its search page and you tap play.
 - **Storage folder:** pick any folder on the device. Wake-up voice samples and memory exports are written there.
 - **Wake-up names:** add names, record a few voice samples of each, and switch listening on.
   - *Offline:* English names are matched fully on-device with a small Vosk model (about 40 MB, downloaded once from the app).
@@ -65,6 +66,7 @@ Some tools are off until you enable them in **Settings → Backend Config → To
 - "Summarize my notifications from the last few hours."
 - "Remember that I prefer short answers."
 - "Give me my daily review."
+- "What song is playing?" (needs notification access)
 - "Hey Pix, set a timer for ten minutes."
 
 ## Build from source

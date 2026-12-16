@@ -160,6 +160,7 @@ var allActions = []androidAction{
 	{Name: "media_play_pause", Category: "media", Desc: "Toggle media play/pause"},
 	{Name: "media_next", Category: "media", Desc: "Skip to next track"},
 	{Name: "media_previous", Category: "media", Desc: "Skip to previous track"},
+	{Name: "now_playing", Category: "media", Desc: "Get the song currently playing (title, artist, app, playing or paused). Needs notification access"},
 	{Name: "play_music_search", Category: "media", Desc: "Search and play music", Params: []androidParam{
 		{Name: "query", Type: "string", Desc: "Music search query (artist, song, album, etc.)", Required: true},
 	}},
@@ -348,6 +349,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Media.Actions.Previous
 	case "play_music_search":
 		return !cfg.Media.Actions.PlayMusicSearch
+	case "now_playing":
+		return !cfg.Media.Actions.NowPlaying
 	// Navigation
 	case "navigate":
 		return !cfg.Navigation.Actions.Navigate
