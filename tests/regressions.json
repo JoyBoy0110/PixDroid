@@ -251,5 +251,14 @@
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
     "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
+  },
+  {
+    "id": "email-fields-empty",
+    "version": "3.7.2",
+    "type": "fix",
+    "title": "Gmail opened with empty subject and body, Send not pressed",
+    "cause": "Subject and body were passed only as intent extras, which Gmail can ignore for mailto links; the Send search was also narrow and left no trace of where it failed.",
+    "expect": "Gmail opens with subject and body filled (mailto link carries them) and Send is pressed; the app log shows each step (screen, button found, click).",
+    "selftest": "accessibility"
   }
 ]

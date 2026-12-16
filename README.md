@@ -236,3 +236,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.7.1
 - Accessibility could not be switched on ("App was denied access"): Android blocks it for apps installed from a file until "Allow restricted settings" is chosen in App info. PixDroid now detects this, opens App info (three dots → Allow restricted settings) from the permissions list, the screen-capture guide and the email Send flow, and Self-test names the cause.
+
+### 3.7.2
+- Email: subject and body now travel inside the mailto link as well as the extras (Gmail opened with them empty), the Send button search is wider, and Debug → App events logs every step (compose opened, screen seen, button found, click result) so a failure shows exactly where it stops.

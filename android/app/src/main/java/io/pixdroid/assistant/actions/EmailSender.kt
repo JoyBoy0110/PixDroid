@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.accessibility.AccessibilityNodeInfo
+import io.pixdroid.AppLog
 import io.pixdroid.assistant.DeviceController
 import io.pixdroid.feature.chat.UserProfile
 import io.pixdroid.feature.chat.accounts
@@ -38,42 +39,61 @@ object EmailSender {
     ): Outcome {
         if (!controller.isAvailable) return Outcome.NEEDS_ACCESSIBILITY
         val pkg = packageFor(context, account)
+        // Gmail reads subject and body most reliably from the mailto: link itself, so put them there
+        // as well as in the extras (some mail apps only look at one of the two).
+        val uri = StringBuilder("mailto:").append(Uri.encode(to, "@,"))
+        val q = mutableListOf<String>()
+        subject?.takeIf { it.isNotBlank() }?.let { q += "subject=" + Uri.encode(it) }
+        body?.takeIf { it.isNotBlank() }?.let { q += "body=" + Uri.encode(it) }
+        if (q.isNotEmpty()) uri.append('?').append(q.joinToString("&"))
         val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("mailto:$to")
+            data = Uri.parse(uri.toString())
             subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
             body?.let { putExtra(Intent.EXTRA_TEXT, it) }
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
             pkg?.let { setPackage(it) }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        AppLog.add("email", "open compose pkg=${pkg ?: "any"} subjectLen=${subject?.length ?: 0} bodyLen=${body?.length ?: 0}")
         context.startActivity(intent)
-        if (!controller.isAvailable) return Outcome.NEEDS_ACCESSIBILITY
         val packages = setOf(GMAIL, OUTLOOK).let { if (pkg != null) setOf(pkg) else it }
-        repeat(20) {
+        var lastPkg: String? = null
+        repeat(25) { attempt ->
             delay(400)
             val root = controller.getRootNode()
+            val rootPkg = root?.packageName?.toString()
+            if (rootPkg != lastPkg) { lastPkg = rootPkg; AppLog.add("email", "screen: ${rootPkg ?: "no root node"}") }
             if (root != null) {
                 val button = findSend(root, packages)
                 if (button != null) {
                     var n: AccessibilityNodeInfo? = button
                     while (n != null && !n.isClickable) n = n.parent
-                    if (n?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                    val clicked = n?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+                    AppLog.add("email", "send button found (attempt $attempt), click=${clicked}")
+                    if (clicked) {
                         delay(600)
                         return Outcome.SENT
                     }
                 }
             }
         }
+        AppLog.add("email", "gave up: send button not found (last screen ${lastPkg ?: "none"})")
         return Outcome.OPENED_ONLY
     }
 
     private fun findSend(root: AccessibilityNodeInfo, packages: Set<String>): AccessibilityNodeInfo? {
         if (root.packageName?.toString() !in packages) return null
-        root.findAccessibilityNodeInfosByViewId("$GMAIL:id/send").firstOrNull()?.let { return it }
+        for (p in packages) {
+            root.findAccessibilityNodeInfosByViewId("$p:id/send").firstOrNull()?.let { return it }
+        }
+        fun isSend(t: String?): Boolean {
+            val d = t?.trim()?.lowercase(Locale.ROOT) ?: return false
+            return SEND_WORDS.any { d == it || d.startsWith("$it ") }
+        }
         val stack = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
         while (stack.isNotEmpty()) {
             val n = stack.removeLast()
-            val d = n.contentDescription?.toString()?.trim()?.lowercase(Locale.ROOT)
-            if (n.isClickable && d != null && SEND_WORDS.any { d == it }) return n
+            if (isSend(n.contentDescription?.toString()) || (n.isClickable && isSend(n.text?.toString()))) return n
             for (i in 0 until n.childCount) n.getChild(i)?.let(stack::add)
         }
         return null
