@@ -523,6 +523,14 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		return response, nil
 	}
 
+	// "Which model are you?" / "switch model": answered here, with no LLM call and no tokens.
+	if mc, ok := al.provider.(modelController); ok {
+		if reply, handled := modelReply(mc, msg.Content); handled {
+			debuglog.Default.Addf("model", "answered without the LLM: %q", utils.Truncate(msg.Content, 40))
+			return reply, nil
+		}
+	}
+
 	// Send migration notice once on first message
 	al.migrationOnce.Do(func() {
 		if al.userStore != nil && al.userStore.NeedsMigration() {

@@ -222,3 +222,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - Crash fixed: waking the assistant while the app was in the background made Android refuse the microphone service and kill the app. It now catches that, and shows a "Tap to talk" notification instead.
 - Mic constantly opening: with no offline wake-word model installed, PixDroid listened through the phone's speech recognizer (always streaming to Google, with clicks and error 11 every few seconds). It now downloads the small offline model (~40 MB) by itself and switches to it, which is silent. Error 11 now backs off for 4 s.
 - Debug log now says why a failed model call was not retried on another model (only one model saved / auto-swap off / none left).
+
+### 3.6.5
+- Ask "which model are you?" (or "what model", "current model") and PixDroid answers from the app itself: no LLM call, no tokens, works even when the model's quota is used up. Say "switch model" / "next model" to move to the next saved model the same way.

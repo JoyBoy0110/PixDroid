@@ -135,6 +135,20 @@ func (m *Manager) Status() []ModelStatus {
 	return out
 }
 
+// Next makes the following saved profile the active one (wrapping around) and returns it.
+func (m *Manager) Next() (ModelStatus, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.entries) < 2 {
+		return ModelStatus{}, errors.New("only one model is saved")
+	}
+	m.active = (m.active + 1) % len(m.entries)
+	e := m.entries[m.active]
+	delete(m.cool, e.name)
+	debuglog.Default.Addf("model", "switched to %s (%s)", e.name, e.model)
+	return ModelStatus{Name: e.name, Model: e.model, Active: true}, nil
+}
+
 func (m *Manager) GetDefaultModel() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
