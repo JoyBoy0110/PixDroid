@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
@@ -171,7 +173,8 @@ fun ModelsScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 draft.apiKey, { draft = draft.copy(apiKey = it) }, Modifier.fillMaxWidth(),
                 label = { Text(if (editing && draft.hasKey) "API key (leave blank to keep the saved one)" else "API key") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation()
+                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
             OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
             OutlinedTextField(draft.visionModel, { draft = draft.copy(visionModel = it) }, Modifier.fillMaxWidth(), label = { Text("Vision model (optional)") }, singleLine = true)

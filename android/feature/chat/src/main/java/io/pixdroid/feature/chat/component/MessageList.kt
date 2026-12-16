@@ -21,6 +21,7 @@ fun MessageList(
     listState: LazyListState,
     isLoadingMore: Boolean,
     streamingText: String = "",
+    welcome: String? = null,
     onEdit: (String) -> Unit = {},
     onReuse: (String) -> Unit = {},
     ratings: Map<String, Int> = emptyMap(),
@@ -33,6 +34,20 @@ fun MessageList(
         modifier = modifier,
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
+        if (welcome != null && streamingText.isEmpty()) {
+            item(key = "welcome") {
+                MessageBubble(
+                    message = ChatMessage(
+                        id = "welcome",
+                        content = welcome,
+                        sender = io.pixdroid.core.domain.model.MessageSender.AGENT,
+                        timestamp = 0L,
+                        status = io.pixdroid.core.domain.model.MessageStatus.RECEIVED
+                    ),
+                    showMenu = false
+                )
+            }
+        }
         if (streamingText.isNotEmpty()) {
             item(key = "streaming") {
                 MessageBubble(

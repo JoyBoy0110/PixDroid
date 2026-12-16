@@ -266,6 +266,7 @@ private fun StringField(field: FieldState, onValueChanged: (String) -> Unit) {
         label = { Text(field.label, color = TextSecondary) },
         singleLine = true,
         visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = if (field.secret) KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false) else KeyboardOptions.Default,
         trailingIcon = if (field.secret) {
             {
                 TextButton(onClick = { hidden = !hidden }) {

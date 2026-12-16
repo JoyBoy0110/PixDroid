@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
@@ -95,7 +97,8 @@ fun EmailCard() {
         OutlinedTextField(
             password, { password = it }, Modifier.fillMaxWidth(),
             label = { Text(if (configured) "App password (leave blank to keep the saved one)" else "App password") },
-            singleLine = true, visualTransformation = PasswordVisualTransformation()
+            singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         )
         if (provider.label == "Other") {
             OutlinedTextField(host, { host = it }, Modifier.fillMaxWidth(), label = { Text("SMTP server") }, singleLine = true)

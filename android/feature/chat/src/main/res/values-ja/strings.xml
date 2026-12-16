@@ -88,4 +88,11 @@
     <string name="chats_delete_title">このチャットを削除しますか？</string>
     <string name="chats_delete_body">「%1$s」とそのメッセージをこの端末から削除します。</string>
     <string name="chats_open">チャット</string>
+    <string name="greet_morning">おはようございます</string>
+    <string name="greet_afternoon">こんにちは</string>
+    <string name="greet_evening">こんばんは</string>
+    <string name="greet_night">こんにちは</string>
+    <string name="greet_with_name">%1$s、%2$s さん！</string>
+    <string name="greet_no_name">%1$s！</string>
+    <string name="welcome_back_sub">おかえりなさい。何をしましょうか？</string>
 </resources>

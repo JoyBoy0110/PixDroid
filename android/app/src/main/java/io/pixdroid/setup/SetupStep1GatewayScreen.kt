@@ -96,6 +96,7 @@ fun SetupStep1GatewayScreen(viewModel: SetupViewModel) {
                 Text(stringResource(R.string.setup_gateway_api_key_hint))
             },
             visualTransformation = if (apiKeyHidden) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             trailingIcon = {
                 TextButton(onClick = { apiKeyHidden = !apiKeyHidden }) {
                     Text(

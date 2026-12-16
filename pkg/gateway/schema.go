@@ -39,6 +39,9 @@ var secretKeys = map[string]bool{
 	"app_token":            true,
 	"channel_secret":       true,
 	"channel_access_token": true,
+	"password":             true,
+	"client_secret":        true,
+	"access_token":         true,
 }
 
 // directoryKeys lists full dot-separated JSON keys that represent directory paths.
@@ -79,7 +82,7 @@ func BuildSchema(defaultCfg *config.Config, locale string) SchemaResponse {
 		}
 
 		// Debug log is switched from Preferences → Debug, not the Backend Config UI.
-		if jsonTag == "debug_log" || jsonTag == "fast_actions" || jsonTag == "models" || jsonTag == "email" {
+		if jsonTag == "debug_log" || jsonTag == "fast_actions" || jsonTag == "models" || jsonTag == "email" || jsonTag == "user_name" {
 			continue
 		}
 

@@ -221,6 +221,7 @@ func NewAgentLoop(cfg *config.Config, msgBus *bus.MessageBus, provider providers
 	contextBuilder := NewContextBuilder(workspace, dataDir)
 	contextBuilder.SetToolsRegistry(toolsRegistry)
 	contextBuilder.SetUserStore(userStore)
+	contextBuilder.SetUserName(func() string { return cfg.UserName })
 
 	// Register user tool
 	userTool := tools.NewUserTool(userStore.AsDirectory(), userStore.NeedsMigration())

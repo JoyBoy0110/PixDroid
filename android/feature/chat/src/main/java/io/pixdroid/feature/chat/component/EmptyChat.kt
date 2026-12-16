@@ -25,7 +25,7 @@ import io.pixdroid.feature.chat.R
 
 /** Shown before the first message: the mascot, a greeting and one-tap starter prompts. */
 @Composable
-fun EmptyChat(onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
+fun EmptyChat(onSuggestion: (String) -> Unit, modifier: Modifier = Modifier, callName: String = "") {
     val suggestions = listOf(
         stringResource(R.string.suggest_calendar),
         stringResource(R.string.suggest_notifications),
@@ -41,7 +41,7 @@ fun EmptyChat(onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
         PixMascot(size = 120.dp, mood = PixMood.Happy)
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.chat_greeting),
+            greetingText(callName),
             style = MaterialTheme.typography.headlineSmall,
             color = TextPrimary,
             textAlign = TextAlign.Center,

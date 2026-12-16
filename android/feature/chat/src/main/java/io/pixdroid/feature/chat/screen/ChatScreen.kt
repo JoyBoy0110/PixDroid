@@ -320,7 +320,12 @@ fun ChatScreen(
                 ConnectionBanner(connectionState = uiState.connectionState)
 
                 Box(modifier = Modifier.weight(1f)) {
+                    val callName = remember { io.pixdroid.feature.chat.UserProfile.callName(context) }
+                    val openedAt = remember { System.currentTimeMillis() }
+                    val welcome = if (io.pixdroid.feature.chat.shouldWelcomeBack(uiState.messages.firstOrNull()?.timestamp, openedAt))
+                        io.pixdroid.feature.chat.component.welcomeBackText(callName) else null
                     MessageList(
+                        welcome = welcome,
                         messages = uiState.messages,
                         listState = listState,
                         isLoadingMore = uiState.isLoadingMore,
@@ -345,7 +350,7 @@ fun ChatScreen(
                         exit = androidx.compose.animation.fadeOut(),
                         modifier = Modifier.align(Alignment.Center),
                     ) {
-                        EmptyChat(onSuggestion = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) })
+                        EmptyChat(onSuggestion = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) }, callName = io.pixdroid.feature.chat.UserProfile.callName(context))
                     }
                 }
 

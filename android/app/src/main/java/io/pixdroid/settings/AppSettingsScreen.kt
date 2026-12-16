@@ -158,6 +158,7 @@ fun AppSettingsScreen(
                     label = { Text(stringResource(R.string.app_settings_api_key_label), color = TextSecondary) },
                     singleLine = true,
                     visualTransformation = if (apiKeyHidden) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     trailingIcon = {
                         TextButton(onClick = { apiKeyHidden = !apiKeyHidden }) {
                             Text(

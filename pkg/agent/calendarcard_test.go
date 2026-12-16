@@ -138,3 +138,16 @@ func TestCalendarCardOnlyForTheApp(t *testing.T) {
 		t.Fatalf("other channels must get plain text, got %q", resp)
 	}
 }
+
+func TestSystemPromptUsesCallName(t *testing.T) {
+	cb := NewContextBuilder(t.TempDir(), t.TempDir())
+	name := ""
+	cb.SetUserName(func() string { return name })
+	if strings.Contains(cb.BuildSystemPrompt(), "wants to be called") {
+		t.Fatal("no name set: nothing should be added")
+	}
+	name = "Naor"
+	if !strings.Contains(cb.BuildSystemPrompt(), `called "Naor"`) {
+		t.Fatal("name missing from the prompt")
+	}
+}

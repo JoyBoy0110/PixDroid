@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
@@ -110,7 +112,8 @@ fun SetupWizardScreen(onDone: () -> Unit) {
                 OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true)
                 OutlinedTextField(
                     key, { key = it }, Modifier.fillMaxWidth(), label = { Text("API key") },
-                    singleLine = true, visualTransformation = PasswordVisualTransformation()
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                 )
                 OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
                 if (haveModel) Text("A model with a key is already saved, you can skip this step.", color = TextSecondary)

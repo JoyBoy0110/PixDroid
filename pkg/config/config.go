@@ -102,6 +102,8 @@ type Config struct {
 	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Review"`
 	// FastActions answers simple successful device actions from the tool result, skipping a model call.
 	FastActions bool `json:"fast_actions" label:"Fast Actions" env:"PIXDROID_FAST_ACTIONS"`
+	// UserName is what the assistant should call the user. Set from the app's Account settings.
+	UserName string `json:"user_name" label:"Call me" env:"PIXDROID_USER_NAME"`
 	// DebugLog keeps an on-device trail of what the agent did (see Preferences → Debug).
 	DebugLog   bool             `json:"debug_log" label:"Debug Log" env:"PIXDROID_DEBUG_LOG"`
 	RateLimits RateLimitsConfig `json:"rate_limits" label:"Rate Limits"`
@@ -643,6 +645,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.DailyReview = src.DailyReview
 	c.DebugLog = src.DebugLog
 	c.FastActions = src.FastActions
+	c.UserName = src.UserName
 	c.RateLimits = src.RateLimits
 }
 

@@ -169,3 +169,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.2.0
 - Rich cards in chat: code blocks with language label and Copy button, email and message drafts (with Send / Edit buttons on the latest reply), numbered steps, tip and warning callouts, link cards. Code is never read aloud; the other cards are.
+
+### 3.3.0
+- Password and API-key fields now use the password keyboard (no suggestions or autocorrect) everywhere, including config screens; more secret keys are masked.
+- Preferences → About you: tell the assistant what to call you. Used in its instructions and in greetings.
+- Welcome message: time-of-day greeting in a new chat, and a "welcome back" bubble when you open a chat after 6+ hours away.

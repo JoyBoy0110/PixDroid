@@ -369,6 +369,8 @@ fun PreferencesScreen(
             Button(onClick = onOpenTools) { Text("Open tools") }
         }
 
+        AccountCard()
+
         EmailCard()
 
         GlassCard("Routines") {
