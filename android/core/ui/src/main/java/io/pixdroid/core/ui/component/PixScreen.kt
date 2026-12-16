@@ -45,6 +45,7 @@ import com.composables.icons.lucide.R as LucideR
 fun PixScreen(
     title: String,
     onBack: () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val orbCyan = GradientCyan
@@ -84,6 +85,7 @@ fun PixScreen(
                             )
                         }
                     },
+                    actions = actions,
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             },

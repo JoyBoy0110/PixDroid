@@ -40,7 +40,10 @@ private data class Preset(val label: String, val name: String, val model: String
 
 private val PRESETS = listOf(
     Preset("Groq (free tier)", "Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1", "console.groq.com → API Keys"),
-    Preset("OpenAI", "OpenAI", "openai/gpt-4o", "", "platform.openai.com → API keys"),
+    Preset("Cerebras (free)", "Cerebras", "gpt-oss-120b", "https://api.cerebras.ai/v1", "cloud.cerebras.ai"),
+    Preset("OpenRouter (free models)", "OpenRouter", "openai/gpt-oss-120b:free", "https://openrouter.ai/api/v1", "openrouter.ai/keys"),
+    Preset("Mistral (free tier)", "Mistral", "mistral-small-latest", "https://api.mistral.ai/v1", "console.mistral.ai"),
+    Preset("OpenAI (paid)", "OpenAI", "openai/gpt-4o", "", "platform.openai.com → API keys"),
     Preset("Anthropic", "Claude", "anthropic/claude-sonnet-4-6", "", "console.anthropic.com → API keys"),
     Preset("Gemini", "Gemini", "gemini/gemini-3.1-flash", "", "aistudio.google.com → Get API key"),
     Preset("Other", "My model", "", "", "any OpenAI-compatible service"),
@@ -94,7 +97,9 @@ fun SetupWizardScreen(onDone: () -> Unit) {
         onDone()
     }
 
-    PixScreen(title = "Welcome to PixDroid", onBack = { if (step > 0) step-- }) {
+    var guide by remember { mutableStateOf(false) }
+    if (guide) ModelGuideDialog(onDismiss = { guide = false })
+    PixScreen(title = "Welcome to PixDroid", onBack = { if (step > 0) step-- }, actions = { GuideButton { guide = true } }) {
         Text("Step ${step + 1} of 2", color = TextSecondary)
 
         if (step == 0) {

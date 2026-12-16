@@ -139,7 +139,13 @@ fun ModelsScreen(onBack: () -> Unit) {
         }
     }
 
-    PixScreen(title = "Models", onBack = onBack) {
+    var guide by remember { mutableStateOf(false) }
+    if (guide) ModelGuideDialog(onDismiss = { guide = false }, onUse = { p ->
+        draft = ModelItem(uniqueName(p.name, items.map { it.name }), p.model, p.baseUrl)
+        editing = false
+        status = "Filled in ${p.name}. Paste your API key below and press Save."
+    })
+    PixScreen(title = "Models", onBack = onBack, actions = { GuideButton { guide = true } }) {
         Text(
             "Save the AI models you use. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
                 "model is rate limited, down or rejects the key, PixDroid tries the next saved model on its own and " +

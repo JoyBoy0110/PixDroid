@@ -187,3 +187,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.4.1
 - Removed the unused "Backend config" entry from Settings.
 - The bad-answer report can include the debug log (backend log and app events) with one checkbox, shown only when debug is on, so you no longer copy them separately.
+
+### 3.5.0
+- Models guide: a "?" button (top right) in Models and in first-run setup lists free and paid AI services, example model names and where to get each API key; "Use" fills the form.
+- In-app updates: Preferences → Data and help → App update checks GitHub Releases and installs the newer APK over the app, keeping your data (same signing key).
+- Fresh start: one button wipes all app data like a new install, so you never need to uninstall for a clean slate.
