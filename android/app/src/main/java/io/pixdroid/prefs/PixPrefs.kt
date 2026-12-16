@@ -59,6 +59,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_MUSIC_PKG, null)
         set(v) = sp.edit { if (v == null) remove(KEY_MUSIC_PKG) else putString(KEY_MUSIC_PKG, v) }
 
+    /** Package of the notes app that "add to my notes" opens; null = PixDroid's own notes (text files in the storage folder). */
+    var notesPackage: String?
+        get() = sp.getString("notes_pkg", null)
+        set(v) = sp.edit { if (v == null) remove("notes_pkg") else putString("notes_pkg", v) }
+
     /** Persisted SAF tree URI of the folder for recordings and memory exports. */
     var storageTreeUri: String?
         get() = sp.getString(KEY_TREE_URI, null)

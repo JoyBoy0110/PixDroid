@@ -7,19 +7,19 @@ import android.net.Uri
 import io.pixdroid.core.data.remote.dto.ToolRequest
 import io.pixdroid.core.data.remote.dto.ToolResponse
 
-class CommunicationActionHandler : ActionHandler {
+class CommunicationActionHandler(private val controller: io.pixdroid.assistant.DeviceController? = null) : ActionHandler {
     companion object {
         private val PHONE_NUMBER_RE = Regex("^[0-9+\\-() #*]+$")
         private val EMAIL_RE = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     }
 
-    override val supportedActions = setOf("dial", "call", "compose_sms", "compose_email")
+    override val supportedActions = setOf("dial", "call", "compose_sms", "compose_email", "send_whatsapp")
 
     override fun requiredPermissions(action: String): List<PermissionRequirement> {
         val contacts = PermissionRequirement.Runtime(Manifest.permission.READ_CONTACTS, "Contacts read access")
         return when (action) {
             "call" -> listOf(PermissionRequirement.Runtime(Manifest.permission.CALL_PHONE, "Phone call access"), contacts)
-            "dial", "compose_sms" -> listOf(contacts)
+            "dial", "compose_sms", "send_whatsapp" -> listOf(contacts)
             else -> emptyList()
         }
     }
@@ -58,6 +58,7 @@ class CommunicationActionHandler : ActionHandler {
             "call" -> handleCall(request, context)
             "compose_sms" -> handleComposeSms(request, context)
             "compose_email" -> handleComposeEmail(request, context)
+            "send_whatsapp" -> handleSendWhatsApp(request, context)
             else -> ToolResponse(request.requestId, false, error = "Unknown communication action")
         }
     }
@@ -129,5 +130,30 @@ class CommunicationActionHandler : ActionHandler {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return launchActivity(request, context, intent, "Email compose opened for: $to")
+    }
+
+    private suspend fun handleSendWhatsApp(request: ToolRequest, context: Context): ToolResponse {
+        val (phone, label) = resolveNumber(request, context).getOrElse {
+            return ToolResponse(request.requestId, false, error = it.message ?: "Could not find the number")
+        }
+        if (!PHONE_NUMBER_RE.matches(phone)) {
+            return ToolResponse(request.requestId, false, error = "Invalid phone number: only digits, +, -, (), spaces, #, * are allowed")
+        }
+        val message = request.stringParam("message")?.takeIf { it.isNotBlank() }
+            ?: return ToolResponse(request.requestId, false, error = "message required")
+        val ctl = controller ?: io.pixdroid.assistant.DeviceController()
+        return try {
+            when (WhatsAppSender.send(context, ctl, phone, message)) {
+                WhatsAppSender.Outcome.SENT -> ToolResponse(request.requestId, true, result = "WhatsApp message sent to $label")
+                WhatsAppSender.Outcome.OPENED_ONLY -> ToolResponse(
+                    request.requestId, true,
+                    result = "WhatsApp chat with $label opened with the message filled in, but it was NOT sent automatically " +
+                        "(turn on PixDroid in Accessibility settings, or press Send). Tell the user it is not sent yet."
+                )
+                WhatsAppSender.Outcome.NOT_INSTALLED -> ToolResponse(request.requestId, false, error = "WhatsApp is not installed")
+            }
+        } catch (e: Exception) {
+            ToolResponse(request.requestId, false, error = "Could not open WhatsApp: ${e.message}")
+        }
     }
 }

@@ -160,3 +160,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.0.1
 - The Android version code now follows the version (3.0.1 = 30001) instead of staying at 5, so every release installs as an update.
+
+## 3.1.0 — do things for me
+- **Send email** (`send_email`): "send an email to X saying Y" is really sent from your own mail account over SMTP, with no screen opening. Set it up in Preferences → Abilities → Email (Gmail, Outlook, Yahoo or any SMTP server; for Gmail use an app password). The password is stored only on the phone and never returned by the API. A "Send me a test" button checks it.
+- **Send WhatsApp** (`send_whatsapp`): opens the chat with the message filled in and presses Send through the accessibility service. Without accessibility it opens the chat and says plainly that it is not sent yet.
+- **Add to my notes** (`add_note`): Preferences → Defaults → Notes picks the notes app (Samsung Notes, Keep, any notes app) or PixDroid's own notes (text files in your storage folder).
+- "Send ..." sends right away; "write ..." drafts in the chat and asks whether to send it.

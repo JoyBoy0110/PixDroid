@@ -545,3 +545,23 @@ func TestValidateCommunicationParams_ContactName(t *testing.T) {
 		t.Errorf("an explicit number wins: %v", params)
 	}
 }
+
+func TestValidateSendWhatsAppAndAddNote(t *testing.T) {
+	p, err := validateCommunicationParams("send_whatsapp", map[string]interface{}{"contact_name": "אבא", "message": " sup "})
+	if err != nil || p["message"] != "sup" || p["contact_name"] != "אבא" {
+		t.Fatalf("params %v err %v", p, err)
+	}
+	if _, err := validateCommunicationParams("send_whatsapp", map[string]interface{}{"contact_name": "dad"}); err == nil {
+		t.Fatal("send_whatsapp must require a message")
+	}
+	if _, err := validateCommunicationParams("send_whatsapp", map[string]interface{}{"message": "hi"}); err == nil {
+		t.Fatal("send_whatsapp must require a phone number or contact")
+	}
+	n, err := validateClipboardParams("add_note", map[string]interface{}{"text": "milk", "title": "Shopping"})
+	if err != nil || n["text"] != "milk" || n["title"] != "Shopping" {
+		t.Fatalf("params %v err %v", n, err)
+	}
+	if _, err := validateClipboardParams("add_note", map[string]interface{}{}); err == nil {
+		t.Fatal("add_note must require text")
+	}
+}

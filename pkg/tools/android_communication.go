@@ -13,7 +13,7 @@ var (
 
 func init() {
 	registerCategoryValidator(validateCommunicationParams,
-		"dial", "call", "compose_sms", "compose_email")
+		"dial", "call", "compose_sms", "compose_email", "send_whatsapp")
 }
 
 func validatePhoneNumber(phone string) error {
@@ -64,6 +64,16 @@ func validateCommunicationParams(action string, args map[string]interface{}) (ma
 		if v := toString(args["message"]); v != "" {
 			params["message"] = v
 		}
+
+	case "send_whatsapp":
+		if err := phoneOrContact(action, args, params); err != nil {
+			return nil, err
+		}
+		msg := strings.TrimSpace(toString(args["message"]))
+		if msg == "" {
+			return nil, fmt.Errorf("send_whatsapp requires message")
+		}
+		params["message"] = msg
 
 	case "compose_email":
 		to := toString(args["to"])

@@ -119,6 +119,7 @@ func createToolRegistry(workspace string, restrict bool, cfg *config.Config, msg
 	}
 	registry.Register(tools.NewWebFetchTool(50000))
 	registry.Register(tools.NewWeatherTool())
+	registry.Register(tools.NewEmailTool(cfg))
 
 	// Android device control tool
 	sendCallbackWithType := func(channel, chatID, content, msgType string) error {

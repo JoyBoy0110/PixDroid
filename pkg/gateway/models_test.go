@@ -52,3 +52,28 @@ func TestModelsPutRejectsDuplicates(t *testing.T) {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
 }
+
+func TestEmailPutKeepsPasswordAndHidesIt(t *testing.T) {
+	cfg := config.DefaultConfig()
+	s := NewServer(cfg, filepath.Join(t.TempDir(), "config.json"), nil)
+	put := func(body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		s.handlePutEmail(rec, httptest.NewRequest(http.MethodPut, "/api/email", strings.NewReader(body)))
+		return rec
+	}
+	rec := put(`{"host":"smtp.gmail.com","port":587,"username":"me@gmail.com","password":"abcd efgh ijkl mnop"}`)
+	if rec.Code != 200 || cfg.Email.Password != "abcdefghijklmnop" {
+		t.Fatalf("code %d, password %q", rec.Code, cfg.Email.Password)
+	}
+	if strings.Contains(rec.Body.String(), "abcd") {
+		t.Fatal("the password must never be returned")
+	}
+	// Editing without a password keeps the saved one.
+	put(`{"host":"smtp.gmail.com","port":465,"username":"me@gmail.com","password":""}`)
+	if cfg.Email.Password != "abcdefghijklmnop" || cfg.Email.Port != 465 {
+		t.Fatalf("saved %+v", cfg.Email)
+	}
+	if !s.emailView().Configured {
+		t.Fatal("should be configured")
+	}
+}

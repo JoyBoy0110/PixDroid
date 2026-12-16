@@ -160,6 +160,31 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         }.ensureSuccess().body()
     }
 
+    /** The saved mail account: {host,port,username,from,configured}. The password is never returned. */
+    suspend fun getEmail(): JsonObject {
+        return client.get("$baseUrl/api/email") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    /** Saves the mail account. A blank password keeps the saved one. */
+    suspend fun saveEmail(body: JsonObject): JsonObject {
+        return client.put("$baseUrl/api/email") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    /** Sends a short test mail (to [to], or to the account itself when blank). Throws with the server's reason on failure. */
+    suspend fun testEmail(to: String): JsonObject {
+        return client.post("$baseUrl/api/email/test") {
+            contentType(ContentType.Application.Json)
+            setBody(JsonObject(mapOf("to" to kotlinx.serialization.json.JsonPrimitive(to))))
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
     suspend fun clearDebugLog() {
         client.post("$baseUrl/api/debug/clear") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")

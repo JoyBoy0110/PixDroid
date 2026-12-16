@@ -159,6 +159,11 @@ var allActions = []androidAction{
 		{Name: "subject", Type: "string", Desc: "Email subject"},
 		{Name: "body", Type: "string", Desc: "Email body"},
 	}},
+	{Name: "send_whatsapp", Category: "communication", Desc: "Send a WhatsApp message now: opens the chat and presses Send. Use when the user says to SEND a WhatsApp. Give phone_number, or contact_name to look the contact up on the phone", Params: []androidParam{
+		{Name: "phone_number", Type: "string", Desc: "Recipient phone number"},
+		{Name: "contact_name", Type: "string", Desc: "Name as saved in contacts, any language"},
+		{Name: "message", Type: "string", Desc: "The message text", Required: true},
+	}},
 
 	// ── Media ──
 	{Name: "media_play_pause", Category: "media", Desc: "Play, pause or toggle the current media. Use mode=play to resume/continue music, mode=pause to stop it. The result reports the final state; call this ONCE per request, never again to 'verify'", Params: []androidParam{
@@ -228,6 +233,10 @@ var allActions = []androidAction{
 		{Name: "text", Type: "string", Desc: "Text to copy", Required: true},
 	}},
 	{Name: "clipboard_read", Category: "clipboard", Desc: "Read the current clipboard contents"},
+	{Name: "add_note", Category: "clipboard", Desc: "Add a note in the user's notes app (chosen in Preferences, or PixDroid's own notes). Use when the user says to note, save or add something to their notes", Params: []androidParam{
+		{Name: "text", Type: "string", Desc: "The note text", Required: true},
+		{Name: "title", Type: "string", Desc: "Optional short title"},
+	}},
 
 	// ── Notifications ──
 	{Name: "read_notifications", Category: "notifications", Desc: "Read recent notifications captured on the phone (optional: since_minutes, limit, app). Use it to summarize what the user missed", Params: []androidParam{
@@ -348,6 +357,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Communication.Actions.ComposeSMS
 	case "compose_email":
 		return !cfg.Communication.Actions.ComposeEmail
+	case "send_whatsapp":
+		return !cfg.Communication.Actions.SendWhatsApp
 	// Media
 	case "media_play_pause":
 		return !cfg.Media.Actions.PlayPause
@@ -392,6 +403,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Clipboard.Actions.ClipboardCopy
 	case "clipboard_read":
 		return !cfg.Clipboard.Actions.ClipboardRead
+	case "add_note":
+		return !cfg.Clipboard.Actions.AddNote
 	// Notifications
 	case "read_notifications":
 		return !cfg.Notifications.Actions.ReadNotifications

@@ -63,6 +63,21 @@ type ModelProfile struct {
 	VisionModel string `json:"vision_model"`
 }
 
+// EmailConfig is the mail account the send_email tool uses (SMTP). Set from Preferences → Email.
+type EmailConfig struct {
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+	// From is the sender address; blank means Username.
+	From string `json:"from"`
+}
+
+// Configured reports whether a mail account is set up.
+func (e EmailConfig) Configured() bool {
+	return e.Host != "" && e.Username != "" && e.Password != ""
+}
+
 // ModelsConfig holds the saved model profiles. When Profiles is empty the plain llm.* fields are used.
 type ModelsConfig struct {
 	Profiles []ModelProfile `json:"profiles"`
@@ -76,7 +91,9 @@ type Config struct {
 	Version int       `json:"version"`
 	LLM     LLMConfig `json:"llm" label:"LLM"`
 	// Models are saved model profiles with quick/auto swap (Preferences → Models).
-	Models      ModelsConfig      `json:"models"`
+	Models ModelsConfig `json:"models"`
+	// Email is the SMTP account behind the send_email tool (Preferences → Email).
+	Email       EmailConfig       `json:"email"`
 	Agents      AgentsConfig      `json:"agents" label:"Agent Defaults"`
 	Channels    ChannelsConfig    `json:"channels" label:"Messaging Channels"`
 	Gateway     GatewayConfig     `json:"gateway" label:"Gateway"`
@@ -274,6 +291,7 @@ type CommunicationActions struct {
 	Call         bool `json:"call"          label:"Call"`
 	ComposeSMS   bool `json:"compose_sms"   label:"Compose SMS"`
 	ComposeEmail bool `json:"compose_email" label:"Compose Email"`
+	SendWhatsApp bool `json:"send_whatsapp" label:"Send WhatsApp"`
 }
 
 type MediaActions struct {
@@ -311,6 +329,7 @@ type WebActions struct {
 type ClipboardActions struct {
 	ClipboardCopy bool `json:"clipboard_copy" label:"Copy"`
 	ClipboardRead bool `json:"clipboard_read" label:"Read"`
+	AddNote       bool `json:"add_note"       label:"Add Note"`
 }
 
 type NotificationsActions struct {
@@ -615,6 +634,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Version = src.Version
 	c.LLM = src.LLM
 	c.Models = src.Models
+	c.Email = src.Email
 	c.Agents = src.Agents
 	c.Channels = src.Channels
 	c.Gateway = src.Gateway
@@ -647,13 +667,13 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true}
 	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}
 	allContacts := ContactsActions{SearchContacts: true, GetContactDetail: true, AddContact: true}
-	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true}
+	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true, SendWhatsApp: true}
 	allMedia := MediaActions{PlayPause: true, Next: true, Previous: true, PlayMusicSearch: true, NowPlaying: true}
 	allNav := NavigationActions{Navigate: true, SearchNearby: true, ShowMap: true, GetCurrentLocation: true}
 	allDevice := DeviceControlActions{Flashlight: true, SetVolume: true, SetRingerMode: true, SetDND: true, SetBrightness: true}
 	allSettings := SettingsActions{OpenSettings: true}
 	allWeb := WebActions{OpenURL: true, WebSearch: true}
-	allClipboard := ClipboardActions{ClipboardCopy: true, ClipboardRead: true}
+	allClipboard := ClipboardActions{ClipboardCopy: true, ClipboardRead: true, AddNote: true}
 	allNotifications := NotificationsActions{ReadNotifications: true}
 
 	return AndroidToolsConfig{

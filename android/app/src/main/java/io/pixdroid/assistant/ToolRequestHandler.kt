@@ -39,7 +39,7 @@ class ToolRequestHandler(
         AlarmActionHandler(),
         CalendarActionHandler(),
         ContactsActionHandler(),
-        CommunicationActionHandler(),
+        CommunicationActionHandler(deviceController),
         MediaActionHandler(),
         NavigationActionHandler(),
         DeviceControlActionHandler(),

@@ -35,7 +35,7 @@ internal data class ToolCategory(val key: String, val title: String, val hint: S
 
 internal val TOOL_CATEGORIES = listOf(
     ToolCategory("contacts", "Contacts", "Look up people so \"call dad\" works"),
-    ToolCategory("communication", "Calls, SMS and email", "Call, dial, text and compose email"),
+    ToolCategory("communication", "Calls, messages and email", "Call, dial, text, send WhatsApp, compose email"),
     ToolCategory("calendar", "Calendar", "Read and add events"),
     ToolCategory("notifications", "Notifications", "Read notifications for summaries"),
     ToolCategory("alarm", "Alarms and timers", "Set alarms and timers"),
@@ -44,7 +44,7 @@ internal val TOOL_CATEGORIES = listOf(
     ToolCategory("device_control", "Device control", "Flashlight, volume, brightness"),
     ToolCategory("settings", "Phone settings", "Wi-Fi, Bluetooth, do not disturb"),
     ToolCategory("web", "Web", "Open pages and search"),
-    ToolCategory("clipboard", "Clipboard", "Read and write the clipboard"),
+    ToolCategory("clipboard", "Clipboard and notes", "Read and write the clipboard, add to your notes"),
     ToolCategory("ui", "Screen reading", "\"What is on my screen?\" (needs the accessibility service)"),
 )
 

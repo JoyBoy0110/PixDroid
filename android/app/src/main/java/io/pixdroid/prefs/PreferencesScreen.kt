@@ -66,7 +66,14 @@ private fun candidates(context: Context, probe: Intent): List<AppChoice> {
             .filter { pm.getLaunchIntentForPackage(it) != null }
             .map { pkg -> AppChoice(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString(), pkg) }
     } else emptyList()
-    return (found + extra).distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+    var all = (found + extra).distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+    if (probe.action == Intent.ACTION_SEND) {
+        // Sharing text reaches hundreds of apps; show the ones that look like notes apps, or everything if none do.
+        val noteLike = Regex("note|keep|memo|obsidian|joplin|bear|notion|simplenote|journal|diary|todo|task|ink|docs", RegexOption.IGNORE_CASE)
+        val onlyNotes = all.filter { noteLike.containsMatchIn(it.label) || noteLike.containsMatchIn(it.pkg) }
+        if (onlyNotes.isNotEmpty()) all = onlyNotes
+    }
+    return all
 }
 
 @Composable
@@ -90,6 +97,7 @@ fun PreferencesScreen(
 
     var calName by remember { mutableStateOf(prefs.defaultCalendarName) }
     var alarmPkg by remember { mutableStateOf(prefs.alarmPackage) }
+    var notesPkg by remember { mutableStateOf(prefs.notesPackage) }
     var navPkg by remember { mutableStateOf(prefs.navigationPackage) }
     var musicPkg by remember { mutableStateOf(prefs.musicPackage) }
     var folder by remember { mutableStateOf(PixStorage.describe(context)) }
@@ -361,6 +369,8 @@ fun PreferencesScreen(
             Button(onClick = onOpenTools) { Text("Open tools") }
         }
 
+        EmailCard()
+
         GlassCard("Routines") {
             Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)
             Button(onClick = onOpenRoutines) { Text("Open routines") }
@@ -422,7 +432,7 @@ fun PreferencesScreen(
                         pkg?.let { p -> runCatching {
                             context.packageManager.getApplicationLabel(
                                 context.packageManager.getApplicationInfo(p, 0)).toString()
-                        }.getOrDefault(p) } ?: "System default",
+                        }.getOrDefault(p) } ?: if (label == "Notes") "PixDroid's own notes" else "System default",
                         color = TextSecondary,
                     )
                 }
@@ -430,6 +440,7 @@ fun PreferencesScreen(
             row("Alarms & timers", alarmPkg, Intent(AlarmClock.ACTION_SHOW_ALARMS)) { alarmPkg = it }
             row("Navigation & maps", navPkg, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=cafe"))) { navPkg = it }
             row("Music", musicPkg, Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) { musicPkg = it }
+            row("Notes", notesPkg, Intent(Intent.ACTION_SEND).setType("text/plain")) { notesPkg = it }
         }
 
         GlassCard("Storage folder") {
@@ -497,8 +508,9 @@ fun PreferencesScreen(
                 androidx.compose.foundation.layout.Column(
                     Modifier.then(Modifier)
                 ) {
-                    Text("System default", modifier = Modifier.fillMaxWidth().clickable {
+                    Text(if (label == "Notes") "PixDroid's own notes (text files in your storage folder)" else "System default", modifier = Modifier.fillMaxWidth().clickable {
                         when (label) {
+                            "Notes" -> { prefs.notesPackage = null; notesPkg = null }
                             "Alarms & timers" -> { prefs.alarmPackage = null; alarmPkg = null }
                             "Navigation & maps" -> { prefs.navigationPackage = null; navPkg = null }
                             else -> { prefs.musicPackage = null; musicPkg = null }
@@ -508,6 +520,7 @@ fun PreferencesScreen(
                     list.forEach { a ->
                         Text(a.label, modifier = Modifier.fillMaxWidth().clickable {
                             when (label) {
+                                "Notes" -> { prefs.notesPackage = a.pkg; notesPkg = a.pkg }
                                 "Alarms & timers" -> { prefs.alarmPackage = a.pkg; alarmPkg = a.pkg }
                                 "Navigation & maps" -> { prefs.navigationPackage = a.pkg; navPkg = a.pkg }
                                 else -> { prefs.musicPackage = a.pkg; musicPkg = a.pkg }
