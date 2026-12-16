@@ -263,6 +263,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
     }
 
     private fun shutdown() {
+        io.pixdroid.AppLog.add("overlay", "shutdown requested")
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -301,6 +302,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
 
     private fun addOverlay() {
         if (overlayView != null) return
+        io.pixdroid.AppLog.add("overlay", "add overlay (top=$overlayAtTop)")
 
 
         val params = WindowManager.LayoutParams(
@@ -420,13 +422,19 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             ))
         }
 
-        windowManager.addView(wrapper, params)
-        overlayView = wrapper
+        try {
+            windowManager.addView(wrapper, params)
+            overlayView = wrapper
+        } catch (e: Exception) {
+            io.pixdroid.AppLog.error("overlay", e)
+            stopSelf()
+        }
     }
 
     private fun removeOverlay() {
         overlayView?.let {
-            windowManager.removeView(it)
+            io.pixdroid.AppLog.add("overlay", "remove overlay")
+            try { windowManager.removeView(it) } catch (e: Exception) { io.pixdroid.AppLog.error("overlay", e) }
             overlayView = null
         }
     }

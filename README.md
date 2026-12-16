@@ -214,3 +214,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.6.2
 - Auto model swap works again: Gemini 3 rejected tool history made by another model ("missing thought_signature"); the bundled client is patched to send Google's placeholder signature, and that error now triggers a swap to the next model.
 - Email: if PixDroid's accessibility service is off it no longer just opens the mail app; it opens Accessibility settings and says so. With the service on, Send is pressed automatically.
+
+### 3.6.3
+- Crash detection: every crash is saved with its stack trace and shown at the top of Debug → Log (and in bad-answer reports with the debug log), until you press Clear. The trail of events before a crash now survives the restart, and overlay start/stop and errors are logged.

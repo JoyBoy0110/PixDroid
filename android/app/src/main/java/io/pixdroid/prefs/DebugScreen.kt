@@ -82,8 +82,9 @@ fun DebugScreen(onBack: () -> Unit) {
         if (tab == "app") { text = io.pixdroid.AppLog.text(); return@LaunchedEffect }
         text = runCatching {
             val body = api.getDebugText(tab)
-            if (tab == "tools") permissionReport(context) + "\nBackend\n" + body else body
-        }.getOrElse { "Could not reach the backend: ${it.message}\n\n" + permissionReport(context) }
+            if (tab == "tools") permissionReport(context) + "\nBackend\n" + body
+            else if (tab == "log") DebugReport.crashBlock() + body else body
+        }.getOrElse { DebugReport.crashBlock() + "Could not reach the backend: ${it.message}\n\n" + permissionReport(context) }
     }
 
     // The whole screen can be long; share and copy use the newest part.

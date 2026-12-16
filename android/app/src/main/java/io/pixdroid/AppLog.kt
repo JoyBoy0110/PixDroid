@@ -21,17 +21,35 @@ object AppLog {
         val dir = context.filesDir
         file = File(dir, "app-events.log")
         val crash = File(dir, "last-crash.txt")
-        // Carry the previous crash into the trail so it survives the restart.
+        history = File(dir, "crash-history.txt")
+        // Reload the trail that led up to a crash, so the events before it are not lost with the process.
+        runCatching {
+            file?.takeIf { it.exists() }?.readLines()?.takeLast(120)?.forEach { lines.addLast(it) }
+        }
+        // Keep the crash until the user clears it, so it can be copied from the debug screen later.
         if (crash.exists()) {
-            add("crash", "Previous run crashed:\n" + crash.readText().take(3000))
+            val text = "${fmt.format(Date())} thread/stack:\n" + crash.readText().take(5000)
+            runCatching { history?.appendText(text + "\n\n") }
+            add("crash", "Previous run crashed (see top of the Debug log)")
             crash.delete()
         }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching { crash.writeText("thread=${t.name}\n" + e.stackTraceToString().take(6000)) }
+            val trace = "thread=${t.name}\n" + e.stackTraceToString().take(6000)
+            runCatching { crash.writeText(trace) }
+            // Also leave a line in the trail right now: it is read back after the restart.
+            runCatching { file?.appendText("${fmt.format(Date())} CRASH   ${e.javaClass.simpleName}: ${e.message}\n") }
             previous?.uncaughtException(t, e)
         }
     }
+
+    @Volatile private var history: File? = null
+
+    /** Stack traces of recent crashes (newest last), or empty. */
+    fun crashes(): String = runCatching { history?.takeIf { it.exists() }?.readText()?.takeLast(6000).orEmpty() }.getOrDefault("")
+
+    /** Records a handled problem with its stack trace, so it shows in the debug log instead of vanishing. */
+    fun error(kind: String, e: Throwable) = add(kind, "${e.javaClass.simpleName}: ${e.message}\n" + e.stackTraceToString().take(1500))
 
     @Synchronized
     fun add(kind: String, message: String) {
@@ -52,5 +70,5 @@ object AppLog {
     fun text(): String = if (lines.isEmpty()) "(no app events yet)" else lines.joinToString("\n")
 
     @Synchronized
-    fun clear() { lines.clear(); runCatching { file?.writeText("") } }
+    fun clear() { lines.clear(); runCatching { file?.writeText(""); history?.delete() } }
 }
