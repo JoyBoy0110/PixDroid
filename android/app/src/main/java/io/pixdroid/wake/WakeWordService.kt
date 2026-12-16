@@ -80,7 +80,7 @@ class WakeWordService : Service() {
     private suspend fun loop() {
         while (scope.isActive) {
             val prefs = PixPrefs.from(this)
-            val names = prefs.wakeNames
+            val names = wakePhrases(prefs.wakePrefix, prefs.wakeNames)
             if (names.isEmpty() || WakeControl.paused || AssistantService.running) {
                 engine?.stop(); engine = null
                 delay(1000)
@@ -175,6 +175,12 @@ class WakeWordService : Service() {
     }
 
     companion object {
+        /** "hey" + ["Pix"] -> ["hey Pix"]; a blank prefix leaves the names alone. */
+        fun wakePhrases(prefix: String, names: List<String>): List<String> {
+            val p = prefix.trim()
+            return if (p.isEmpty()) names else names.map { "$p ${it.trim()}" }
+        }
+
         private const val CHANNEL = "pix_wake"
         private const val NOTIF_ID = 3001
         private const val ACTION_STOP = "io.pixdroid.wake.STOP"

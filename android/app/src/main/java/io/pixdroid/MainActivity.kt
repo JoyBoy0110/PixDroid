@@ -85,7 +85,19 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                NavHost(navController = navController, startDestination = NavRoutes.CHAT) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val firstRun = remember { !io.pixdroid.prefs.PixPrefs.from(ctx).permissionsShown }
+                NavHost(navController = navController, startDestination = if (firstRun) NavRoutes.PERMISSIONS else NavRoutes.CHAT) {
+                    composable(NavRoutes.PERMISSIONS) {
+                        io.pixdroid.prefs.PermissionsScreen(onDone = {
+                            io.pixdroid.prefs.PixPrefs.from(ctx).permissionsShown = true
+                            if (navController.previousBackStackEntry == null) {
+                                navController.navigate(NavRoutes.CHAT) { popUpTo(NavRoutes.PERMISSIONS) { inclusive = true } }
+                            } else {
+                                navController.popBackStack()
+                            }
+                        })
+                    }
                     composable(NavRoutes.CHAT) {
                         ChatScreen(
                             onNavigateToSettings = { navController.navigate(NavRoutes.SETTINGS) }
@@ -106,6 +118,7 @@ class MainActivity : ComponentActivity() {
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
+                            onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },

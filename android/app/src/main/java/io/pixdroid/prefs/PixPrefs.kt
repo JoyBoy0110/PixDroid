@@ -32,6 +32,16 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getBoolean("mail_events", false)
         set(v) = sp.edit { putBoolean("mail_events", v) }
 
+    /** Word(s) said before the name, e.g. "hey" for "hey Pix". Blank means the name alone wakes it. */
+    var wakePrefix: String
+        get() = sp.getString("wake_prefix", "hey") ?: "hey"
+        set(v) = sp.edit { putString("wake_prefix", v.trim()) }
+
+    /** True once the first-run permissions screen has been shown. */
+    var permissionsShown: Boolean
+        get() = sp.getBoolean("permissions_shown", false)
+        set(v) = sp.edit { putBoolean("permissions_shown", v) }
+
     var alarmPackage: String?
         get() = sp.getString(KEY_ALARM_PKG, null)
         set(v) = sp.edit { if (v == null) remove(KEY_ALARM_PKG) else putString(KEY_ALARM_PKG, v) }

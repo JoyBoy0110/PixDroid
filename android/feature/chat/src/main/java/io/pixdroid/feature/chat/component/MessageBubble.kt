@@ -1,6 +1,7 @@
 package io.pixdroid.feature.chat.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -63,10 +64,10 @@ fun MessageBubble(
     val bubbleColor = if (isUser) UserBubble else AgentBubble
     val borderColor = if (isUser) UserBubbleBorder else AgentBubbleBorder
     val shape = RoundedCornerShape(
-        topStart = 20.dp,
-        topEnd = 20.dp,
-        bottomStart = if (isUser) 20.dp else 4.dp,
-        bottomEnd = if (isUser) 4.dp else 20.dp
+        topStart = 22.dp,
+        topEnd = 22.dp,
+        bottomStart = if (isUser) 22.dp else 6.dp,
+        bottomEnd = if (isUser) 6.dp else 22.dp
     )
 
     var menuOpen by remember { mutableStateOf(false) }
@@ -80,10 +81,17 @@ fun MessageBubble(
     ) {
         Surface(
             shape = shape,
-            color = bubbleColor,
+            color = androidx.compose.ui.graphics.Color.Transparent,
             border = BorderStroke(0.5.dp, borderColor),
             modifier = Modifier
                 .widthIn(max = 300.dp)
+                // Soft top-lit gradient instead of a flat fill: the glassy, layered look of iMessage.
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(bubbleColor.copy(alpha = (bubbleColor.alpha * 2.2f).coerceAtMost(0.30f)), bubbleColor)
+                    ),
+                    shape
+                )
                 .combinedClickable(
                     onClick = {},
                     onLongClick = { if (showMenu && message.content.isNotEmpty()) menuOpen = true }

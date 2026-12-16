@@ -124,3 +124,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Assistant button**: PixDroid registers as a digital assistant (side-button long press / corner swipe).
 - **Look**: a Siri-style living glow in the wake-up overlay and voice mode, and a slowly drifting aurora behind the settings screens.
 - **Wake-up fix**: waking without "Display over other apps" used to crash; it now asks for the permission instead.
+
+### 2.10.0
+- **First-run setup screen** (also Preferences → Permissions and setup): every permission with a status tick and an Allow button, default assistant, battery, overlay, accessibility, and one button that turns on all abilities.
+- **Wake phrase**: say "Hey <name>"; the phrase is configurable (blank = name only).
+- **Assistant debug**: Debug → App events now logs the overlay, phases, what it heard and errors; "Test assistant overlay" button opens it without the wake word.
+- **Chat look**: glassy gradient bubbles and a Siri-style glow along the bottom while the assistant works.
+- **Faster actions**: the assistant no longer double-checks a successful action with extra tool calls.

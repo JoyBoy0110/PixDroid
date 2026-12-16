@@ -98,6 +98,10 @@ fun DebugScreen(onBack: () -> Unit) {
             })
             Text(if (logOn) "Debug log is ON" else "Debug log is OFF (nothing is recorded)", color = TextPrimary)
         }
+        Button(onClick = {
+            io.pixdroid.AppLog.add("assist", "test overlay requested from Debug")
+            context.startActivity(Intent(context, io.pixdroid.assistant.AssistantActivity::class.java))
+        }) { Text("Test assistant overlay") }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = showNotif, onCheckedChange = {
                 showNotif = it

@@ -83,7 +83,7 @@ var allActions = []androidAction{
 	}},
 
 	// ── Alarm ──
-	{Name: "set_alarm", Category: "alarm", Desc: "Set an alarm (requires hour, minute)", Params: []androidParam{
+	{Name: "set_alarm", Category: "alarm", Desc: "Set an alarm (requires hour, minute). Success means it is set: do not call show_alarms to verify", Params: []androidParam{
 		{Name: "hour", Type: "integer", Desc: "Hour (0-23)", Required: true},
 		{Name: "minute", Type: "integer", Desc: "Minute (0-59)", Required: true},
 		{Name: "message", Type: "string", Desc: "Alarm label"},

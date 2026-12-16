@@ -245,6 +245,19 @@ fun ChatScreen(
                 )
             }
     ) {
+        // Living glow along the bottom while the assistant works (Siri/Apple Intelligence style).
+        val busyLevel = when {
+            uiState.voiceModeState.isActive -> 0.9f
+            uiState.waitingMs != null -> 0.7f
+            else -> 0f
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = busyLevel > 0f,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(400)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(700)),
+        ) {
+            io.pixdroid.core.ui.component.SiriGlow(intensity = busyLevel)
+        }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

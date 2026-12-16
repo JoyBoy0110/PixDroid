@@ -188,12 +188,35 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             return START_NOT_STICKY
         }
         io.pixdroid.AppLog.add("assist", "assistant overlay shown")
+        // Assistant-mode trail for Preferences → Debug → App events.
+        serviceScope.launch {
+            var lastPhase: io.pixdroid.core.domain.model.VoicePhase? = null
+            var lastHeard = ""
+            var lastError: String? = null
+            assistantManager.state.collect { s ->
+                if (s.phase != lastPhase) {
+                    lastPhase = s.phase
+                    io.pixdroid.AppLog.add("assist", "phase=${s.phase}" + (s.statusText?.let { " status=$it" } ?: ""))
+                }
+                if (s.recognizedText.isNotBlank() && s.recognizedText != lastHeard) {
+                    lastHeard = s.recognizedText
+                    if (s.phase != io.pixdroid.core.domain.model.VoicePhase.LISTENING) {
+                        io.pixdroid.AppLog.add("assist", "heard: \"${s.recognizedText.take(120)}\"")
+                    }
+                }
+                if (s.errorMessage != null && s.errorMessage != lastError) {
+                    lastError = s.errorMessage
+                    io.pixdroid.AppLog.add("assist", "error: ${s.errorMessage}")
+                }
+            }
+        }
         assistantManager.start(serviceScope)
 
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        io.pixdroid.AppLog.add("assist", "assistant closed")
         running = false
         unregisterReceiver(permissionReceiver)
         removeOverlay()

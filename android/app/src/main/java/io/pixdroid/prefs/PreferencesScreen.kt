@@ -78,6 +78,7 @@ fun PreferencesScreen(
     onOpenTools: () -> Unit = {},
     onOpenTranslate: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
+    onOpenPermissions: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -242,6 +243,12 @@ fun PreferencesScreen(
                     names = (names + newName.trim()).distinct(); prefs.wakeNames = names; newName = ""
                 }) { Text("Add") }
             }
+            var prefix by remember { mutableStateOf(prefs.wakePrefix) }
+            OutlinedTextField(
+                value = prefix, onValueChange = { prefix = it.take(20); prefs.wakePrefix = prefix }, singleLine = true,
+                label = { Text("Phrase before the name (e.g. Hey)") }, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text(if (prefix.isBlank()) "Say just the name." else "Say: “${prefix.trim()} ${names.firstOrNull() ?: "name"}”") },
+            )
             Text("Engine", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("auto" to "Auto", "offline" to "Offline", "google" to "Google").forEach { (k, label) ->
@@ -353,6 +360,11 @@ fun PreferencesScreen(
         GlassCard("Ratings") {
             Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
             Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        GlassCard("Permissions and setup") {
+            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
+            Button(onClick = onOpenPermissions) { Text("Open setup") }
         }
 
         GlassCard("Assistant button") {
