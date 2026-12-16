@@ -33,12 +33,52 @@ interface WakeEngine {
 internal fun normalize(text: String): String =
     text.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() || it.isWhitespace() }.trim()
 
+/** Spelling-independent form of a word, so "picks" and "pix" compare as the same sound. */
+internal fun phonetic(word: String): String {
+    var w = normalize(word).replace(" ", "")
+    if (w.any { it in '\u0590'..'\u05FF' }) return w // Hebrew is compared as written
+    w = w.replace("ph", "f").replace("ck", "k").replace("c", "k").replace("q", "k")
+        .replace("ks", "x").replace("kz", "x").replace("ee", "i").replace("ea", "i")
+    return w.replace(Regex("(.)\\1+"), "$1")
+}
+
+internal fun editDistance(a: String, b: String): Int {
+    if (a == b) return 0
+    var prev = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val cur = IntArray(b.length + 1)
+        cur[0] = i
+        for (j in 1..b.length) {
+            cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        }
+        prev = cur
+    }
+    return prev[b.length]
+}
+
+private fun tolerance(len: Int) = if (len <= 7) 1 else 2
+
+/** Does a run of words in [heard] sound like all the words of [name]? */
+private fun fuzzyContains(heard: List<String>, name: List<String>): Boolean {
+    if (name.isEmpty() || heard.size < name.size) return false
+    val target = name.map(::phonetic)
+    for (start in 0..heard.size - name.size) {
+        val ok = target.indices.all { k ->
+            val h = phonetic(heard[start + k]); val n = target[k]
+            h.isNotEmpty() && editDistance(h, n) <= tolerance(n.length)
+        }
+        if (ok) return true
+    }
+    return false
+}
+
 internal fun matchName(text: String, names: List<String>): String? {
     val t = normalize(text)
     if (t.isEmpty()) return null
+    val words = t.split(' ').filter { it.isNotEmpty() }
     return names.firstOrNull { n ->
         val nn = normalize(n)
-        nn.isNotEmpty() && (t == nn || t.split(' ').contains(nn) || t.contains(nn))
+        nn.isNotEmpty() && (t == nn || t.split(' ').contains(nn) || t.contains(nn) || fuzzyContains(words, nn.split(' ')))
     }
 }
 
@@ -144,7 +184,14 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
         r.setRecognitionListener(object : RecognitionListener {
             override fun onPartialResults(partialResults: Bundle?) = check(partialResults)
             override fun onResults(results: Bundle?) { check(results); restart() }
-            override fun onError(error: Int) = restart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500 else 300)
+            override fun onError(error: Int) {
+                // NO_MATCH (7) and SPEECH_TIMEOUT (6) are normal silence; anything else is worth seeing.
+                if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastLog > 1500) { lastLog = now; io.pixdroid.AppLog.add("wake", "recognizer error code $error") }
+                }
+                restart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500 else 300)
+            }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
@@ -165,6 +212,8 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
         r.startListening(intent)
     }
 
+    private var lastLog = 0L
+
     private fun check(b: Bundle?) {
         val texts = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
         for (t in texts) {
@@ -172,6 +221,13 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
             running = false
             callback?.invoke(hit)
             return
+        }
+        // Show what the recognizer actually heard, so a name it keeps mishearing can be spotted in Debug.
+        val now = System.currentTimeMillis()
+        val first = texts.firstOrNull { it.isNotBlank() }
+        if (first != null && now - lastLog > 1500) {
+            lastLog = now
+            io.pixdroid.AppLog.add("wake", "heard \"${first.take(60)}\" (no match for $names)")
         }
     }
 

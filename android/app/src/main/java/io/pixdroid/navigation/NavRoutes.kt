@@ -9,6 +9,7 @@ object NavRoutes {
     const val APP_SETTINGS = "app_settings?localOnly={localOnly}"
     const val SETUP = "setup"
     const val PREFERENCES = "preferences"
+    const val PREFERENCES_SECTION = "preferences/{section}"
     const val MEMORY = "memory"
     const val RATINGS = "ratings"
     const val DEBUG = "debug"

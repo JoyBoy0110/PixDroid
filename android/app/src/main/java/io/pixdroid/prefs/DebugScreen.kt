@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -61,6 +62,7 @@ internal fun permissionReport(context: Context): String {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DebugScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -109,12 +111,12 @@ fun DebugScreen(onBack: () -> Unit) {
             })
             Text(if (showNotif) "Backend notification: visible (debug)" else "Backend notification: hidden (quiet)", color = TextPrimary)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FilterChip(selected = tab == "log", onClick = { tab = "log" }, label = { Text("Log") })
             FilterChip(selected = tab == "tools", onClick = { tab = "tools" }, label = { Text("Tools and permissions") })
             FilterChip(selected = tab == "app", onClick = { tab = "app" }, label = { Text("App events") })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(onClick = { tick++ }) { Text("Refresh") }
             OutlinedButton(onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

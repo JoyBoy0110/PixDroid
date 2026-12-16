@@ -72,6 +72,8 @@ private fun candidates(context: Context, probe: Intent): List<AppChoice> {
 @Composable
 fun PreferencesScreen(
     onBack: () -> Unit,
+    section: String? = null,
+    onOpenSection: (String) -> Unit = {},
     onOpenMemory: () -> Unit,
     onOpenRatings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
@@ -150,10 +152,37 @@ fun PreferencesScreen(
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    PixScreen(title = "Preferences", onBack = onBack) {
+    PixScreen(title = when (section) { "start" -> "Get started"; "assistant" -> "Assistant"; "abilities" -> "Abilities"; "defaults" -> "Defaults"; "look" -> "Look"; "data" -> "Data and help"; else -> "Preferences" }, onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
-        SectionHeader("Get started")
+        if (section == null) {
+            GlassCard("Get started") {
+                Text("Permissions, default assistant, assistant button", color = TextSecondary)
+                Button(onClick = { onOpenSection("start") }) { Text("Open") }
+            }
+            GlassCard("Assistant") {
+                Text("Personality, wake-up names and phrase, offline languages", color = TextSecondary)
+                Button(onClick = { onOpenSection("assistant") }) { Text("Open") }
+            }
+            GlassCard("Abilities") {
+                Text("Tools, routines, email to calendar, translate, daily review", color = TextSecondary)
+                Button(onClick = { onOpenSection("abilities") }) { Text("Open") }
+            }
+            GlassCard("Defaults") {
+                Text("Default calendar, apps and storage folder", color = TextSecondary)
+                Button(onClick = { onOpenSection("defaults") }) { Text("Open") }
+            }
+            GlassCard("Look") {
+                Text("Theme, colors and accent", color = TextSecondary)
+                Button(onClick = { onOpenSection("look") }) { Text("Open") }
+            }
+            GlassCard("Data and help") {
+                Text("Memory, ratings and debug", color = TextSecondary)
+                Button(onClick = { onOpenSection("data") }) { Text("Open") }
+            }
+        }
+
+        if (section == "start") {
         GlassCard("Permissions and setup") {
             Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
             Button(onClick = onOpenPermissions) { Text("Open setup") }
@@ -172,8 +201,9 @@ fun PreferencesScreen(
                 }
             }) { Text("Open assistant settings") }
         }
+        }
 
-        SectionHeader("Assistant")
+        if (section == "assistant") {
         GlassCard("Personality") {
             Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
                 style = MaterialTheme.typography.bodySmall)
@@ -317,8 +347,9 @@ fun PreferencesScreen(
                 }
             }
         }
+        }
 
-        SectionHeader("Abilities")
+        if (section == "abilities") {
         GlassCard("Tools") {
             Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
             Button(onClick = onOpenTools) { Text("Open tools") }
@@ -348,8 +379,9 @@ fun PreferencesScreen(
         }
 
         ReviewCard(onShowReview = onShowReview)
+        }
 
-        SectionHeader("Defaults")
+        if (section == "defaults") {
         GlassCard("Calendar") {
             Text(
                 calName?.let { "Events are saved to: $it" } ?: "No default: I'll ask which calendar each time.",
@@ -405,11 +437,13 @@ fun PreferencesScreen(
                 }) { Text("Reset") }
             }
         }
+        }
 
-        SectionHeader("Look")
+        if (section == "look") {
         ThemeCard(prefs)
+        }
 
-        SectionHeader("Data and help")
+        if (section == "data") {
         GlassCard("Memory") {
             Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
             Button(onClick = onOpenMemory) { Text("Open memory") }
@@ -423,6 +457,7 @@ fun PreferencesScreen(
         GlassCard("Debug") {
             Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)
             Button(onClick = onOpenDebug) { Text("Open debug") }
+        }
         }
 
         Spacer(Modifier.height(24.dp))
@@ -482,12 +517,3 @@ fun PreferencesScreen(
 }
 
 
-@androidx.compose.runtime.Composable
-private fun SectionHeader(title: String) {
-    Text(
-        title.uppercase(),
-        color = TextSecondary,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp),
-    )
-}

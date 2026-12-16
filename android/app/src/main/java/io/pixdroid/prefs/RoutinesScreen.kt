@@ -1,6 +1,7 @@
 package io.pixdroid.prefs
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -61,6 +62,7 @@ private val EXAMPLE = RoutineItem(
     "Set an alarm for 07:00 tomorrow. Tell me my first calendar event tomorrow. Turn on do not disturb.", ""
 )
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RoutinesScreen(onBack: () -> Unit) {
     val api: ConfigApiClient = koinInject()
@@ -96,7 +98,7 @@ fun RoutinesScreen(onBack: () -> Unit) {
                 if (r.phrases.isNotBlank()) Text("Also: ${r.phrases}", color = TextSecondary)
                 if (r.time.isNotBlank()) Text("Every day at ${r.time}", color = TextSecondary)
                 Text(r.instructions, color = TextPrimary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         scope.launch {
                             val ok = ws.send(WsIncoming(content = r.name, conversation = "routines"))

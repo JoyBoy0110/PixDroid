@@ -134,3 +134,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 2.10.3
 - **Slow-call guard** (LLM settings → "Retry slow replies after", default 10 s, 0 = off): a model call that has produced nothing for that long is abandoned and asked again once. It wraps every model call (chat, summaries, translate, event extraction, sub-agents). Hosted models sometimes stall one request for 20 s+ that normally takes 0.5 s.
+
+### 2.11.0
+- **Preferences split into pages**: Get started, Assistant, Abilities, Defaults, Look, Data and help. The Preferences screen is now a short menu.
+- **Wake word hears sound-alikes** ("Hey picks" = "Hey Pix") and logs what the recognizer heard, why the listener paused, and recognizer errors (Debug → App events).
+- **Layout**: button and chip rows wrap instead of squeezing ("Clear", "App events"); the animated background is evenly tinted so no side looks washed out.

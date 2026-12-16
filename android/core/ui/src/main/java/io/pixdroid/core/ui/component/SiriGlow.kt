@@ -66,10 +66,11 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) {
         GLOW.forEachIndexed { i, c ->
             val a = (t + i * 0.25f) * 2f * PI.toFloat()
-            val centre = Offset(size.width * (0.5f + 0.45f * sin(a + i)), size.height * (0.5f + 0.45f * cos(a * 0.8f + i * 2f)))
-            val radius = size.width * 0.75f
+            // Blob centres stay well inside the screen and the tint is gentle, so no edge looks washed out.
+            val centre = Offset(size.width * (0.5f + 0.28f * sin(a + i)), size.height * (0.5f + 0.35f * cos(a * 0.8f + i * 2f)))
+            val radius = size.width * 0.7f
             drawCircle(
-                Brush.radialGradient(listOf(c.copy(alpha = 0.10f), Color.Transparent), center = centre, radius = radius),
+                Brush.radialGradient(listOf(c.copy(alpha = 0.06f), Color.Transparent), center = centre, radius = radius),
                 radius = radius, center = centre,
             )
         }

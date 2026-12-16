@@ -96,6 +96,9 @@ class WakeWordService : Service() {
             }
             e.stop()
             engine = null
+            if (heard == null) {
+                io.pixdroid.AppLog.add("wake", "listener paused: " + if (WakeControl.paused) "recording a voice sample" else "assistant is running")
+            }
             val name = heard ?: continue
             io.pixdroid.AppLog.add("wake", "heard \"$name\", starting the assistant")
             launchAssistant(name)

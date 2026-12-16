@@ -7,6 +7,7 @@ import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,7 @@ internal val TRANSLATE_LANGUAGES = listOf(
 /** Picks the first speech-recognition hypothesis, or null if there is none. */
 internal fun firstHeard(results: List<String>?): String? = results?.firstOrNull { it.isNotBlank() }?.trim()
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TranslateScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -119,7 +121,7 @@ fun TranslateScreen(onBack: () -> Unit) {
             }
         }
         GlassCard("Conversation") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { listen(a) }, enabled = !busy) { Text("🎤 ${a.name}") }
                 Button(onClick = { listen(b) }, enabled = !busy) { Text("🎤 ${b.name}") }
             }

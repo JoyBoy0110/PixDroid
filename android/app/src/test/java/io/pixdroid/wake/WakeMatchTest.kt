@@ -20,6 +20,22 @@ class WakeMatchTest {
     }
 
     @Test
+    fun `tolerates how recognizers spell a name`() {
+        val phrases = listOf("hey pix")
+        assertEquals("hey pix", matchName("hey picks", phrases))
+        assertEquals("hey pix", matchName("Hey Pics call dad", phrases))
+        assertEquals("hey pix", matchName("hay pix", phrases))
+    }
+
+    @Test
+    fun `fuzzy matching still rejects different words`() {
+        val phrases = listOf("hey pix")
+        assertNull(matchName("hey siri", phrases))
+        assertNull(matchName("they play music", phrases))
+        assertNull(matchName("pix", phrases))
+    }
+
+    @Test
     fun `ignores unrelated or empty speech`() {
         assertNull(matchName("what time is it", names))
         assertNull(matchName("   ", names))

@@ -115,6 +115,32 @@ class MainActivity : ComponentActivity() {
                     composable(NavRoutes.PREFERENCES) {
                         PreferencesScreen(
                             onBack = { navController.popBackStack() },
+                            onOpenSection = { navController.navigate("preferences/$it") },
+                            onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
+                            onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
+                            onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
+                            onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
+                            onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
+                            onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
+                            onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
+                            onShowReview = {
+                                navController.popBackStack(NavRoutes.CHAT, false)
+                            },
+                        )
+                    }
+                    composable(NavRoutes.TRANSLATE) {
+                        io.pixdroid.prefs.TranslateScreen(onBack = { navController.popBackStack() })
+                    }
+                    composable(NavRoutes.ROUTINES) {
+                        io.pixdroid.prefs.RoutinesScreen(onBack = { navController.popBackStack() })
+                    }
+                    composable(NavRoutes.TOOLS) {
+                        io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })
+                    }
+                    composable(NavRoutes.PREFERENCES_SECTION) { entry ->
+                        PreferencesScreen(
+                            onBack = { navController.popBackStack() },
+                            section = entry.arguments?.getString("section"),
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
