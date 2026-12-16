@@ -78,6 +78,11 @@ func BuildSchema(defaultCfg *config.Config, locale string) SchemaResponse {
 			continue
 		}
 
+		// Debug log is switched from Preferences → Debug, not the Backend Config UI.
+		if jsonTag == "debug_log" {
+			continue
+		}
+
 		// Version is internal; not user-editable.
 		if jsonTag == "version" {
 			continue

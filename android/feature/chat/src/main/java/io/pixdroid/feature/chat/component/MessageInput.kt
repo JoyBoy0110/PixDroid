@@ -42,6 +42,8 @@ fun MessageInput(
     onCameraClick: () -> Unit,
     onGalleryClick: () -> Unit,
     onMicClick: () -> Unit,
+    isBusy: Boolean = false,
+    onStopClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -99,18 +101,27 @@ fun MessageInput(
             )
         )
         Spacer(modifier = Modifier.width(4.dp))
+        // While a reply is being produced the button becomes Stop (unless there is text to send).
+        val showStop = isBusy && text.isBlank()
         FilledIconButton(
-            onClick = onSendClick,
+            onClick = if (showStop) onStopClick else onSendClick,
             shape = CircleShape,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = NeonCyan,
                 contentColor = OnAccent
             )
         ) {
-            Icon(
-                painter = painterResource(LucideR.drawable.lucide_ic_send_horizontal),
-                contentDescription = stringResource(R.string.input_send)
-            )
+            if (showStop) {
+                Icon(
+                    painter = painterResource(LucideR.drawable.lucide_ic_x),
+                    contentDescription = stringResource(R.string.input_stop)
+                )
+            } else {
+                Icon(
+                    painter = painterResource(LucideR.drawable.lucide_ic_send_horizontal),
+                    contentDescription = stringResource(R.string.input_send)
+                )
+            }
         }
     }
 }

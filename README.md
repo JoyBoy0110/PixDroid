@@ -108,3 +108,8 @@ Chat history, memory, preferences and voice samples stay on your phone (in the f
 ## Credits and license
 
 PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawdroid) (MIT), which itself builds on PicoClaw and nanobot. The mascot is original. MIT licensed, see [LICENSE](LICENSE).
+
+### 2.4.0
+- **Preferences → Tools**: a switch per ability (contacts, calls/SMS, calendar, notifications, …). Contacts, communication and notifications are off by default; turn them on to use "call dad".
+- **Stop button**: while a reply is being produced the send button turns into Stop and cancels the request.
+- **Debug on/off**: switch in Preferences → Debug (`debug_log` in the config).

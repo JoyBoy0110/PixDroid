@@ -18,6 +18,24 @@ func (t *AndroidTool) AdvertisedActionNames() []string {
 	return names
 }
 
+// DisabledCategories lists categories the user has switched off, so the model can say so
+// instead of asking the user for data it could have looked up itself.
+func DisabledCategories(cfg config.AndroidToolsConfig) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, a := range allActions {
+		if seen[a.Category] || a.Category == "ui" || a.Category == "intent" || a.Category == "app" {
+			continue
+		}
+		seen[a.Category] = true
+		if !isCategoryEnabled(cfg, a.Category) {
+			out = append(out, a.Category)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // DescribeAndroidConfig reports, per category, whether it is enabled and which actions
 // are usable, so a missing capability is visible at a glance.
 func DescribeAndroidConfig(cfg config.AndroidToolsConfig, clientType string) string {

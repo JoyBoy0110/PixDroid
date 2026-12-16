@@ -7,4 +7,6 @@ class SendMessageUseCase(private val repository: ChatRepository) {
     suspend operator fun invoke(text: String, images: List<ImageAttachment> = emptyList(), inputMode: String? = null) {
         repository.sendMessage(text, images, inputMode)
     }
+
+    suspend fun stop() = repository.stopGenerating()
 }

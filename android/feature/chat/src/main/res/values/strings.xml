@@ -38,6 +38,7 @@
     <string name="input_gallery">Gallery</string>
     <string name="input_voice">Voice</string>
     <string name="input_send">Send</string>
+    <string name="input_stop">Stop</string>
     <string name="input_placeholder">Message…</string>
 
     <!-- Chat Screen -->

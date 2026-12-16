@@ -24,6 +24,8 @@ interface ChatRepository {
     /** Ids of chats whose messages contain [query]. */
     suspend fun conversationsContaining(query: String): Set<String>
     suspend fun sendMessage(text: String, images: List<ImageAttachment> = emptyList(), inputMode: String? = null)
+    /** Asks the backend to cancel the request running in the current chat. */
+    suspend fun stopGenerating()
     fun loadMore()
     fun connect()
     fun disconnect()

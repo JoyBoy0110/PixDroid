@@ -133,6 +133,9 @@ class ChatViewModel(
                     }
                 }
             }
+            is ChatEvent.OnStopClick -> {
+                viewModelScope.launch { runCatching { sendMessage.stop() } }
+            }
             is ChatEvent.OnMessageEdit -> {
                 _uiState.update { it.copy(inputText = event.text) }
             }

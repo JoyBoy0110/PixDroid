@@ -75,6 +75,7 @@ fun PreferencesScreen(
     onOpenMemory: () -> Unit,
     onOpenRatings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
+    onOpenTools: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -350,6 +351,11 @@ fun PreferencesScreen(
         GlassCard("Ratings") {
             Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
             Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        GlassCard("Tools") {
+            Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
+            Button(onClick = onOpenTools) { Text("Open tools") }
         }
 
         GlassCard("Debug") {

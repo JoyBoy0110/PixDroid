@@ -59,8 +59,10 @@ type Config struct {
 	Tools       ToolsConfig       `json:"tools" label:"Tool Settings"`
 	Heartbeat   HeartbeatConfig   `json:"heartbeat" label:"Heartbeat"`
 	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Review"`
-	RateLimits  RateLimitsConfig  `json:"rate_limits" label:"Rate Limits"`
-	mu          sync.RWMutex
+	// DebugLog keeps an on-device trail of what the agent did (see Preferences → Debug).
+	DebugLog   bool             `json:"debug_log" label:"Debug Log" env:"PIXDROID_DEBUG_LOG"`
+	RateLimits RateLimitsConfig `json:"rate_limits" label:"Rate Limits"`
+	mu         sync.RWMutex
 }
 
 type AgentsConfig struct {
@@ -477,6 +479,7 @@ func DefaultConfig() *Config {
 			Enabled:  true,
 			Interval: 30, // default 30 minutes
 		},
+		DebugLog: true,
 		DailyReview: DailyReviewConfig{
 			Enabled:  false,
 			Time:     "08:00",
@@ -587,6 +590,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Tools = src.Tools
 	c.Heartbeat = src.Heartbeat
 	c.DailyReview = src.DailyReview
+	c.DebugLog = src.DebugLog
 	c.RateLimits = src.RateLimits
 }
 

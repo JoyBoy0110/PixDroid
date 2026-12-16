@@ -399,6 +399,8 @@ fun ChatScreen(
                     text = uiState.inputText,
                     onTextChanged = { viewModel.onEvent(ChatEvent.OnInputChanged(it)) },
                     onSendClick = { viewModel.onEvent(ChatEvent.OnSendClick) },
+                    isBusy = uiState.waitingMs != null,
+                    onStopClick = { viewModel.onEvent(ChatEvent.OnStopClick) },
                     onCameraClick = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
                             == PackageManager.PERMISSION_GRANTED

@@ -128,6 +128,10 @@ class ChatRepositoryImpl(
         messageDao.update(entity.copy(status = if (success) MessageStatus.SENT.name else MessageStatus.FAILED.name))
     }
 
+    override suspend fun stopGenerating() {
+        webSocketClient.send(WsIncoming(content = "", type = "stop", conversation = _currentConversationId.value))
+    }
+
     private suspend fun ensureConversation(id: String, title: String) {
         val now = System.currentTimeMillis()
         conversationDao.insertIfAbsent(ConversationEntity(id, title, false, now, now))

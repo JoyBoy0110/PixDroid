@@ -15,7 +15,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +69,10 @@ fun DebugScreen(onBack: () -> Unit) {
     var tab by remember { mutableStateOf("log") }
     var text by remember { mutableStateOf("Loading…") }
     var tick by remember { mutableStateOf(0) }
+    var logOn by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        runCatching { api.getConfig()["debug_log"]?.jsonPrimitive?.booleanOrNull }.getOrNull()?.let { logOn = it }
+    }
 
     LaunchedEffect(tab, tick) {
         text = "Loading…"
@@ -76,6 +86,16 @@ fun DebugScreen(onBack: () -> Unit) {
     val shareText = if (text.length > 60_000) text.takeLast(60_000) else text
 
     PixScreen(title = "Debug", onBack = onBack) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = logOn, onCheckedChange = { on ->
+                logOn = on
+                scope.launch {
+                    runCatching { api.saveConfig(JsonObject(mapOf("debug_log" to JsonPrimitive(on)))) }
+                    tick++
+                }
+            })
+            Text(if (logOn) "Debug log is ON" else "Debug log is OFF (nothing is recorded)", color = TextPrimary)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = tab == "log", onClick = { tab = "log" }, label = { Text("Log") })
             FilterChip(selected = tab == "tools", onClick = { tab = "tools" }, label = { Text("Tools and permissions") })

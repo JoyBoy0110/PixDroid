@@ -600,6 +600,12 @@ func gatewayCmd() {
 			return tools.SilentResult(response)
 		})
 
+		if wsCh, ok := channelManager.GetChannel("websocket"); ok {
+			if ws, ok := wsCh.(*channels.WebSocketChannel); ok {
+				ws.OnStop = func(chatID string) { agentLoop.StopChat("websocket", chatID) }
+			}
+		}
+		debuglog.Default.SetEnabled(cfg.DebugLog)
 		debuglog.Default.SetFile(filepath.Join(cfg.DataPath(), "debug.log"))
 		reviewPrompt := func() string {
 			dr := cfg.DailyReview

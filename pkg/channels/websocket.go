@@ -84,6 +84,9 @@ type WebSocketChannel struct {
 	ctx         context.Context
 	cancel      context.CancelFunc
 
+	// OnStop cancels the running request of a chat (the app's Stop button).
+	OnStop func(chatID string)
+
 	// ReviewPrompt builds the daily review prompt for the app's "Send now" button.
 	ReviewPrompt func() string
 }
@@ -366,6 +369,18 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		// Intercept tool_response messages: deliver to ResponseWaiter, skip inbound bus.
 		if incoming.Type == "tool_response" && incoming.RequestID != "" {
 			tools.DeviceResponseWaiter.Deliver(incoming.RequestID, incoming.Content)
+			continue
+		}
+
+		// Stop button: cancel what is running for this chat.
+		if incoming.Type == "stop" {
+			stopChat := chatID
+			if conv := cleanConversation(incoming.Conversation); conv != "" {
+				stopChat = chatID + convSep + conv
+			}
+			if c.OnStop != nil {
+				c.OnStop(stopChat)
+			}
 			continue
 		}
 

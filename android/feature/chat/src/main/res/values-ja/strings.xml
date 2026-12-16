@@ -38,6 +38,7 @@
     <string name="input_gallery">ギャラリー</string>
     <string name="input_voice">音声</string>
     <string name="input_send">送信</string>
+    <string name="input_stop">停止</string>
     <string name="input_placeholder">メッセージ…</string>
 
     <!-- Chat Screen -->

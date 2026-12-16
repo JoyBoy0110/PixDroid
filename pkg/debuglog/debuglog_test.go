@@ -45,3 +45,18 @@ func TestFileMirrorAndClear(t *testing.T) {
 		t.Fatal("clear should remove entries and file")
 	}
 }
+
+func TestDisableStopsRecordingAndClears(t *testing.T) {
+	l := New(10)
+	l.Addf("a", "one")
+	l.SetEnabled(false)
+	l.Addf("a", "two")
+	if l.Len() != 0 || l.Enabled() {
+		t.Fatalf("len=%d enabled=%v", l.Len(), l.Enabled())
+	}
+	l.SetEnabled(true)
+	l.Addf("a", "three")
+	if l.Len() != 1 || !strings.Contains(l.Text(), "three") {
+		t.Fatal("recording should resume")
+	}
+}

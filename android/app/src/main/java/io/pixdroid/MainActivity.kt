@@ -105,11 +105,15 @@ class MainActivity : ComponentActivity() {
                             onBack = { navController.popBackStack() },
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
+                            onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {
                                 navController.popBackStack(NavRoutes.CHAT, false)
                             },
                         )
+                    }
+                    composable(NavRoutes.TOOLS) {
+                        io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })
                     }
                     composable(NavRoutes.DEBUG) {
                         io.pixdroid.prefs.DebugScreen(onBack = { navController.popBackStack() })

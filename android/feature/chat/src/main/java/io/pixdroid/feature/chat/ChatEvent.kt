@@ -5,6 +5,7 @@ import io.pixdroid.core.domain.model.ImageAttachment
 sealed interface ChatEvent {
     data class OnInputChanged(val text: String) : ChatEvent
     data object OnSendClick : ChatEvent
+    data object OnStopClick : ChatEvent
     data class OnImageAdded(val image: ImageAttachment) : ChatEvent
     data class OnImageRemoved(val index: Int) : ChatEvent
     data class OnMessageEdit(val text: String) : ChatEvent

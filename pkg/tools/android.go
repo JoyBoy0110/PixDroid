@@ -52,7 +52,12 @@ func (t *AndroidTool) SetClientType(ct string) {
 }
 
 func (t *AndroidTool) Description() string {
-	return buildDescription(t.advertisedActions())
+	d := buildDescription(t.advertisedActions())
+	if off := DisabledCategories(t.cfg); len(off) > 0 {
+		d += "Switched off by the user (no tools for these): " + strings.Join(off, ", ") +
+			". If the task needs one of them, tell the user to enable it in Preferences → Tools; never ask for data you would have looked up with it.\n"
+	}
+	return d
 }
 
 func (t *AndroidTool) Parameters() map[string]interface{} {

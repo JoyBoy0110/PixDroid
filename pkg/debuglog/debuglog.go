@@ -24,6 +24,7 @@ type Log struct {
 	entries []Entry
 	max     int
 	file    string
+	off     bool
 }
 
 // Default is the process-wide log used by the agent.
@@ -51,6 +52,23 @@ func Clip(s string, n int) string {
 	return string(r[:n]) + "…"
 }
 
+// SetEnabled turns recording on or off. Turning it off also forgets what was recorded.
+func (l *Log) SetEnabled(on bool) {
+	l.mu.Lock()
+	l.off = !on
+	l.mu.Unlock()
+	if !on {
+		l.Clear()
+	}
+}
+
+// Enabled reports whether entries are being recorded.
+func (l *Log) Enabled() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return !l.off
+}
+
 // SetFile mirrors new entries to path (best effort; the file is cut when it grows past 256 KB).
 func (l *Log) SetFile(path string) {
 	l.mu.Lock()
@@ -60,6 +78,12 @@ func (l *Log) SetFile(path string) {
 
 // Addf records a line. It never panics and never blocks on I/O errors.
 func (l *Log) Addf(kind, format string, args ...interface{}) {
+	l.mu.Lock()
+	off := l.off
+	l.mu.Unlock()
+	if off {
+		return
+	}
 	e := Entry{Time: time.Now(), Kind: kind, Msg: Redact(fmt.Sprintf(format, args...))}
 	l.mu.Lock()
 	l.entries = append(l.entries, e)

@@ -361,6 +361,22 @@ func (al *AgentLoop) Run(ctx context.Context) error {
 	return nil
 }
 
+// StopChat cancels the request running for a chat (the app's Stop button) and tells the
+// user it stopped. It reports whether something was running.
+func (al *AgentLoop) StopChat(channel, chatID string) bool {
+	sessionKey := fmt.Sprintf("%s:%s", channel, chatID)
+	al.procsMu.Lock()
+	active, ok := al.activeProcs[sessionKey]
+	al.procsMu.Unlock()
+	debuglog.Default.Addf("stop", "session=%s running=%v", sessionKey, ok)
+	if !ok {
+		return false
+	}
+	active.cancel()
+	al.bus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: chatID, Content: "⏹ Stopped."})
+	return true
+}
+
 func (al *AgentLoop) Stop() {
 	al.running.Store(false)
 	if al.mcpManager != nil {
