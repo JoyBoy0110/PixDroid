@@ -32,6 +32,9 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/config/schema", s.authMiddleware(s.handleGetSchema))
 	mux.HandleFunc("GET /api/config", s.authMiddleware(s.handleGetConfig))
 	mux.HandleFunc("PUT /api/config", s.authMiddleware(s.handlePutConfig))
+	mux.HandleFunc("GET /api/debug/log", s.authMiddleware(s.handleDebugLog))
+	mux.HandleFunc("GET /api/debug/tools", s.authMiddleware(s.handleDebugTools))
+	mux.HandleFunc("POST /api/debug/clear", s.authMiddleware(s.handleDebugClear))
 	mux.HandleFunc("POST /api/setup/init", s.handleSetupInit)
 	mux.HandleFunc("PUT /api/setup/complete", s.authMiddleware(s.handleSetupComplete))
 

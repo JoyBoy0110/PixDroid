@@ -28,6 +28,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/JoyBoy0110/pixdroid/pkg/cron"
 	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
+	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
 	"github.com/JoyBoy0110/pixdroid/pkg/gateway"
 	"github.com/JoyBoy0110/pixdroid/pkg/heartbeat"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
@@ -599,6 +600,7 @@ func gatewayCmd() {
 			return tools.SilentResult(response)
 		})
 
+		debuglog.Default.SetFile(filepath.Join(cfg.DataPath(), "debug.log"))
 		reviewPrompt := func() string {
 			dr := cfg.DailyReview
 			return dailyreview.BuildPrompt(dr.Prompt, dr.Sections, dr.Length, dr.City)

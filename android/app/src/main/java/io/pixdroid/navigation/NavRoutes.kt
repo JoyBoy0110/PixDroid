@@ -11,6 +11,7 @@ object NavRoutes {
     const val PREFERENCES = "preferences"
     const val MEMORY = "memory"
     const val RATINGS = "ratings"
+    const val DEBUG = "debug"
 
     fun appSettings(localOnly: Boolean = false): String =
         "app_settings?localOnly=$localOnly"

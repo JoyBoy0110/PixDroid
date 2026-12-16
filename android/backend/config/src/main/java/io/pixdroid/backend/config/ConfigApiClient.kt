@@ -7,6 +7,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -80,6 +81,19 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
             setBody(config)
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
+    }
+
+    /** Plain-text debug endpoints: "log" or "tools". */
+    suspend fun getDebugText(kind: String): String {
+        return client.get("$baseUrl/api/debug/$kind") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    suspend fun clearDebugLog() {
+        client.post("$baseUrl/api/debug/clear") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess()
     }
 
     override fun close() {

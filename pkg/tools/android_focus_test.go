@@ -120,3 +120,16 @@ func TestCallingAlsoExposesContacts(t *testing.T) {
 		}
 	}
 }
+
+func TestDescribeAndroidConfigShowsDisabledCategories(t *testing.T) {
+	cfg := config.DefaultConfig().Tools.Android
+	cfg.Communication.Enabled = false
+	cfg.Contacts.Enabled = true
+	out := DescribeAndroidConfig(cfg, "main")
+	if !strings.Contains(out, "[OFF] communication") {
+		t.Errorf("communication should be reported OFF:\n%s", out)
+	}
+	if !strings.Contains(out, "[ON ] contacts") || !strings.Contains(out, "search_contacts") {
+		t.Errorf("contacts should be ON with search_contacts:\n%s", out)
+	}
+}

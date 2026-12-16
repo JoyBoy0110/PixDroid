@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -594,6 +595,8 @@ func (al *AgentLoop) processSystemMessage(ctx context.Context, msg bus.InboundMe
 // runAgentLoop is the core message processing logic.
 // It handles context building, LLM calls, tool execution, and response handling.
 func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (string, error) {
+	debuglog.Default.Addf("turn", "chat=%s session=%s mode=%s personality=%v user=%q",
+		opts.ChatID, opts.SessionKey, opts.InputMode, opts.Metadata["personality"] != "", debuglog.Clip(opts.UserMessage, 160))
 	// 0. Record last channel for heartbeat notifications (skip internal channels)
 	if opts.Channel != "" && opts.ChatID != "" {
 		// Don't record internal channels (cli, system, subagent)
@@ -795,6 +798,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 		// Build tool definitions
 		providerToolDefs := al.tools.ToProviderDefs()
+		debuglog.Default.Addf("offer", "iter=%d model=%s msgs=%d tools=%s android=%s",
+			iteration, al.model, len(messages), toolDefNames(providerToolDefs), al.androidOffer())
 
 		// Log LLM request details
 		logger.DebugCF("agent", "LLM request",
@@ -896,6 +901,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		}
 
 		if err != nil {
+			debuglog.Default.Addf("error", "LLM call failed: %s", debuglog.Clip(err.Error(), 400))
 			logger.ErrorCF("agent", "LLM call failed",
 				map[string]interface{}{
 					"iteration": iteration,
@@ -903,6 +909,9 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				})
 			return "", iteration, fmt.Errorf("LLM call failed after retries: %w", err)
 		}
+
+		debuglog.Default.Addf("reply", "iter=%d text=%q tool_calls=%s", iteration,
+			debuglog.Clip(response.Content, 200), toolCallsForLog(response.ToolCalls))
 
 		// Check if no tool calls - we're done
 		if len(response.ToolCalls) == 0 {
@@ -1020,11 +1029,14 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 
 			var toolResult *tools.ToolResult
+			toolStart := time.Now()
 			if r, ok := prefetched[idx]; ok {
 				toolResult = r
 			} else {
 				toolResult = al.tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, opts.Channel, opts.ChatID, asyncCallback)
 			}
+			debuglog.Default.Addf("tool", "%s %s -> error=%v %dms %q", tc.Name, debuglog.Clip(fmt.Sprint(tc.Arguments), 160),
+				toolResult.IsError, time.Since(toolStart).Milliseconds(), debuglog.Clip(toolResult.ForLLM, 240))
 
 			// Send ForUser content to user immediately if not Silent
 			if !toolResult.Silent && toolResult.ForUser != "" && opts.SendResponse {
@@ -1628,4 +1640,37 @@ func applyPersonality(messages []providers.Message, personality string) {
 	} else {
 		messages[0].Content = sys + section
 	}
+}
+
+// toolDefNames lists the tool names offered to the model.
+func toolDefNames(defs []providers.ToolDefinition) string {
+	names := make([]string, 0, len(defs))
+	for _, d := range defs {
+		names = append(names, d.Function.Name)
+	}
+	return strings.Join(names, ",")
+}
+
+// androidOffer describes which android actions the model can see this iteration.
+func (al *AgentLoop) androidOffer() string {
+	tool, ok := al.tools.Get("android")
+	if !ok {
+		return "(android tool not registered)"
+	}
+	at, ok := tool.(*tools.AndroidTool)
+	if !ok {
+		return "(unexpected type)"
+	}
+	return strings.Join(at.AdvertisedActionNames(), ",")
+}
+
+func toolCallsForLog(calls []providers.ToolCall) string {
+	if len(calls) == 0 {
+		return "none"
+	}
+	parts := make([]string, 0, len(calls))
+	for _, tc := range calls {
+		parts = append(parts, tc.Name+debuglog.Clip(fmt.Sprint(tc.Arguments), 120))
+	}
+	return strings.Join(parts, " | ")
 }
