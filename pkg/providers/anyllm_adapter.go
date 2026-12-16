@@ -19,13 +19,40 @@ type AnyLLMAdapter struct {
 	modelName    string          // e.g. "gpt-5.2-chat-latest" (passed per-request)
 }
 
-// parseModel splits "provider/model_name" at the first "/".
-func parseModel(model string) (providerName, modelName string) {
-	idx := strings.Index(model, "/")
-	if idx == -1 {
-		return "", model
+// isCustomEndpoint reports whether baseURL points at a third-party OpenAI-compatible
+// service (Groq, OpenRouter, Ollama, ...) rather than OpenAI itself.
+func isCustomEndpoint(baseURL string) bool {
+	return baseURL != "" && !strings.Contains(baseURL, "api.openai.com")
+}
+
+// resolveModel decides which provider client to use and which model name is sent to the API.
+//
+// The model string is "provider/model_name", but the provider tag is only stripped where
+// the target API needs it:
+//   - anthropic/, claude/, gemini/, google/ select their native client and are always stripped.
+//   - openai/ with no base URL (or api.openai.com) selects the OpenAI client and is stripped.
+//   - With a custom base URL (Groq, OpenRouter, Ollama, ...) the string is sent exactly as
+//     typed, so model IDs that contain slashes (e.g. "openai/gpt-oss-120b") work as written.
+//
+// It returns an empty provider name when no provider can be determined.
+func resolveModel(model, baseURL string) (providerName, modelName string) {
+	if tag, rest, ok := strings.Cut(model, "/"); ok {
+		if canonical, aliased := providerAliases[tag]; aliased {
+			tag = canonical
+		}
+		switch tag {
+		case "anthropic", "gemini":
+			return tag, rest
+		case "openai":
+			if !isCustomEndpoint(baseURL) {
+				return "openai", rest
+			}
+		}
 	}
-	return model[:idx], model[idx+1:]
+	if isCustomEndpoint(baseURL) {
+		return "openai", model
+	}
+	return "", model
 }
 
 // providerAliases maps convenience names to canonical provider names.
@@ -37,15 +64,9 @@ var providerAliases = map[string]string{
 // NewAnyLLMAdapter creates an AnyLLMAdapter from a model string (provider/model_name),
 // an API key, and an optional base URL override.
 func NewAnyLLMAdapter(model, apiKey, baseURL string) (*AnyLLMAdapter, error) {
-	providerName, modelName := parseModel(model)
-
-	// Apply aliases
-	if canonical, ok := providerAliases[providerName]; ok {
-		providerName = canonical
-	}
-
+	providerName, modelName := resolveModel(model, baseURL)
 	if providerName == "" {
-		return nil, fmt.Errorf("model must be in provider/model_name format (e.g. openai/gpt-4): %s", model)
+		return nil, fmt.Errorf("cannot determine provider for model %q: use provider/model (e.g. openai/gpt-4o, anthropic/claude-sonnet-4-6, gemini/gemini-3.1-flash), or set a base URL to use any OpenAI-compatible service with the exact model name", model)
 	}
 
 	p, err := createAnyLLMProvider(providerName, apiKey, baseURL)

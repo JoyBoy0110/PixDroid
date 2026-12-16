@@ -15,10 +15,10 @@
     <!-- Setup Step 2: LLM -->
     <string name="setup_step_2_of_4">Step 2 of 4</string>
     <string name="setup_llm_title">LLM Settings</string>
-    <string name="setup_llm_description">Choose which AI model powers the agent. Supported providers are OpenAI, Anthropic, and Gemini. Enter the model name in provider/model format.</string>
+    <string name="setup_llm_description">Choose which AI model powers the agent. Use provider/model for OpenAI, Anthropic, and Gemini. For any other OpenAI-compatible service (Groq, OpenRouter, Ollama, ...), set a Base URL and enter the model name exactly as that service writes it.</string>
     <string name="setup_llm_model_label">Model</string>
     <string name="setup_llm_model_placeholder">provider/model</string>
-    <string name="setup_llm_model_hint">Format: provider/model (e.g. openai/gpt-5, anthropic/claude-sonnet-4-6, gemini/gemini-3.1-flash)</string>
+    <string name="setup_llm_model_hint">Format: provider/model (e.g. openai/gpt-5, anthropic/claude-sonnet-4-6, gemini/gemini-3.1-flash). With a Base URL the name is sent as typed (e.g. openai/gpt-oss-120b on Groq).</string>
     <string name="setup_llm_api_key_label">API Key</string>
     <string name="setup_llm_api_key_hint">API key from your LLM provider (OpenAI, Anthropic, or Gemini)</string>
     <string name="setup_llm_base_url_label">Base URL</string>

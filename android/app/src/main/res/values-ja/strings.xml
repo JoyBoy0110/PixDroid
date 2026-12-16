@@ -15,10 +15,10 @@
     <!-- Setup Step 2: LLM -->
     <string name="setup_step_2_of_4">ステップ 2/4</string>
     <string name="setup_llm_title">LLM 設定</string>
-    <string name="setup_llm_description">エージェントを動かす AI モデルを選択します。対応プロバイダーは OpenAI、Anthropic、Gemini です。プロバイダー/モデル形式で入力してください。</string>
+    <string name="setup_llm_description">エージェントを動かす AI モデルを選択します。OpenAI、Anthropic、Gemini はプロバイダー/モデル形式で入力します。それ以外の OpenAI 互換サービス（Groq、OpenRouter、Ollama など）は、ベース URL を設定し、サービスが示すモデル名をそのまま入力してください。</string>
     <string name="setup_llm_model_label">モデル</string>
     <string name="setup_llm_model_placeholder">プロバイダー/モデル</string>
-    <string name="setup_llm_model_hint">形式: プロバイダー/モデル（例: openai/gpt-5、anthropic/claude-sonnet-4-6、gemini/gemini-3.1-flash）</string>
+    <string name="setup_llm_model_hint">形式: プロバイダー/モデル（例: openai/gpt-5、anthropic/claude-sonnet-4-6、gemini/gemini-3.1-flash）。ベース URL を設定した場合、入力したモデル名はそのまま送信されます（例: Groq の openai/gpt-oss-120b）。</string>
     <string name="setup_llm_api_key_label">API キー</string>
     <string name="setup_llm_api_key_hint">LLM プロバイダー（OpenAI、Anthropic、Gemini）の API キー</string>
     <string name="setup_llm_base_url_label">ベース URL</string>

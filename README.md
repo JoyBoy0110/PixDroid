@@ -68,7 +68,7 @@ Install the APK and open the app. The Go backend starts automatically in the bac
 
 On first launch, a setup wizard guides you through the configuration:
 
-- Set your LLM model in `provider/model` format (e.g. `openai/gpt-4o`) and API key
+- Set your LLM model in `provider/model` format (e.g. `openai/gpt-4o`) and API key. With a custom Base URL (Groq, OpenRouter, Ollama, ...) the model name is sent exactly as typed, e.g. `openai/gpt-oss-120b` on Groq
 - See [Supported LLM Providers](#supported-llm-providers) for the full list
 - All settings can be changed later from the in-app settings screen
 
@@ -94,7 +94,7 @@ All settings can be overridden by environment variables with the `CLAWDROID_` pr
 
 | Key | Default | Env | Description |
 |-----|---------|-----|-------------|
-| `model` | *(empty)* | `CLAWDROID_LLM_MODEL` | LLM model in `provider/model` format |
+| `model` | *(empty)* | `CLAWDROID_LLM_MODEL` | LLM model in `provider/model` format (sent as typed when a base URL is set) |
 | `api_key` | *(empty)* | `CLAWDROID_LLM_API_KEY` | API key for the LLM provider |
 | `base_url` | *(empty)* | `CLAWDROID_LLM_BASE_URL` | Custom API endpoint (OpenAI-compatible) |
 
