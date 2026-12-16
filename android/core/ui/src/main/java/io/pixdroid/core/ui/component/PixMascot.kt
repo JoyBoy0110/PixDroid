@@ -34,7 +34,9 @@ fun PixMascot(
     size: Dp = 96.dp,
     mood: PixMood = PixMood.Idle,
     animated: Boolean = true,
+    style: MascotStyle = MascotStyleStore.current,
 ) {
+    val pal = style.palette
     val transition = rememberInfiniteTransition(label = "pix")
     val bob by transition.animateFloat(
         initialValue = 0f,
@@ -77,11 +79,11 @@ fun PixMascot(
         }
 
         // Depth (the block's underside)
-        r(14f, 18f, 72f, 72f, Color(0xFF0086B8), 14f)
+        r(14f, 18f, 72f, 72f, pal.depth, 14f)
         // Front face
         r(
             14f, 12f, 72f, 72f, Color.Unspecified, 14f,
-            Brush.verticalGradient(listOf(Color(0xFF86EBFF), Color(0xFF00BDEB)), startY = 12f * s, endY = 84f * s)
+            Brush.verticalGradient(listOf(pal.top, pal.bottom), startY = 12f * s, endY = 84f * s)
         )
         // Pixel highlights
         r(22f, 19f, 7f, 7f, Color.White.copy(alpha = 0.65f), 1.5f)
@@ -98,6 +100,41 @@ fun PixMascot(
         // Cheeks
         r(21f, 58f, 9f, 6f, Color(0xFFFF8FB8).copy(alpha = 0.85f), 2f)
         r(70f, 58f, 9f, 6f, Color(0xFFFF8FB8).copy(alpha = 0.85f), 2f)
+        // Accessory
+        val ink = Color(0xFF0B1030)
+        when (style.accessory) {
+            MascotAccessory.None -> {}
+            MascotAccessory.Cap -> {
+                r(20f, 2f, 60f, 12f, Color(0xFFE11D48), 6f)
+                r(52f, 11f, 34f, 4f, Color(0xFF9F1239), 2f)
+            }
+            MascotAccessory.Glasses -> {
+                val st = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f * s)
+                drawRoundRect(ink, Offset(26f * s, 35f * s), Size(20f * s, 22f * s), CornerRadius(6f * s), style = st)
+                drawRoundRect(ink, Offset(54f * s, 35f * s), Size(20f * s, 22f * s), CornerRadius(6f * s), style = st)
+                r(46f, 42f, 8f, 2.5f, ink, 1f)
+            }
+            MascotAccessory.Antenna -> {
+                r(48f, 4f, 4f, 9f, ink, 1.5f)
+                r(44f, 0f, 12f, 6f, Color(0xFFFF4D6D), 3f)
+            }
+            MascotAccessory.Headphones -> {
+                r(12f, 9f, 76f, 4f, ink, 2f)
+                r(7f, 34f, 9f, 26f, ink, 4f)
+                r(84f, 34f, 9f, 26f, ink, 4f)
+            }
+            MascotAccessory.Crown -> {
+                r(26f, 4f, 48f, 9f, Color(0xFFFFC21F), 2f)
+                r(26f, 0f, 9f, 6f, Color(0xFFFFC21F), 1.5f)
+                r(45.5f, 0f, 9f, 6f, Color(0xFFFFC21F), 1.5f)
+                r(65f, 0f, 9f, 6f, Color(0xFFFFC21F), 1.5f)
+            }
+            MascotAccessory.Bow -> {
+                r(58f, 4f, 12f, 11f, Color(0xFFFF4FA3), 3f)
+                r(72f, 4f, 12f, 11f, Color(0xFFFF4FA3), 3f)
+                r(68f, 7f, 5f, 5f, Color(0xFFC2347A), 1.5f)
+            }
+        }
         // Mouth (pixel smile); open when happy/listening, flat when thinking
         when (mood) {
             PixMood.Thinking -> r(44f, 64f, 12f, 4f, Color(0xFF0B1030), 2f)

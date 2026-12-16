@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg_cyan">#0B1030</color>
+    <color name="ic_bg_pink">#0B1030</color>
+    <color name="ic_bg_mint">#0B1030</color>
+    <color name="ic_bg_sunset">#0B1030</color>
+    <color name="ic_bg_violet">#0B1030</color>
+    <color name="ic_bg_gold">#0B1030</color>
+    <color name="ic_bg_graphite">#0B1030</color>
+    <color name="ic_bg_cap">#0B1030</color>
+    <color name="ic_bg_glasses">#0B1030</color>
+    <color name="ic_bg_crown">#0B1030</color>
+</resources>

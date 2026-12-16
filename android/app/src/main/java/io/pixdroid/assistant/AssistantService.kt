@@ -58,7 +58,6 @@ import io.pixdroid.core.domain.repository.AssistantConnection
 import io.pixdroid.core.domain.repository.TtsSettingsRepository
 import io.pixdroid.core.ui.theme.PixDroidTheme
 import io.pixdroid.feature.chat.assistant.AssistantManager
-import io.pixdroid.feature.chat.assistant.AssistantPillBar
 import io.pixdroid.feature.chat.voice.CameraCaptureManager
 import io.pixdroid.feature.chat.voice.ScreenCaptureManager
 import io.pixdroid.feature.chat.voice.ScreenshotSource
@@ -303,12 +302,10 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
     private fun addOverlay() {
         if (overlayView != null) return
 
-        val density = resources.displayMetrics.density
-        val fixedHeightPx = (350 * density).toInt()
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            fixedHeightPx,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -319,13 +316,10 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         }
 
         val wrapper = object : FrameLayout(this@AssistantService) {
-            @Volatile var contentTop = fixedHeightPx
-            @Volatile var contentBottom = Int.MAX_VALUE
-            private var gestureInContent = false
+            // The window is only as big as the character and its text, so every touch is on content.
+            private var gestureInContent = true
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-                    gestureInContent = ev.y >= contentTop && ev.y <= contentBottom
-                }
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) gestureInContent = true
                 if (!gestureInContent) return false
                 return super.dispatchTouchEvent(ev)
             }
@@ -338,22 +332,11 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             setContent {
                 PixDroidTheme {
                     val state by assistantManager.state.collectAsState()
-                    // Siri-style glow behind the pill; swells while listening and speaking.
-                    io.pixdroid.core.ui.component.SiriGlow(
-                        intensity = when (state.phase) {
-                            io.pixdroid.core.domain.model.VoicePhase.LISTENING -> 0.55f
-                            io.pixdroid.core.domain.model.VoicePhase.SPEAKING -> 1f
-                            io.pixdroid.core.domain.model.VoicePhase.THINKING, io.pixdroid.core.domain.model.VoicePhase.SENDING -> 0.7f
-                            io.pixdroid.core.domain.model.VoicePhase.ERROR -> 0.2f
-                            else -> 0.25f
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.padding(bottom = 24.dp, top = 24.dp),
                         contentAlignment = if (overlayAtTop) Alignment.TopCenter else Alignment.BottomCenter
                     ) {
-                        AssistantPillBar(
+                        io.pixdroid.feature.chat.assistant.PixAssistantOverlay(
                             state = state,
                             isAtTop = overlayAtTop,
                             onClose = { shutdown() },
@@ -363,10 +346,6 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                             onCameraToggle = { handleCameraToggle() },
                             onScreenCaptureToggle = { handleScreenCaptureToggle() },
                             cameraCaptureManager = cameraCaptureManager,
-                            modifier = Modifier.onGloballyPositioned { coordinates ->
-                                wrapper.contentTop = coordinates.positionInWindow().y.toInt()
-                                wrapper.contentBottom = (coordinates.positionInWindow().y + coordinates.size.height).toInt()
-                            }
                         )
                     }
 

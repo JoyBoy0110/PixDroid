@@ -445,6 +445,7 @@ fun PreferencesScreen(
 
         if (section == "look") {
         ThemeCard(prefs)
+        CharacterCard(prefs)
         }
 
         if (section == "data") {

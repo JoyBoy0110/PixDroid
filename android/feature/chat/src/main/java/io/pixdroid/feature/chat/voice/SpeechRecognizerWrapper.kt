@@ -2,6 +2,9 @@ package io.pixdroid.feature.chat.voice
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -19,16 +22,53 @@ sealed interface SttResult {
     data class RmsChanged(val rms: Float) : SttResult
 }
 
+/**
+ * The system recognizer plays a short "listening" beep every time it opens the microphone. To keep the
+ * assistant seamless we silence the notification and system streams for the moment it starts (and the
+ * music stream too when nothing is playing, since some recognizers use it), then restore them.
+ */
+internal class EarconMuter(context: Context) {
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private val muted = mutableListOf<Int>()
+    private val handler = Handler(Looper.getMainLooper())
+    private val restore = Runnable { unmute() }
+
+    fun muteBriefly(ms: Long = 900) {
+        val am = audio ?: return
+        handler.removeCallbacks(restore)
+        val streams = buildList {
+            add(AudioManager.STREAM_NOTIFICATION)
+            add(AudioManager.STREAM_SYSTEM)
+            if (!am.isMusicActive) add(AudioManager.STREAM_MUSIC)
+        }
+        for (st in streams) {
+            if (st in muted) continue
+            // Already silent streams must stay as they are, so do not unmute them later.
+            if (am.getStreamVolume(st) == 0) continue
+            try { am.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0); muted += st } catch (_: SecurityException) {}
+        }
+        handler.postDelayed(restore, ms)
+    }
+
+    fun unmute() {
+        handler.removeCallbacks(restore)
+        val am = audio ?: return
+        for (st in muted) try { am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) } catch (_: SecurityException) {}
+        muted.clear()
+    }
+}
+
 class SpeechRecognizerWrapper(private val context: Context) {
 
     fun startListening(): Flow<SttResult> = callbackFlow {
         val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        val earcon = EarconMuter(context)
 
         val listener = object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) { earcon.muteBriefly(250) }
             override fun onBeginningOfSpeech() {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            override fun onEndOfSpeech() { earcon.muteBriefly(700) }
             override fun onEvent(eventType: Int, params: Bundle?) {}
 
             override fun onRmsChanged(rmsdB: Float) {
@@ -66,9 +106,11 @@ class SpeechRecognizerWrapper(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
+        earcon.muteBriefly()
         recognizer.startListening(intent)
 
         awaitClose {
+            earcon.unmute()
             recognizer.cancel()
             recognizer.destroy()
         }

@@ -1,0 +1,39 @@
+package io.pixdroid.core.ui.component
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+
+/** Body colours of the pixel character. Ids are stored in preferences, so never rename them. */
+data class MascotPalette(val id: String, val name: String, val top: Color, val bottom: Color, val depth: Color, val glow: Color)
+
+enum class MascotAccessory(val id: String, val label: String) {
+    None("none", "None"), Cap("cap", "Cap"), Glasses("glasses", "Glasses"), Antenna("antenna", "Antenna"),
+    Headphones("headphones", "Headphones"), Crown("crown", "Crown"), Bow("bow", "Bow");
+
+    companion object {
+        fun fromId(id: String?): MascotAccessory = entries.firstOrNull { it.id == id } ?: None
+    }
+}
+
+val MASCOT_PALETTES = listOf(
+    MascotPalette("cyan", "Cyan", Color(0xFF86EBFF), Color(0xFF00BDEB), Color(0xFF0086B8), Color(0xFF22D3EE)),
+    MascotPalette("pink", "Pink", Color(0xFFFFC2E0), Color(0xFFFF4FA3), Color(0xFFC2347A), Color(0xFFFF6BB5)),
+    MascotPalette("mint", "Mint", Color(0xFFC2FFE0), Color(0xFF2FE0A0), Color(0xFF1B9E72), Color(0xFF34E5A8)),
+    MascotPalette("sunset", "Sunset", Color(0xFFFFD9A0), Color(0xFFFF7A45), Color(0xFFC24E1F), Color(0xFFFF8A5B)),
+    MascotPalette("violet", "Violet", Color(0xFFD9C2FF), Color(0xFF8B5CFF), Color(0xFF5B35C2), Color(0xFF9F7BFF)),
+    MascotPalette("gold", "Gold", Color(0xFFFFF3A8), Color(0xFFFFC21F), Color(0xFFC28F00), Color(0xFFFFD34D)),
+    MascotPalette("graphite", "Graphite", Color(0xFFE3E8F1), Color(0xFF8590A5), Color(0xFF4A5263), Color(0xFFA7B2C7)),
+)
+
+fun mascotPalette(id: String?): MascotPalette = MASCOT_PALETTES.firstOrNull { it.id == id } ?: MASCOT_PALETTES[0]
+
+data class MascotStyle(val paletteId: String = "cyan", val accessory: MascotAccessory = MascotAccessory.None) {
+    val palette: MascotPalette get() = mascotPalette(paletteId)
+}
+
+/** The character the user picked. Every PixMascot reads this unless given a style explicitly. */
+object MascotStyleStore {
+    var current by mutableStateOf(MascotStyle())
+}

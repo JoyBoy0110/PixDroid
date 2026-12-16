@@ -200,3 +200,8 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.5.2
 - Calendar lookups are answered right after the device returns the events: a one-line lead-in plus the day-view card, with no second model call (the log showed that call taking 20 to 40 seconds on Groq).
 - Found from your debug log: the model was sending its answer through the `message` tool, which dropped the calendar card and added two more slow calls. The assistant is now told to just reply normally.
+
+### 3.6.0
+- Quiet microphone: the system "listening" beep is muted for the moment the recognizer opens the mic, then restored (music keeps playing; streams that were already silent are left alone).
+- New overlay: just the glowing pixel character. When there is something to say, a card grows next to it and fits the text (no fixed box). Tap the character to stop speech or open its small controls (mic, camera, screen, move, close); long-press to dismiss.
+- Customization (Preferences → Look): 7 character colours, 7 accessories (cap, glasses, antenna, headphones, crown, bow) and 10 launcher icons (7 colours plus cap, glasses and crown variants).

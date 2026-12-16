@@ -59,6 +59,26 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_MUSIC_PKG, null)
         set(v) = sp.edit { if (v == null) remove(KEY_MUSIC_PKG) else putString(KEY_MUSIC_PKG, v) }
 
+    var mascotPalette: String
+        get() = sp.getString("mascot_palette", "cyan") ?: "cyan"
+        set(v) = sp.edit { putString("mascot_palette", v) }
+
+    var mascotAccessory: String
+        get() = sp.getString("mascot_accessory", "none") ?: "none"
+        set(v) = sp.edit { putString("mascot_accessory", v) }
+
+    /** Launcher icon id (see AppIcons). */
+    var appIcon: String
+        get() = sp.getString("app_icon", "cyan") ?: "cyan"
+        set(v) = sp.edit { putString("app_icon", v) }
+
+    /** Puts the saved character style where every PixMascot reads it. */
+    fun applyMascot() {
+        io.pixdroid.core.ui.component.MascotStyleStore.current = io.pixdroid.core.ui.component.MascotStyle(
+            mascotPalette, io.pixdroid.core.ui.component.MascotAccessory.fromId(mascotAccessory)
+        )
+    }
+
     /** Package of the notes app that "add to my notes" opens; null = PixDroid's own notes (text files in the storage folder). */
     var notesPackage: String?
         get() = sp.getString("notes_pkg", null)
