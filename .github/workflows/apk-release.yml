@@ -1,0 +1,91 @@
+name: APK Release
+
+# Builds the arm64 phone APK and publishes it as a GitHub Release named after
+# the VERSION file. Runs whenever VERSION changes on main (or by hand).
+# Releases created with GITHUB_TOKEN also create the git tag, so no manual tagging.
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["VERSION"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build Go backend (arm64)
+        run: make build-android-arm64
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Same signing key as your installed app = updates install over it.
+      # Add secrets ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD,
+      # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Without them a throwaway key is
+      # generated and the APK must be installed fresh (uninstall the old one first).
+      - name: Prepare signing key
+        id: sign
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            STORE_PASSWORD=pixdroid-ci; KEY_ALIAS=ci; KEY_PASSWORD=pixdroid-ci
+            keytool -genkeypair -keystore release.keystore -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=PixDroid CI"
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+          fi
+          printf 'storeFile=release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleEmbeddedDebug
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          STABLE: ${{ steps.sign.outputs.stable }}
+        run: |
+          APK="PixDroid-${VERSION}-arm64.apk"
+          cp android/app/build/outputs/apk/embedded/debug/app-embedded-debug.apk "$APK"
+          NOTES="PixDroid ${VERSION} (arm64). Download the APK below and install it."
+          if [ "$STABLE" != "true" ]; then
+            NOTES="$NOTES Signed with a temporary CI key: uninstall the previous PixDroid first, or add the signing secrets to the repo so updates install over it."
+          fi
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "$APK" --clobber
+          else
+            gh release create "$VERSION" "$APK" --target "$GITHUB_SHA" \
+              --title "PixDroid ${VERSION}" --notes "$NOTES"
+          fi
