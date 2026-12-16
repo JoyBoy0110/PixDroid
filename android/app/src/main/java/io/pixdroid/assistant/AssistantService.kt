@@ -162,6 +162,12 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            // Adding the overlay without this permission throws and would crash the app.
+            io.pixdroid.AppLog.add("assist", "cannot show the overlay: 'Display over other apps' is not allowed for PixDroid")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         running = true
 
         startForeground(
@@ -174,7 +180,14 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         val mainWsClient: WebSocketClient by inject()
         connection.connect(mainWsClient.wsUrl)
 
-        addOverlay()
+        try {
+            addOverlay()
+        } catch (t: Throwable) {
+            io.pixdroid.AppLog.add("assist", "overlay failed: ${t.javaClass.simpleName}: ${t.message}")
+            shutdown()
+            return START_NOT_STICKY
+        }
+        io.pixdroid.AppLog.add("assist", "assistant overlay shown")
         assistantManager.start(serviceScope)
 
         return START_NOT_STICKY
@@ -302,6 +315,17 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             setContent {
                 PixDroidTheme {
                     val state by assistantManager.state.collectAsState()
+                    // Siri-style glow behind the pill; swells while listening and speaking.
+                    io.pixdroid.core.ui.component.SiriGlow(
+                        intensity = when (state.phase) {
+                            io.pixdroid.core.domain.model.VoicePhase.LISTENING -> 0.55f
+                            io.pixdroid.core.domain.model.VoicePhase.SPEAKING -> 1f
+                            io.pixdroid.core.domain.model.VoicePhase.THINKING, io.pixdroid.core.domain.model.VoicePhase.SENDING -> 0.7f
+                            io.pixdroid.core.domain.model.VoicePhase.ERROR -> 0.2f
+                            else -> 0.25f
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = if (overlayAtTop) Alignment.TopCenter else Alignment.BottomCenter

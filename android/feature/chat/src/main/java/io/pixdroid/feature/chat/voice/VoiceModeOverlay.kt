@@ -91,6 +91,14 @@ fun VoiceModeOverlay(
                     )
                 }
         ) {
+            io.pixdroid.core.ui.component.SiriGlow(
+                intensity = when (state.phase) {
+                    VoicePhase.LISTENING -> 0.55f
+                    VoicePhase.SPEAKING -> 1f
+                    VoicePhase.THINKING, VoicePhase.SENDING -> 0.7f
+                    else -> 0.25f
+                }
+            )
             IconButton(
                 onClick = onClose,
                 modifier = Modifier

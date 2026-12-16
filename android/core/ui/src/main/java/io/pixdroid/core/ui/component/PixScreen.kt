@@ -69,6 +69,7 @@ fun PixScreen(
                 )
             }
     ) {
+        AuroraBackground()
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {

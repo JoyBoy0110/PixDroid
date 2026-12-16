@@ -77,6 +77,7 @@ fun PreferencesScreen(
     onOpenDebug: () -> Unit = {},
     onOpenTools: () -> Unit = {},
     onOpenTranslate: () -> Unit = {},
+    onOpenRoutines: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -352,6 +353,25 @@ fun PreferencesScreen(
         GlassCard("Ratings") {
             Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
             Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        GlassCard("Assistant button") {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Text(
+                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
+                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
+                color = TextPrimary
+            )
+            Button(onClick = {
+                runCatching {
+                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) { Text("Open assistant settings") }
+        }
+
+        GlassCard("Routines") {
+            Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)
+            Button(onClick = onOpenRoutines) { Text("Open routines") }
         }
 
         GlassCard("Email to calendar") {

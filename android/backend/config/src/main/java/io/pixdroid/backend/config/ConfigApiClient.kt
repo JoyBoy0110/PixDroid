@@ -120,6 +120,21 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return if (isEvent) resp else null
     }
 
+    suspend fun getRoutines(): kotlinx.serialization.json.JsonArray {
+        return client.get("$baseUrl/api/routines") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    /** Replaces the whole routines list; the backend validates it and returns an error message on bad input. */
+    suspend fun saveRoutines(list: kotlinx.serialization.json.JsonArray) {
+        client.put("$baseUrl/api/routines") {
+            contentType(ContentType.Application.Json)
+            setBody(list)
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess()
+    }
+
     suspend fun clearDebugLog() {
         client.post("$baseUrl/api/debug/clear") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")

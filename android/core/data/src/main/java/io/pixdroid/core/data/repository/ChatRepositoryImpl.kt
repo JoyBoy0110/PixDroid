@@ -102,7 +102,7 @@ class ChatRepositoryImpl(
                         }
                         ensureConversation(
                             target,
-                            if (target == Conversation.DAILY_REVIEW_ID) "Daily review" else ""
+                            when (target) { Conversation.DAILY_REVIEW_ID -> "Daily review"; "routines" -> "Routines"; else -> "" }
                         )
                         messageDao.insert(MessageMapper.toEntity(dto, target))
                         conversationDao.touch(target, System.currentTimeMillis())

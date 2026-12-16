@@ -116,3 +116,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 2.5.0
 - **Translate** (Preferences → Translate): pick two languages, tap a microphone to speak in one and hear the other. Text mode detects the source language. Uses your configured LLM through a short, history-free call (`POST /api/translate`), so it is fast and cheap.
+
+### 2.6 – 2.9
+- **Screen reading** (`read_screen`): "what is on my screen?" / summarize or translate this page. Turn on Tools → Screen reading and the accessibility service. Photos and screenshots use the optional **Vision Model** setting (LLM settings) when an image is in the conversation.
+- **Email to calendar** (Preferences → Email to calendar, off by default): event-like email notifications become calendar events with a confirmation notification.
+- **Routines** (Preferences → Routines): saved multi-step instructions triggered by a phrase, the Run button, or a daily time (`GET/PUT /api/routines`).
+- **Assistant button**: PixDroid registers as a digital assistant (side-button long press / corner swipe).
+- **Look**: a Siri-style living glow in the wake-up overlay and voice mode, and a slowly drifting aurora behind the settings screens.
+- **Wake-up fix**: waking without "Display over other apps" used to crash; it now asks for the permission instead.

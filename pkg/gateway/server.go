@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/events"
+	"github.com/JoyBoy0110/pixdroid/pkg/routines"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
@@ -19,6 +20,7 @@ type Server struct {
 	server     *http.Server
 	onRestart  func()
 	translator func(ctx context.Context, text, from, to string) (string, error)
+	routines   *routines.Store
 	extractor  func(ctx context.Context, text string, now time.Time) (events.Event, error)
 }
 
@@ -41,6 +43,9 @@ func (s *Server) SetEventExtractor(fn func(ctx context.Context, text string, now
 	s.extractor = fn
 }
 
+// SetRoutines gives the gateway the routines store behind GET/PUT /api/routines.
+func (s *Server) SetRoutines(r *routines.Store) { s.routines = r }
+
 // Start begins listening for HTTP requests on the configured host:port.
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
@@ -51,6 +56,8 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/debug/tools", s.authMiddleware(s.handleDebugTools))
 	mux.HandleFunc("POST /api/debug/clear", s.authMiddleware(s.handleDebugClear))
 	mux.HandleFunc("POST /api/events/extract", s.authMiddleware(s.handleExtractEvent))
+	mux.HandleFunc("GET /api/routines", s.authMiddleware(s.handleGetRoutines))
+	mux.HandleFunc("PUT /api/routines", s.authMiddleware(s.handlePutRoutines))
 	mux.HandleFunc("POST /api/translate", s.authMiddleware(s.handleTranslate))
 	mux.HandleFunc("POST /api/setup/init", s.handleSetupInit)
 	mux.HandleFunc("PUT /api/setup/complete", s.authMiddleware(s.handleSetupComplete))

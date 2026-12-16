@@ -13,6 +13,7 @@ object NavRoutes {
     const val RATINGS = "ratings"
     const val DEBUG = "debug"
     const val TOOLS = "tools"
+    const val ROUTINES = "routines"
     const val TRANSLATE = "translate"
 
     fun appSettings(localOnly: Boolean = false): String =

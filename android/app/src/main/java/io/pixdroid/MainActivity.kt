@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
+                            onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {
@@ -115,6 +116,9 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(NavRoutes.TRANSLATE) {
                         io.pixdroid.prefs.TranslateScreen(onBack = { navController.popBackStack() })
+                    }
+                    composable(NavRoutes.ROUTINES) {
+                        io.pixdroid.prefs.RoutinesScreen(onBack = { navController.popBackStack() })
                     }
                     composable(NavRoutes.TOOLS) {
                         io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })

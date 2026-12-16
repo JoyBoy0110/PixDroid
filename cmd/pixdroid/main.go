@@ -34,6 +34,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/heartbeat"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/routines"
 	"github.com/JoyBoy0110/pixdroid/pkg/skills"
 	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 	"github.com/JoyBoy0110/pixdroid/pkg/translate"
@@ -648,6 +649,33 @@ func gatewayCmd() {
 			}
 			msgBus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: reviewChat(chatID), Content: text})
 		}
+		routineStore := routines.NewStore(cfg.DataPath())
+		gwServer.SetRoutines(routineStore)
+		agentLoop.RoutineResolver = routineStore.Resolve
+		go func() {
+			t := time.NewTicker(30 * time.Second)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					for _, r := range routineStore.DueNow() {
+						channel, chatID := agentLoop.LastMainChannel()
+						if channel == "" || chatID == "" {
+							continue
+						}
+						if i := strings.Index(chatID, "#"); i >= 0 {
+							chatID = chatID[:i]
+						}
+						chat := chatID + "#routines"
+						if out, err := agentLoop.ProcessHeartbeat(context.Background(), routines.Prompt(r), channel, chat); err == nil && strings.TrimSpace(out) != "" {
+							msgBus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: chat, Content: out})
+						}
+					}
+				}
+			}
+		}()
 		dailyReview.Start()
 		defer dailyReview.Stop()
 		if cfg.DailyReview.Enabled {

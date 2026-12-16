@@ -34,32 +34,34 @@ import (
 )
 
 type AgentLoop struct {
-	bus            *bus.MessageBus
-	provider       providers.LLMProvider
-	workspace      string
-	model          string
-	visionModel    string
-	maxTokens      int     // Maximum tokens for API response
-	temperature    float64 // Temperature for LLM (0 = not sent)
-	contextWindow  int     // Maximum context window size in tokens (for summarization)
-	maxIterations  int
-	sessions       *session.SessionManager
-	state          *state.Manager
-	contextBuilder *ContextBuilder
-	tools          *tools.ToolRegistry
-	userStore      *UserStore
-	running        atomic.Bool
-	migrationOnce  sync.Once
-	summarizing    sync.Map // Tracks which sessions are currently being summarized
-	channelManager *channels.Manager
-	rateLimiter    *rateLimiter
-	mcpManager     *mcp.Manager
-	activeProcs    map[string]*activeProcess
-	procsMu        sync.Mutex
-	mediaDir       string
-	queueMessages  bool
-	showErrors     bool
-	showWarnings   bool
+	bus         *bus.MessageBus
+	provider    providers.LLMProvider
+	workspace   string
+	model       string
+	visionModel string
+	// RoutineResolver turns a message that is exactly a saved routine trigger into its prompt.
+	RoutineResolver func(text string) (string, bool)
+	maxTokens       int     // Maximum tokens for API response
+	temperature     float64 // Temperature for LLM (0 = not sent)
+	contextWindow   int     // Maximum context window size in tokens (for summarization)
+	maxIterations   int
+	sessions        *session.SessionManager
+	state           *state.Manager
+	contextBuilder  *ContextBuilder
+	tools           *tools.ToolRegistry
+	userStore       *UserStore
+	running         atomic.Bool
+	migrationOnce   sync.Once
+	summarizing     sync.Map // Tracks which sessions are currently being summarized
+	channelManager  *channels.Manager
+	rateLimiter     *rateLimiter
+	mcpManager      *mcp.Manager
+	activeProcs     map[string]*activeProcess
+	procsMu         sync.Mutex
+	mediaDir        string
+	queueMessages   bool
+	showErrors      bool
+	showWarnings    bool
 }
 
 type activeProcess struct {
@@ -539,6 +541,13 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 			userMessage = fmt.Sprintf("[%s:%s]: %s", msg.Channel, msg.SenderID, msg.Content)
 		}
 		// WebSocket with no linked user: no prefix
+	}
+
+	if al.RoutineResolver != nil {
+		if prompt, ok := al.RoutineResolver(msg.Content); ok {
+			debuglog.Default.Addf("routine", "triggered by %q", msg.Content)
+			userMessage = prompt
+		}
 	}
 
 	// Process as user message

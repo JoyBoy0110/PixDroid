@@ -120,7 +120,12 @@ class WakeWordService : Service() {
     }
 
     private fun launchAssistant(heardName: String) {
+        val canOverlay = android.provider.Settings.canDrawOverlays(this)
+        if (!canOverlay) {
+            io.pixdroid.AppLog.add("wake", "overlay permission missing: asking through a notification")
+        }
         try {
+            if (!canOverlay) throw IllegalStateException("overlay permission missing")
             startForegroundService(Intent(this, AssistantService::class.java))
             return
         } catch (e: Exception) {
@@ -135,7 +140,7 @@ class WakeWordService : Service() {
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Heard \"$heardName\"")
-            .setContentText("Tap to talk to PixDroid")
+            .setContentText(if (canOverlay) "Tap to talk to PixDroid" else "Tap to allow 'Display over other apps', then say the name again")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setFullScreenIntent(open, true)
