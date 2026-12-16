@@ -21,6 +21,7 @@ type Server struct {
 	onRestart  func()
 	translator func(ctx context.Context, text, from, to string) (string, error)
 	routines   *routines.Store
+	models     ModelController
 	extractor  func(ctx context.Context, text string, now time.Time) (events.Event, error)
 }
 
@@ -56,6 +57,9 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/debug/tools", s.authMiddleware(s.handleDebugTools))
 	mux.HandleFunc("POST /api/debug/clear", s.authMiddleware(s.handleDebugClear))
 	mux.HandleFunc("POST /api/events/extract", s.authMiddleware(s.handleExtractEvent))
+	mux.HandleFunc("GET /api/models", s.authMiddleware(s.handleGetModels))
+	mux.HandleFunc("PUT /api/models", s.authMiddleware(s.handlePutModels))
+	mux.HandleFunc("POST /api/models/activate", s.authMiddleware(s.handleActivateModel))
 	mux.HandleFunc("GET /api/routines", s.authMiddleware(s.handleGetRoutines))
 	mux.HandleFunc("PUT /api/routines", s.authMiddleware(s.handlePutRoutines))
 	mux.HandleFunc("POST /api/translate", s.authMiddleware(s.handleTranslate))

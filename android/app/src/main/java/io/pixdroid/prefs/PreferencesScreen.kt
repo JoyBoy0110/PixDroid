@@ -80,6 +80,7 @@ fun PreferencesScreen(
     onOpenTools: () -> Unit = {},
     onOpenTranslate: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
+    onOpenModels: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
@@ -204,6 +205,11 @@ fun PreferencesScreen(
         }
 
         if (section == "assistant") {
+        GlassCard("Models") {
+            Text("Save several AI models, switch between them in one tap, and let PixDroid move to the next one by itself when one is rate limited or down.", color = TextPrimary)
+            Button(onClick = onOpenModels) { Text("Open models") }
+        }
+
         GlassCard("Personality") {
             Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
                 style = MaterialTheme.typography.bodySmall)

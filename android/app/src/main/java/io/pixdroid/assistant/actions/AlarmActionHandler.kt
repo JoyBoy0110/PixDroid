@@ -2,7 +2,11 @@ package io.pixdroid.assistant.actions
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.provider.AlarmClock
+import io.pixdroid.AppForeground
+import io.pixdroid.MainActivity
 import io.pixdroid.core.data.remote.dto.ToolRequest
 import io.pixdroid.core.data.remote.dto.ToolResponse
 
@@ -31,13 +35,12 @@ class AlarmActionHandler : ActionHandler {
             request.stringParam("message")?.let {
                 putExtra(AlarmClock.EXTRA_MESSAGE, it)
             }
-            val skipUi = request.boolParam("skip_ui") ?: true
-            putExtra(AlarmClock.EXTRA_SKIP_UI, skipUi)
+            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         io.pixdroid.prefs.PixPrefs.applyPreferredApp(context, intent, io.pixdroid.prefs.PixPrefs.from(context).alarmPackage)
 
-        return launchActivity(request, context, intent, "Alarm set for %02d:%02d".format(hour, minute))
+        return launchQuietly(request, context, intent, "Alarm set for %02d:%02d".format(hour, minute))
     }
 
     private fun handleSetTimer(request: ToolRequest, context: Context): ToolResponse {
@@ -49,13 +52,12 @@ class AlarmActionHandler : ActionHandler {
             request.stringParam("message")?.let {
                 putExtra(AlarmClock.EXTRA_MESSAGE, it)
             }
-            val skipUi = request.boolParam("skip_ui") ?: true
-            putExtra(AlarmClock.EXTRA_SKIP_UI, skipUi)
+            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         io.pixdroid.prefs.PixPrefs.applyPreferredApp(context, intent, io.pixdroid.prefs.PixPrefs.from(context).alarmPackage)
 
-        return launchActivity(request, context, intent, "Timer set for $duration seconds")
+        return launchQuietly(request, context, intent, "Timer set for $duration seconds")
     }
 
     private fun handleDismissAlarm(request: ToolRequest, context: Context): ToolResponse {
@@ -70,5 +72,27 @@ class AlarmActionHandler : ActionHandler {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return launchActivity(request, context, intent, "Showing alarms")
+    }
+
+    /**
+     * Setting an alarm/timer must not leave the clock app on screen. Some clock apps ignore
+     * EXTRA_SKIP_UI; if PixDroid was visible and the clock took over, bring PixDroid back.
+     */
+    private fun launchQuietly(request: ToolRequest, context: Context, intent: Intent, message: String): ToolResponse {
+        val wasVisible = AppForeground.visible
+        val response = launchActivity(request, context, intent, message)
+        if (response.success && wasVisible) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!AppForeground.visible) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(context, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                        )
+                    }
+                }
+            }, 900)
+        }
+        return response
     }
 }

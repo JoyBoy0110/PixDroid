@@ -88,15 +88,13 @@ var allActions = []androidAction{
 		{Name: "minute", Type: "integer", Desc: "Minute (0-59)", Required: true},
 		{Name: "message", Type: "string", Desc: "Alarm label"},
 		{Name: "days", Type: "string", Desc: "Repeating days as comma-separated (e.g. MO,TU,WE,TH,FR)"},
-		{Name: "skip_ui", Type: "boolean", Desc: "Skip alarm app UI (default true)"},
 	}},
 	{Name: "set_timer", Category: "alarm", Desc: "Set a countdown timer (requires duration_seconds)", Params: []androidParam{
 		{Name: "duration_seconds", Type: "integer", Desc: "Timer length in seconds (1-86400)", Required: true},
 		{Name: "message", Type: "string", Desc: "Timer label"},
-		{Name: "skip_ui", Type: "boolean", Desc: "Skip timer app UI (default true)"},
 	}},
 	{Name: "dismiss_alarm", Category: "alarm", Desc: "Dismiss a currently ringing alarm"},
-	{Name: "show_alarms", Category: "alarm", Desc: "Show the alarm list in the clock app"},
+	{Name: "show_alarms", Category: "alarm", Desc: "Open the clock app on the alarm list. ONLY when the user explicitly asks to see or edit their alarms; never to confirm an alarm you set"},
 
 	// ── Calendar ──
 	{Name: "create_event", Category: "calendar", Desc: "Create a calendar event (opens calendar app for confirmation)", Params: []androidParam{

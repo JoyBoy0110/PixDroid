@@ -16,6 +16,7 @@ object NavRoutes {
     const val TOOLS = "tools"
     const val PERMISSIONS = "permissions"
     const val ROUTINES = "routines"
+    const val MODELS = "models"
     const val TRANSLATE = "translate"
 
     fun appSettings(localOnly: Boolean = false): String =

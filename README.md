@@ -139,3 +139,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Preferences split into pages**: Get started, Assistant, Abilities, Defaults, Look, Data and help. The Preferences screen is now a short menu.
 - **Wake word hears sound-alikes** ("Hey picks" = "Hey Pix") and logs what the recognizer heard, why the listener paused, and recognizer errors (Debug → App events).
 - **Layout**: button and chip rows wrap instead of squeezing ("Clear", "App events"); the animated background is evenly tinted so no side looks washed out.
+
+### 2.12.0
+- **Saved models** (Preferences → Assistant → Models): save several AI models (name, model, key, base URL, optional vision model), tap **Use** to switch instantly with no restart, and reorder them. With **Automatic swap** on, if the active model is rate limited, down, times out or rejects the key, PixDroid tries the next saved model on its own and skips the failed one for 5 minutes. It never swaps after text has started streaming, so replies are not duplicated. API keys are never sent back to the app.
+- **Vision model now works**: the model chosen for turns with an image is really used (it was ignored before).
+- **Clock app no longer takes over**: setting an alarm or timer always asks the clock to stay hidden, the model can no longer turn that off, `show_alarms` is only for when you ask to see alarms, and if a clock app still jumps to the front PixDroid brings itself back.
+- **Seamless glow**: the animated glow and background loop with no jump where they restart.

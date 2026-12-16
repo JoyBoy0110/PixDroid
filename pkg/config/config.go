@@ -54,9 +54,29 @@ type LLMConfig struct {
 	BaseURL        string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
 }
 
+// ModelProfile is one saved model setup (provider/model, key, endpoint) the user can swap to.
+type ModelProfile struct {
+	Name        string `json:"name"`
+	Model       string `json:"model"`
+	APIKey      string `json:"api_key"`
+	BaseURL     string `json:"base_url"`
+	VisionModel string `json:"vision_model"`
+}
+
+// ModelsConfig holds the saved model profiles. When Profiles is empty the plain llm.* fields are used.
+type ModelsConfig struct {
+	Profiles []ModelProfile `json:"profiles"`
+	// Active is the profile used first.
+	Active string `json:"active"`
+	// AutoSwap moves on to the next profile when the active one fails (rate limit, outage, bad key).
+	AutoSwap bool `json:"auto_swap"`
+}
+
 type Config struct {
-	Version     int               `json:"version"`
-	LLM         LLMConfig         `json:"llm" label:"LLM"`
+	Version int       `json:"version"`
+	LLM     LLMConfig `json:"llm" label:"LLM"`
+	// Models are saved model profiles with quick/auto swap (Preferences → Models).
+	Models      ModelsConfig      `json:"models"`
 	Agents      AgentsConfig      `json:"agents" label:"Agent Defaults"`
 	Channels    ChannelsConfig    `json:"channels" label:"Messaging Channels"`
 	Gateway     GatewayConfig     `json:"gateway" label:"Gateway"`
@@ -404,6 +424,7 @@ type ToolsConfig struct {
 func DefaultConfig() *Config {
 	return &Config{
 		Version: ConfigVersion,
+		Models:  ModelsConfig{AutoSwap: true},
 		LLM: LLMConfig{
 			RetrySlowAfter: 10,
 			Model:          "",
@@ -593,6 +614,7 @@ func (c *Config) RUnlock() { c.mu.RUnlock() }
 func (c *Config) CopyFrom(src *Config) {
 	c.Version = src.Version
 	c.LLM = src.LLM
+	c.Models = src.Models
 	c.Agents = src.Agents
 	c.Channels = src.Channels
 	c.Gateway = src.Gateway

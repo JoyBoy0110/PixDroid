@@ -135,6 +135,31 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         }.ensureSuccess()
     }
 
+    /** Saved models: {"profiles":[{name,model,base_url,vision_model,has_key,active,cooling_seconds}],"auto_swap":bool}. */
+    suspend fun getModels(): JsonObject {
+        return client.get("$baseUrl/api/models") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    /** Replaces the saved models. An empty api_key keeps the key already saved under that name. */
+    suspend fun saveModels(body: JsonObject): JsonObject {
+        return client.put("$baseUrl/api/models") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
+    /** Switches the active model right away, no restart. */
+    suspend fun activateModel(name: String): JsonObject {
+        return client.post("$baseUrl/api/models/activate") {
+            contentType(ContentType.Application.Json)
+            setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
     suspend fun clearDebugLog() {
         client.post("$baseUrl/api/debug/clear") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")

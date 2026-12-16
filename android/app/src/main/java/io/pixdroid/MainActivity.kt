@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
                             onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
+                            onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {
@@ -134,6 +135,9 @@ class MainActivity : ComponentActivity() {
                     composable(NavRoutes.ROUTINES) {
                         io.pixdroid.prefs.RoutinesScreen(onBack = { navController.popBackStack() })
                     }
+                    composable(NavRoutes.MODELS) {
+                        io.pixdroid.prefs.ModelsScreen(onBack = { navController.popBackStack() })
+                    }
                     composable(NavRoutes.TOOLS) {
                         io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })
                     }
@@ -146,6 +150,7 @@ class MainActivity : ComponentActivity() {
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
                             onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
+                            onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {

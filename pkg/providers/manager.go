@@ -1,0 +1,270 @@
+package providers
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
+)
+
+// cooldown is how long a model that just failed is skipped before it is tried again.
+const cooldown = 5 * time.Minute
+
+type entry struct {
+	name   string
+	model  string
+	p      LLMProvider // guarded text model
+	vision LLMProvider // optional model used when the turn carries an image
+}
+
+// Manager is the LLMProvider the app uses. It holds the saved model profiles, lets the user
+// switch the active one instantly (SetActive, no restart) and, when auto-swap is on, moves on
+// to the next profile when a call fails with something a different model can fix
+// (rate limit, outage, bad key, unknown model, timeout).
+type Manager struct {
+	mu      sync.RWMutex
+	entries []entry
+	active  int
+	auto    bool
+	cool    map[string]time.Time
+}
+
+// ModelStatus describes one profile for the UI.
+type ModelStatus struct {
+	Name           string `json:"name"`
+	Model          string `json:"model"`
+	Active         bool   `json:"active"`
+	CoolingSeconds int    `json:"cooling_seconds"`
+}
+
+// NewManager builds the manager from cfg: the saved profiles, or the plain llm.* fields.
+func NewManager(cfg *config.Config) (*Manager, error) {
+	m := &Manager{cool: map[string]time.Time{}}
+	if err := m.Reload(cfg); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// Reload rebuilds the profiles from cfg (after the user edits them).
+func (m *Manager) Reload(cfg *config.Config) error {
+	after := time.Duration(cfg.LLM.RetrySlowAfter) * time.Second
+	profiles := cfg.Models.Profiles
+	if len(profiles) == 0 {
+		profiles = []config.ModelProfile{{
+			Name: "Default", Model: cfg.LLM.Model, APIKey: cfg.LLM.APIKey,
+			BaseURL: cfg.LLM.BaseURL, VisionModel: cfg.LLM.VisionModel,
+		}}
+	}
+	var entries []entry
+	var firstErr error
+	active := -1
+	for _, pr := range profiles {
+		p, err := NewAnyLLMAdapter(pr.Model, pr.APIKey, pr.BaseURL)
+		if err != nil {
+			if len(cfg.Models.Profiles) == 0 {
+				return err // single-model setup: surface the error as before
+			}
+			if firstErr == nil {
+				firstErr = fmt.Errorf("profile %q: %w", pr.Name, err)
+			}
+			continue // a broken saved profile must not take the others down
+		}
+		e := entry{name: pr.Name, model: pr.Model, p: Guard(p, after)}
+		if v := strings.TrimSpace(pr.VisionModel); v != "" && v != pr.Model {
+			if vp, err := NewAnyLLMAdapter(v, pr.APIKey, pr.BaseURL); err == nil {
+				e.vision = Guard(vp, after)
+			}
+		}
+		if pr.Name == cfg.Models.Active {
+			active = len(entries)
+		}
+		entries = append(entries, e)
+	}
+	if len(entries) == 0 {
+		if firstErr == nil {
+			firstErr = errors.New("no model configured")
+		}
+		return firstErr
+	}
+	if active < 0 {
+		active = 0
+	}
+	m.mu.Lock()
+	m.entries, m.active, m.auto = entries, active, cfg.Models.AutoSwap && len(entries) > 1
+	m.cool = map[string]time.Time{}
+	m.mu.Unlock()
+	return nil
+}
+
+// SetActive switches to the named profile immediately.
+func (m *Manager) SetActive(name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, e := range m.entries {
+		if e.name == name {
+			m.active = i
+			delete(m.cool, name)
+			debuglog.Default.Addf("model", "switched to %s (%s)", e.name, e.model)
+			return nil
+		}
+	}
+	return fmt.Errorf("no saved model named %q", name)
+}
+
+// Status lists the profiles with the active one and any cooling down.
+func (m *Manager) Status() []ModelStatus {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := make([]ModelStatus, 0, len(m.entries))
+	for i, e := range m.entries {
+		s := ModelStatus{Name: e.name, Model: e.model, Active: i == m.active}
+		if until, ok := m.cool[e.name]; ok {
+			if left := time.Until(until); left > 0 {
+				s.CoolingSeconds = int(left.Seconds()) + 1
+			}
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func (m *Manager) GetDefaultModel() string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.entries[m.active].model
+}
+
+// order returns the profiles to try, best first: the active one, then the rest in saved order;
+// profiles that failed recently go last. With auto-swap off only the active one is returned.
+func (m *Manager) order() []entry {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	first := m.entries[m.active]
+	if !m.auto {
+		return []entry{first}
+	}
+	now := time.Now()
+	var ready, cooling []entry
+	for i := 0; i < len(m.entries); i++ {
+		e := m.entries[(m.active+i)%len(m.entries)]
+		if until, ok := m.cool[e.name]; ok && now.Before(until) {
+			cooling = append(cooling, e)
+		} else {
+			ready = append(ready, e)
+		}
+	}
+	return append(ready, cooling...)
+}
+
+func (m *Manager) markFailed(name string) {
+	m.mu.Lock()
+	m.cool[name] = time.Now().Add(cooldown)
+	m.mu.Unlock()
+}
+
+func hasImage(messages []Message) bool {
+	for i := len(messages) - 1; i >= 0 && i >= len(messages)-3; i-- {
+		if len(messages[i].Media) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (e entry) pick(messages []Message) LLMProvider {
+	if e.vision != nil && hasImage(messages) {
+		return e.vision
+	}
+	return e.p
+}
+
+func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
+	var lastErr error
+	list := m.order()
+	for i, e := range list {
+		resp, err := e.pick(messages).Chat(ctx, messages, tools, model, options)
+		if err == nil {
+			return resp, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil || !swappable(err) || i == len(list)-1 {
+			return nil, err
+		}
+		m.markFailed(e.name)
+		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
+	}
+	return nil, lastErr
+}
+
+func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
+	var lastErr error
+	list := m.order()
+	for i, e := range list {
+		var gotOutput atomic.Bool
+		p := e.pick(messages)
+		var resp *LLMResponse
+		var err error
+		if sp, ok := p.(StreamingProvider); ok {
+			resp, err = sp.ChatStream(ctx, messages, tools, model, options, func(d string) {
+				gotOutput.Store(true)
+				onDelta(d)
+			})
+		} else {
+			resp, err = p.Chat(ctx, messages, tools, model, options)
+			if err == nil && resp != nil && resp.Content != "" {
+				onDelta(resp.Content)
+			}
+		}
+		if err == nil {
+			return resp, nil
+		}
+		lastErr = err
+		// Never swap once text has reached the user: the reply would be duplicated.
+		if ctx.Err() != nil || gotOutput.Load() || !swappable(err) || i == len(list)-1 {
+			return nil, err
+		}
+		m.markFailed(e.name)
+		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
+	}
+	return nil, lastErr
+}
+
+// swappable reports whether trying a different model could fix err. Errors caused by the
+// request itself (for example a prompt that is too long) are returned as they are.
+func swappable(err error) bool {
+	if err == nil || errors.Is(err, context.Canceled) {
+		return false
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	s := strings.ToLower(err.Error())
+	for _, k := range []string{
+		"429", "rate limit", "rate_limit", "quota", "exceeded", "overloaded", "capacity",
+		"500", "502", "503", "504", "unavailable", "internal server", "bad gateway",
+		"401", "403", "unauthorized", "forbidden", "invalid api key", "invalid_api_key", "authentication", "permission",
+		"404", "not found", "not_found", "model_not_found", "does not exist",
+		"timeout", "timed out", "deadline", "connection", "eof", "reset by peer", "no such host", "network",
+		"decommissioned", "deprecated", "tokens per",
+	} {
+		if strings.Contains(s, k) {
+			return true
+		}
+	}
+	return false
+}
+
+func short(err error) string {
+	s := strings.Join(strings.Fields(err.Error()), " ")
+	if len(s) > 120 {
+		s = s[:120] + "…"
+	}
+	return s
+}

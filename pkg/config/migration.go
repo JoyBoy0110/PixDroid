@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 11
+const ConfigVersion = 12
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -23,6 +23,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV8ToV9,
 		migrateV9ToV10,
 		migrateV10ToV11,
+		migrateV11ToV12,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -235,4 +236,9 @@ func disableActions(cfg *AndroidToolsConfig, disabled map[string]bool) {
 	if disabled["read_notifications"] {
 		cfg.Notifications.Actions.ReadNotifications = false
 	}
+}
+
+func migrateV11ToV12(cfg *Config) {
+	// Saved model profiles: swapping to the next one when a model fails is on by default.
+	cfg.Models.AutoSwap = true
 }

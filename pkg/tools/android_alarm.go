@@ -31,9 +31,6 @@ func validateAlarmParams(action string, args map[string]interface{}) (map[string
 		if days := toString(args["days"]); days != "" {
 			params["days"] = days
 		}
-		if skipUI, ok := toBool(args["skip_ui"]); ok {
-			params["skip_ui"] = skipUI
-		}
 
 	case "set_timer":
 		duration, ok := toInt(args["duration_seconds"])
@@ -43,9 +40,6 @@ func validateAlarmParams(action string, args map[string]interface{}) (map[string
 		params["duration_seconds"] = duration
 		if msg := toString(args["message"]); msg != "" {
 			params["message"] = msg
-		}
-		if skipUI, ok := toBool(args["skip_ui"]); ok {
-			params["skip_ui"] = skipUI
 		}
 
 	case "dismiss_alarm":

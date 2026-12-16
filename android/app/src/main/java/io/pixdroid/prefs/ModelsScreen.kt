@@ -1,0 +1,190 @@
+package io.pixdroid.prefs
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import io.pixdroid.backend.config.ConfigApiClient
+import io.pixdroid.core.ui.component.GlassCard
+import io.pixdroid.core.ui.component.PixScreen
+import io.pixdroid.core.ui.theme.TextPrimary
+import io.pixdroid.core.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.koin.compose.koinInject
+
+/** A saved model as the screen edits it. [apiKey] is blank unless the user typed a new one (blank keeps the saved key). */
+internal data class ModelItem(
+    val name: String,
+    val model: String,
+    val baseUrl: String = "",
+    val visionModel: String = "",
+    val apiKey: String = "",
+    val hasKey: Boolean = false,
+    val active: Boolean = false,
+    val cooling: Int = 0,
+)
+
+internal fun parseModels(o: JsonObject): Pair<List<ModelItem>, Boolean> {
+    val list = (o["profiles"] as? JsonArray).orEmpty().map { e ->
+        val p = e.jsonObject
+        ModelItem(
+            name = p["name"]?.jsonPrimitive?.content.orEmpty(),
+            model = p["model"]?.jsonPrimitive?.content.orEmpty(),
+            baseUrl = p["base_url"]?.jsonPrimitive?.content.orEmpty(),
+            visionModel = p["vision_model"]?.jsonPrimitive?.content.orEmpty(),
+            hasKey = p["has_key"]?.jsonPrimitive?.booleanOrNull == true,
+            active = p["active"]?.jsonPrimitive?.booleanOrNull == true,
+            cooling = p["cooling_seconds"]?.jsonPrimitive?.intOrNull ?: 0,
+        )
+    }
+    return list to (o["auto_swap"]?.jsonPrimitive?.booleanOrNull ?: true)
+}
+
+internal fun modelsToJson(items: List<ModelItem>, auto: Boolean): JsonObject = JsonObject(
+    mapOf(
+        "profiles" to JsonArray(items.map {
+            JsonObject(
+                mapOf(
+                    "name" to JsonPrimitive(it.name.trim()),
+                    "model" to JsonPrimitive(it.model.trim()),
+                    "base_url" to JsonPrimitive(it.baseUrl.trim()),
+                    "vision_model" to JsonPrimitive(it.visionModel.trim()),
+                    "api_key" to JsonPrimitive(it.apiKey.trim()),
+                )
+            )
+        }),
+        "active" to JsonPrimitive(items.firstOrNull { it.active }?.name ?: items.firstOrNull()?.name.orEmpty()),
+        "auto_swap" to JsonPrimitive(auto),
+    )
+)
+
+private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun ModelsScreen(onBack: () -> Unit) {
+    val api: ConfigApiClient = koinInject()
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<ModelItem>>(emptyList()) }
+    var auto by remember { mutableStateOf(true) }
+    var status by remember { mutableStateOf("Loading…") }
+    var draft by remember { mutableStateOf(ModelItem("", "")) }
+    var editing by remember { mutableStateOf(false) }
+
+    fun apply(o: JsonObject, note: String) {
+        val (list, a) = parseModels(o)
+        items = list; auto = a
+        status = note.ifEmpty { if (list.isEmpty()) "No saved models yet. The model from the LLM settings keeps working." else "" }
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching { api.getModels() }
+            .onSuccess { apply(it, "") }
+            .onFailure { status = "Could not reach the backend: ${it.message}" }
+    }
+    // Keep the "cooling down" counters fresh while the screen is open.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            runCatching { api.getModels() }.onSuccess { o -> val (list, a) = parseModels(o); items = list; auto = a }
+        }
+    }
+
+    fun save(list: List<ModelItem>, a: Boolean, note: String = "Saved.") {
+        scope.launch {
+            runCatching { api.saveModels(modelsToJson(list, a)) }
+                .onSuccess { apply(it, note) }
+                .onFailure { status = "Could not save: ${it.message}" }
+        }
+    }
+
+    PixScreen(title = "Models", onBack = onBack) {
+        Text(
+            "Save the AI models you use. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
+                "model is rate limited, down or rejects the key, PixDroid tries the next saved model on its own and " +
+                "skips the failed one for 5 minutes. Order matters: the list is the fallback order after the active one.",
+            color = TextSecondary
+        )
+        GlassCard("Automatic swap") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = auto, onCheckedChange = { auto = it; if (items.isNotEmpty()) save(items, it) })
+                Text(if (auto) "On: fall back to the next model when one fails" else "Off: only the active model is used", color = TextPrimary)
+            }
+        }
+        if (status.isNotEmpty()) Text(status, color = TextSecondary)
+        items.forEachIndexed { idx, m ->
+            GlassCard(m.name + if (m.active) "  ·  active" else "") {
+                Text(m.model, color = TextPrimary)
+                if (m.baseUrl.isNotBlank()) Text(m.baseUrl, color = TextSecondary)
+                if (m.visionModel.isNotBlank()) Text("Vision: ${m.visionModel}", color = TextSecondary)
+                if (!m.hasKey) Text("No API key saved", color = TextSecondary)
+                if (m.cooling > 0) Text("Failed recently, skipped for ${m.cooling / 60 + 1} min", color = TextSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!m.active) {
+                        Button(onClick = {
+                            scope.launch {
+                                runCatching { api.activateModel(m.name) }
+                                    .onSuccess { apply(it, "Now using ${m.name}.") }
+                                    .onFailure { status = "Could not switch: ${it.message}" }
+                            }
+                        }) { Text("Use") }
+                    }
+                    OutlinedButton(onClick = { draft = m; editing = true }) { Text("Edit") }
+                    if (idx > 0) OutlinedButton(onClick = {
+                        save(items.toMutableList().also { it.add(idx - 1, it.removeAt(idx)) }, auto, "Order changed.")
+                    }) { Text("Up") }
+                    OutlinedButton(onClick = {
+                        val rest = items.filterIndexed { i, _ -> i != idx }
+                        val fixed = if (m.active && rest.isNotEmpty()) rest.mapIndexed { i, r -> r.copy(active = i == 0) } else rest
+                        save(fixed, auto, "Deleted.")
+                    }) { Text("Delete") }
+                }
+            }
+        }
+        GlassCard(if (editing) "Edit model" else "Add a model") {
+            OutlinedTextField(draft.name, { draft = draft.copy(name = it.take(40)) }, Modifier.fillMaxWidth(), label = { Text("Name (e.g. Fast, Smart)") }, singleLine = true, enabled = !editing)
+            OutlinedTextField(draft.model, { draft = draft.copy(model = it) }, Modifier.fillMaxWidth(), label = { Text("Model (e.g. openai/gpt-oss-120b)") }, singleLine = true)
+            OutlinedTextField(
+                draft.apiKey, { draft = draft.copy(apiKey = it) }, Modifier.fillMaxWidth(),
+                label = { Text(if (editing && draft.hasKey) "API key (leave blank to keep the saved one)" else "API key") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation()
+            )
+            OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
+            OutlinedTextField(draft.visionModel, { draft = draft.copy(visionModel = it) }, Modifier.fillMaxWidth(), label = { Text("Vision model (optional)") }, singleLine = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = draft.name.isNotBlank() && draft.model.isNotBlank(), onClick = {
+                    val next = if (editing) items.map { if (it.name == draft.name) draft.copy(active = it.active) else it }
+                    else items + draft.copy(active = items.isEmpty())
+                    save(next, auto)
+                    draft = ModelItem("", ""); editing = false
+                }) { Text(if (editing) "Save changes" else "Add model") }
+                if (editing) OutlinedButton(onClick = { draft = ModelItem("", ""); editing = false }) { Text("Cancel") }
+                else OutlinedButton(onClick = { draft = GROQ }) { Text("Use Groq example") }
+            }
+        }
+    }
+}

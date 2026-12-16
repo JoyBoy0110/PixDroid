@@ -1,0 +1,185 @@
+package gateway
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+)
+
+// ModelController is what the gateway needs from the model manager.
+type ModelController interface {
+	Status() []providers.ModelStatus
+	SetActive(name string) error
+	Reload(cfg *config.Config) error
+}
+
+// SetModels gives the gateway the model manager behind /api/models.
+func (s *Server) SetModels(m ModelController) { s.models = m }
+
+type modelProfileOut struct {
+	Name           string `json:"name"`
+	Model          string `json:"model"`
+	BaseURL        string `json:"base_url"`
+	VisionModel    string `json:"vision_model"`
+	HasKey         bool   `json:"has_key"`
+	Active         bool   `json:"active"`
+	CoolingSeconds int    `json:"cooling_seconds"`
+}
+
+type modelsOut struct {
+	Profiles []modelProfileOut `json:"profiles"`
+	AutoSwap bool              `json:"auto_swap"`
+}
+
+func (s *Server) modelsView() modelsOut {
+	s.cfg.RLock()
+	profiles := append([]config.ModelProfile(nil), s.cfg.Models.Profiles...)
+	auto := s.cfg.Models.AutoSwap
+	active := s.cfg.Models.Active
+	s.cfg.RUnlock()
+
+	cooling := map[string]int{}
+	if s.models != nil {
+		for _, st := range s.models.Status() {
+			cooling[st.Name] = st.CoolingSeconds
+			if st.Active {
+				active = st.Name
+			}
+		}
+	}
+	out := modelsOut{Profiles: []modelProfileOut{}, AutoSwap: auto}
+	for _, p := range profiles {
+		out.Profiles = append(out.Profiles, modelProfileOut{
+			Name: p.Name, Model: p.Model, BaseURL: p.BaseURL, VisionModel: p.VisionModel,
+			HasKey: p.APIKey != "", Active: p.Name == active, CoolingSeconds: cooling[p.Name],
+		})
+	}
+	return out
+}
+
+// GET /api/models → saved profiles (keys are never sent back), which is active, auto-swap.
+func (s *Server) handleGetModels(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.modelsView())
+}
+
+type modelsIn struct {
+	Profiles []config.ModelProfile `json:"profiles"`
+	Active   string                `json:"active"`
+	AutoSwap bool                  `json:"auto_swap"`
+}
+
+// PUT /api/models replaces the saved profiles. An empty api_key keeps the key already saved
+// under the same name. No restart: the new list is live as soon as this returns.
+func (s *Server) handlePutModels(w http.ResponseWriter, r *http.Request) {
+	var in modelsIn
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	s.cfg.RLock()
+	old := map[string]config.ModelProfile{}
+	for _, p := range s.cfg.Models.Profiles {
+		old[p.Name] = p
+	}
+	s.cfg.RUnlock()
+
+	seen := map[string]bool{}
+	for i := range in.Profiles {
+		p := &in.Profiles[i]
+		p.Name = strings.TrimSpace(p.Name)
+		p.Model = strings.TrimSpace(p.Model)
+		p.BaseURL = strings.TrimSpace(p.BaseURL)
+		p.VisionModel = strings.TrimSpace(p.VisionModel)
+		if p.Name == "" || p.Model == "" {
+			writeJSONError(w, http.StatusBadRequest, "every model needs a name and a model")
+			return
+		}
+		if seen[p.Name] {
+			writeJSONError(w, http.StatusBadRequest, fmt.Sprintf("two models are named %q", p.Name))
+			return
+		}
+		seen[p.Name] = true
+		if p.APIKey == "" {
+			p.APIKey = old[p.Name].APIKey
+		}
+	}
+	if len(in.Profiles) > 0 && !seen[in.Active] {
+		in.Active = in.Profiles[0].Name
+	}
+
+	s.cfg.Lock()
+	next := copyConfig(s.cfg)
+	next.Models = config.ModelsConfig{Profiles: in.Profiles, Active: in.Active, AutoSwap: in.AutoSwap}
+	mirrorActive(next)
+	// Build the providers from the new settings before saving, so a bad entry is refused.
+	var err error
+	if s.models != nil {
+		err = s.models.Reload(next)
+	}
+	if err == nil {
+		err = config.SaveConfigLocked(s.configPath, next)
+	}
+	if err == nil {
+		s.cfg.CopyFrom(next)
+	}
+	s.cfg.Unlock()
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, s.modelsView())
+}
+
+// POST /api/models/activate {"name":"..."} switches the active model instantly.
+func (s *Server) handleActivateModel(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil || in.Name == "" {
+		writeJSONError(w, http.StatusBadRequest, "name required")
+		return
+	}
+	if s.models == nil {
+		writeJSONError(w, http.StatusServiceUnavailable, "no LLM provider is configured")
+		return
+	}
+	if err := s.models.SetActive(in.Name); err != nil {
+		writeJSONError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	s.cfg.Lock()
+	next := copyConfig(s.cfg)
+	next.Models.Active = in.Name
+	mirrorActive(next)
+	err := config.SaveConfigLocked(s.configPath, next)
+	if err == nil {
+		s.cfg.CopyFrom(next)
+	}
+	s.cfg.Unlock()
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "switched, but could not save: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, s.modelsView())
+}
+
+// mirrorActive copies the active profile into llm.* so the plain LLM settings stay in step.
+func mirrorActive(c *config.Config) {
+	for _, p := range c.Models.Profiles {
+		if p.Name == c.Models.Active {
+			c.LLM.Model, c.LLM.APIKey, c.LLM.BaseURL, c.LLM.VisionModel = p.Model, p.APIKey, p.BaseURL, p.VisionModel
+			return
+		}
+	}
+}
+
+func copyConfig(c *config.Config) *config.Config {
+	n := &config.Config{}
+	n.CopyFrom(c)
+	return n
+}

@@ -535,6 +535,9 @@ func gatewayCmd() {
 	// (Gateway + Channels available, but no AgentLoop).
 	provider, providerErr := providers.CreateProvider(cfg)
 	if providerErr == nil {
+		if mgr, ok := provider.(*providers.Manager); ok {
+			gwServer.SetModels(mgr)
+		}
 		gwServer.SetEventExtractor(func(ctx context.Context, text string, now time.Time) (events.Event, error) {
 			return events.Extract(ctx, provider, cfg.LLM.Model, text, now)
 		})
