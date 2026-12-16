@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 type Session struct {

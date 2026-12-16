@@ -1,0 +1,146 @@
+package io.pixdroid.feature.chat.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import io.pixdroid.feature.chat.R
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
+import com.mikepenz.markdown.m3.markdownTypography
+import io.pixdroid.core.domain.model.ChatMessage
+import io.pixdroid.core.domain.model.MessageSender
+import io.pixdroid.core.ui.theme.AgentBubble
+import io.pixdroid.core.ui.theme.AgentBubbleBorder
+import io.pixdroid.core.ui.theme.TextPrimary
+import io.pixdroid.core.ui.theme.UserBubble
+import io.pixdroid.core.ui.theme.UserBubbleBorder
+import java.io.File
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MessageBubble(
+    message: ChatMessage,
+    onEdit: (String) -> Unit = {},
+    onReuse: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val isUser = message.sender == MessageSender.USER
+    val alignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
+    val bubbleColor = if (isUser) UserBubble else AgentBubble
+    val borderColor = if (isUser) UserBubbleBorder else AgentBubbleBorder
+    val shape = RoundedCornerShape(
+        topStart = 20.dp,
+        topEnd = 20.dp,
+        bottomStart = if (isUser) 20.dp else 4.dp,
+        bottomEnd = if (isUser) 4.dp else 20.dp
+    )
+
+    var menuOpen by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp),
+        contentAlignment = alignment
+    ) {
+        Surface(
+            shape = shape,
+            color = bubbleColor,
+            border = BorderStroke(0.5.dp, borderColor),
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = { if (message.content.isNotEmpty()) menuOpen = true }
+                )
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                message.images.forEach { imageData ->
+                    val ratio = if (imageData.width > 0 && imageData.height > 0) {
+                        imageData.width.toFloat() / imageData.height.toFloat()
+                    } else 1f
+
+                    AsyncImage(
+                        model = File(imageData.path),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .heightIn(max = 360.dp)
+                            .aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 0.75f),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                if (message.content.isNotEmpty()) {
+                    val baseStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary)
+                    Markdown(
+                        content = message.content,
+                        colors = markdownColor(text = TextPrimary),
+                        typography = markdownTypography(
+                            h1 = baseStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
+                            h2 = baseStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
+                            h3 = baseStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+                            h4 = baseStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+                            h5 = baseStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
+                            h6 = baseStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+                            paragraph = baseStyle,
+                        ),
+                    )
+                }
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_copy)) },
+                onClick = {
+                    clipboard.setText(AnnotatedString(message.content))
+                    menuOpen = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_edit)) },
+                onClick = {
+                    onEdit(message.content)
+                    menuOpen = false
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_reuse)) },
+                onClick = {
+                    onReuse(message.content)
+                    menuOpen = false
+                }
+            )
+        }
+    }
+}

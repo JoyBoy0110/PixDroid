@@ -3,7 +3,7 @@ package tools
 import (
 	"strings"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 // androidAction describes a single action available in the android tool.

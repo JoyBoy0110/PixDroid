@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/caarlos0/env/v11"
@@ -44,9 +45,9 @@ func (f *FlexibleStringSlice) UnmarshalJSON(data []byte) error {
 }
 
 type LLMConfig struct {
-	Model   string `json:"model" label:"Model" env:"CLAWDROID_LLM_MODEL"`
-	APIKey  string `json:"api_key" label:"API Key" env:"CLAWDROID_LLM_API_KEY"`
-	BaseURL string `json:"base_url" label:"Base URL" env:"CLAWDROID_LLM_BASE_URL"`
+	Model   string `json:"model" label:"Model" env:"PIXDROID_LLM_MODEL"`
+	APIKey  string `json:"api_key" label:"API Key" env:"PIXDROID_LLM_API_KEY"`
+	BaseURL string `json:"base_url" label:"Base URL" env:"PIXDROID_LLM_BASE_URL"`
 }
 
 type Config struct {
@@ -66,16 +67,16 @@ type AgentsConfig struct {
 }
 
 type AgentDefaults struct {
-	Workspace           string  `json:"workspace" label:"Workspace" env:"CLAWDROID_AGENTS_DEFAULTS_WORKSPACE"`
-	DataDir             string  `json:"data_dir" label:"Data Directory" env:"CLAWDROID_AGENTS_DEFAULTS_DATA_DIR"`
-	RestrictToWorkspace bool    `json:"restrict_to_workspace" label:"Restrict to Workspace" env:"CLAWDROID_AGENTS_DEFAULTS_RESTRICT_TO_WORKSPACE"`
-	MaxTokens           int     `json:"max_tokens" label:"Max Tokens" env:"CLAWDROID_AGENTS_DEFAULTS_MAX_TOKENS"`
-	ContextWindow       int     `json:"context_window" label:"Context Window" env:"CLAWDROID_AGENTS_DEFAULTS_CONTEXT_WINDOW"`
-	Temperature         float64 `json:"temperature" label:"Temperature" env:"CLAWDROID_AGENTS_DEFAULTS_TEMPERATURE"`
-	MaxToolIterations   int     `json:"max_tool_iterations" label:"Max Tool Iterations" env:"CLAWDROID_AGENTS_DEFAULTS_MAX_TOOL_ITERATIONS"`
-	QueueMessages       bool    `json:"queue_messages" label:"Queue Messages" env:"CLAWDROID_AGENTS_DEFAULTS_QUEUE_MESSAGES"`
-	ShowErrors          bool    `json:"show_errors" label:"Show Errors" env:"CLAWDROID_AGENTS_DEFAULTS_SHOW_ERRORS"`
-	ShowWarnings        bool    `json:"show_warnings" label:"Show Warnings" env:"CLAWDROID_AGENTS_DEFAULTS_SHOW_WARNINGS"`
+	Workspace           string  `json:"workspace" label:"Workspace" env:"PIXDROID_AGENTS_DEFAULTS_WORKSPACE"`
+	DataDir             string  `json:"data_dir" label:"Data Directory" env:"PIXDROID_AGENTS_DEFAULTS_DATA_DIR"`
+	RestrictToWorkspace bool    `json:"restrict_to_workspace" label:"Restrict to Workspace" env:"PIXDROID_AGENTS_DEFAULTS_RESTRICT_TO_WORKSPACE"`
+	MaxTokens           int     `json:"max_tokens" label:"Max Tokens" env:"PIXDROID_AGENTS_DEFAULTS_MAX_TOKENS"`
+	ContextWindow       int     `json:"context_window" label:"Context Window" env:"PIXDROID_AGENTS_DEFAULTS_CONTEXT_WINDOW"`
+	Temperature         float64 `json:"temperature" label:"Temperature" env:"PIXDROID_AGENTS_DEFAULTS_TEMPERATURE"`
+	MaxToolIterations   int     `json:"max_tool_iterations" label:"Max Tool Iterations" env:"PIXDROID_AGENTS_DEFAULTS_MAX_TOOL_ITERATIONS"`
+	QueueMessages       bool    `json:"queue_messages" label:"Queue Messages" env:"PIXDROID_AGENTS_DEFAULTS_QUEUE_MESSAGES"`
+	ShowErrors          bool    `json:"show_errors" label:"Show Errors" env:"PIXDROID_AGENTS_DEFAULTS_SHOW_ERRORS"`
+	ShowWarnings        bool    `json:"show_warnings" label:"Show Warnings" env:"PIXDROID_AGENTS_DEFAULTS_SHOW_WARNINGS"`
 }
 
 type ChannelsConfig struct {
@@ -88,74 +89,74 @@ type ChannelsConfig struct {
 }
 
 type WhatsAppConfig struct {
-	Enabled   bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_WHATSAPP_ENABLED"`
-	BridgeURL string              `json:"bridge_url" label:"Bridge URL" env:"CLAWDROID_CHANNELS_WHATSAPP_BRIDGE_URL"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_WHATSAPP_ALLOW_FROM"`
+	Enabled   bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_WHATSAPP_ENABLED"`
+	BridgeURL string              `json:"bridge_url" label:"Bridge URL" env:"PIXDROID_CHANNELS_WHATSAPP_BRIDGE_URL"`
+	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_WHATSAPP_ALLOW_FROM"`
 }
 
 type TelegramConfig struct {
-	Enabled   bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_TELEGRAM_ENABLED"`
-	Token     string              `json:"token" label:"Token" env:"CLAWDROID_CHANNELS_TELEGRAM_TOKEN"`
-	Proxy     string              `json:"proxy" label:"Proxy" env:"CLAWDROID_CHANNELS_TELEGRAM_PROXY"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_TELEGRAM_ALLOW_FROM"`
+	Enabled   bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_TELEGRAM_ENABLED"`
+	Token     string              `json:"token" label:"Token" env:"PIXDROID_CHANNELS_TELEGRAM_TOKEN"`
+	Proxy     string              `json:"proxy" label:"Proxy" env:"PIXDROID_CHANNELS_TELEGRAM_PROXY"`
+	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_TELEGRAM_ALLOW_FROM"`
 }
 
 type DiscordConfig struct {
-	Enabled   bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_DISCORD_ENABLED"`
-	Token     string              `json:"token" label:"Token" env:"CLAWDROID_CHANNELS_DISCORD_TOKEN"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_DISCORD_ALLOW_FROM"`
+	Enabled   bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_DISCORD_ENABLED"`
+	Token     string              `json:"token" label:"Token" env:"PIXDROID_CHANNELS_DISCORD_TOKEN"`
+	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_DISCORD_ALLOW_FROM"`
 }
 
 type SlackConfig struct {
-	Enabled   bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_SLACK_ENABLED"`
-	BotToken  string              `json:"bot_token" label:"Bot Token" env:"CLAWDROID_CHANNELS_SLACK_BOT_TOKEN"`
-	AppToken  string              `json:"app_token" label:"App Token" env:"CLAWDROID_CHANNELS_SLACK_APP_TOKEN"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_SLACK_ALLOW_FROM"`
+	Enabled   bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_SLACK_ENABLED"`
+	BotToken  string              `json:"bot_token" label:"Bot Token" env:"PIXDROID_CHANNELS_SLACK_BOT_TOKEN"`
+	AppToken  string              `json:"app_token" label:"App Token" env:"PIXDROID_CHANNELS_SLACK_APP_TOKEN"`
+	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_SLACK_ALLOW_FROM"`
 }
 
 type LINEConfig struct {
-	Enabled            bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_LINE_ENABLED"`
-	ChannelSecret      string              `json:"channel_secret" label:"Channel Secret" env:"CLAWDROID_CHANNELS_LINE_CHANNEL_SECRET"`
-	ChannelAccessToken string              `json:"channel_access_token" label:"Channel Access Token" env:"CLAWDROID_CHANNELS_LINE_CHANNEL_ACCESS_TOKEN"`
-	WebhookHost        string              `json:"webhook_host" label:"Webhook Host" env:"CLAWDROID_CHANNELS_LINE_WEBHOOK_HOST"`
-	WebhookPort        int                 `json:"webhook_port" label:"Webhook Port" env:"CLAWDROID_CHANNELS_LINE_WEBHOOK_PORT"`
-	WebhookPath        string              `json:"webhook_path" label:"Webhook Path" env:"CLAWDROID_CHANNELS_LINE_WEBHOOK_PATH"`
-	AllowFrom          FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_LINE_ALLOW_FROM"`
+	Enabled            bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_LINE_ENABLED"`
+	ChannelSecret      string              `json:"channel_secret" label:"Channel Secret" env:"PIXDROID_CHANNELS_LINE_CHANNEL_SECRET"`
+	ChannelAccessToken string              `json:"channel_access_token" label:"Channel Access Token" env:"PIXDROID_CHANNELS_LINE_CHANNEL_ACCESS_TOKEN"`
+	WebhookHost        string              `json:"webhook_host" label:"Webhook Host" env:"PIXDROID_CHANNELS_LINE_WEBHOOK_HOST"`
+	WebhookPort        int                 `json:"webhook_port" label:"Webhook Port" env:"PIXDROID_CHANNELS_LINE_WEBHOOK_PORT"`
+	WebhookPath        string              `json:"webhook_path" label:"Webhook Path" env:"PIXDROID_CHANNELS_LINE_WEBHOOK_PATH"`
+	AllowFrom          FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_LINE_ALLOW_FROM"`
 }
 
 type WebSocketConfig struct {
-	Enabled   bool                `json:"enabled" label:"Enabled" env:"CLAWDROID_CHANNELS_WEBSOCKET_ENABLED"`
-	Host      string              `json:"host" label:"Host" env:"CLAWDROID_CHANNELS_WEBSOCKET_HOST"`
-	Port      int                 `json:"port" label:"Port" env:"CLAWDROID_CHANNELS_WEBSOCKET_PORT"`
-	Path      string              `json:"path" label:"Path" env:"CLAWDROID_CHANNELS_WEBSOCKET_PATH"`
-	APIKey    string              `json:"api_key" label:"API Key" env:"CLAWDROID_CHANNELS_WEBSOCKET_API_KEY"`
-	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"CLAWDROID_CHANNELS_WEBSOCKET_ALLOW_FROM"`
+	Enabled   bool                `json:"enabled" label:"Enabled" env:"PIXDROID_CHANNELS_WEBSOCKET_ENABLED"`
+	Host      string              `json:"host" label:"Host" env:"PIXDROID_CHANNELS_WEBSOCKET_HOST"`
+	Port      int                 `json:"port" label:"Port" env:"PIXDROID_CHANNELS_WEBSOCKET_PORT"`
+	Path      string              `json:"path" label:"Path" env:"PIXDROID_CHANNELS_WEBSOCKET_PATH"`
+	APIKey    string              `json:"api_key" label:"API Key" env:"PIXDROID_CHANNELS_WEBSOCKET_API_KEY"`
+	AllowFrom FlexibleStringSlice `json:"allow_from" label:"Allow From" env:"PIXDROID_CHANNELS_WEBSOCKET_ALLOW_FROM"`
 }
 
 type HeartbeatConfig struct {
-	Enabled  bool `json:"enabled" label:"Enabled" env:"CLAWDROID_HEARTBEAT_ENABLED"`
-	Interval int  `json:"interval" label:"Interval" env:"CLAWDROID_HEARTBEAT_INTERVAL"` // minutes, min 5
+	Enabled  bool `json:"enabled" label:"Enabled" env:"PIXDROID_HEARTBEAT_ENABLED"`
+	Interval int  `json:"interval" label:"Interval" env:"PIXDROID_HEARTBEAT_INTERVAL"` // minutes, min 5
 }
 
 type RateLimitsConfig struct {
-	MaxToolCallsPerMinute int `json:"max_tool_calls_per_minute" label:"Max Tool Calls Per Minute" env:"CLAWDROID_RATE_LIMITS_MAX_TOOL_CALLS_PER_MINUTE"` // 0 = unlimited
-	MaxRequestsPerMinute  int `json:"max_requests_per_minute" label:"Max Requests Per Minute" env:"CLAWDROID_RATE_LIMITS_MAX_REQUESTS_PER_MINUTE"`       // 0 = unlimited
+	MaxToolCallsPerMinute int `json:"max_tool_calls_per_minute" label:"Max Tool Calls Per Minute" env:"PIXDROID_RATE_LIMITS_MAX_TOOL_CALLS_PER_MINUTE"` // 0 = unlimited
+	MaxRequestsPerMinute  int `json:"max_requests_per_minute" label:"Max Requests Per Minute" env:"PIXDROID_RATE_LIMITS_MAX_REQUESTS_PER_MINUTE"`       // 0 = unlimited
 }
 
 type GatewayConfig struct {
-	Port   int    `json:"port" label:"Port" env:"CLAWDROID_GATEWAY_PORT"`
-	APIKey string `json:"api_key" label:"API Key" env:"CLAWDROID_GATEWAY_API_KEY"`
+	Port   int    `json:"port" label:"Port" env:"PIXDROID_GATEWAY_PORT"`
+	APIKey string `json:"api_key" label:"API Key" env:"PIXDROID_GATEWAY_API_KEY"`
 }
 
 type BraveConfig struct {
-	Enabled    bool   `json:"enabled" label:"Enabled" env:"CLAWDROID_TOOLS_WEB_BRAVE_ENABLED"`
-	APIKey     string `json:"api_key" label:"API Key" env:"CLAWDROID_TOOLS_WEB_BRAVE_API_KEY"`
-	MaxResults int    `json:"max_results" label:"Max Results" env:"CLAWDROID_TOOLS_WEB_BRAVE_MAX_RESULTS"`
+	Enabled    bool   `json:"enabled" label:"Enabled" env:"PIXDROID_TOOLS_WEB_BRAVE_ENABLED"`
+	APIKey     string `json:"api_key" label:"API Key" env:"PIXDROID_TOOLS_WEB_BRAVE_API_KEY"`
+	MaxResults int    `json:"max_results" label:"Max Results" env:"PIXDROID_TOOLS_WEB_BRAVE_MAX_RESULTS"`
 }
 
 type DuckDuckGoConfig struct {
-	Enabled    bool `json:"enabled" label:"Enabled" env:"CLAWDROID_TOOLS_WEB_DUCKDUCKGO_ENABLED"`
-	MaxResults int  `json:"max_results" label:"Max Results" env:"CLAWDROID_TOOLS_WEB_DUCKDUCKGO_MAX_RESULTS"`
+	Enabled    bool `json:"enabled" label:"Enabled" env:"PIXDROID_TOOLS_WEB_DUCKDUCKGO_ENABLED"`
+	MaxResults int  `json:"max_results" label:"Max Results" env:"PIXDROID_TOOLS_WEB_DUCKDUCKGO_MAX_RESULTS"`
 }
 
 type WebToolsConfig struct {
@@ -164,7 +165,7 @@ type WebToolsConfig struct {
 }
 
 type ExecToolsConfig struct {
-	Enabled bool `json:"enabled" label:"Enabled" env:"CLAWDROID_TOOLS_EXEC_ENABLED"`
+	Enabled bool `json:"enabled" label:"Enabled" env:"PIXDROID_TOOLS_EXEC_ENABLED"`
 }
 
 type MCPServerConfig struct {
@@ -346,7 +347,7 @@ type NotificationsCategory struct {
 }
 
 type AndroidToolsConfig struct {
-	Enabled         bool                  `json:"enabled"                    label:"Enabled" env:"CLAWDROID_TOOLS_ANDROID_ENABLED"`
+	Enabled         bool                  `json:"enabled"                    label:"Enabled" env:"PIXDROID_TOOLS_ANDROID_ENABLED"`
 	App             AppCategory           `json:"app"                       label:"App"`
 	UI              UICategory            `json:"ui"                        label:"UI Automation"`
 	Intent          IntentCategory        `json:"intent"                    label:"Intent"`
@@ -365,7 +366,7 @@ type AndroidToolsConfig struct {
 }
 
 type MemoryToolsConfig struct {
-	Enabled bool `json:"enabled" label:"Enabled" env:"CLAWDROID_TOOLS_MEMORY_ENABLED"`
+	Enabled bool `json:"enabled" label:"Enabled" env:"PIXDROID_TOOLS_MEMORY_ENABLED"`
 }
 
 type ToolsConfig struct {
@@ -384,8 +385,8 @@ func DefaultConfig() *Config {
 		},
 		Agents: AgentsConfig{
 			Defaults: AgentDefaults{
-				Workspace:           "~/.clawdroid/workspace",
-				DataDir:             "~/.clawdroid/data",
+				Workspace:           "~/.pixdroid/workspace",
+				DataDir:             "~/.pixdroid/data",
 				RestrictToWorkspace: true,
 				MaxTokens:           8192,
 				ContextWindow:       128000,
@@ -468,7 +469,35 @@ func DefaultConfig() *Config {
 	}
 }
 
+// legacyEnvAliases copies CLAWDROID_* variables (the pre-rename prefix) to their
+// PIXDROID_* equivalents when the new name is not already set.
+func legacyEnvAliases() {
+	for _, kv := range os.Environ() {
+		name, val, ok := strings.Cut(kv, "=")
+		if !ok || !strings.HasPrefix(name, "CLAWDROID_") {
+			continue
+		}
+		newName := "PIXDROID_" + strings.TrimPrefix(name, "CLAWDROID_")
+		if _, set := os.LookupEnv(newName); !set {
+			_ = os.Setenv(newName, val)
+		}
+	}
+}
+
+// MigrateLegacyHome renames ~/.clawdroid to ~/.pixdroid when only the old one exists.
+func MigrateLegacyHome(home string) {
+	oldDir := filepath.Join(home, ".clawdroid")
+	newDir := filepath.Join(home, ".pixdroid")
+	if _, err := os.Stat(newDir); err == nil {
+		return
+	}
+	if st, err := os.Stat(oldDir); err == nil && st.IsDir() {
+		_ = os.Rename(oldDir, newDir)
+	}
+}
+
 func LoadConfig(path string) (*Config, error) {
+	legacyEnvAliases()
 	cfg := DefaultConfig()
 
 	data, err := os.ReadFile(path)

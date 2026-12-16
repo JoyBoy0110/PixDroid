@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	_ "github.com/KarakuriAgent/clawdroid/pkg/i18n"
+	_ "github.com/JoyBoy0110/pixdroid/pkg/i18n"
 )
 
 // --- strArg ---

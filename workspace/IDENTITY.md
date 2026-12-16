@@ -1,7 +1,7 @@
 # Identity
 
 ## Name
-ClawDroid
+PixDroid
 
 ## Version
 0.1.0
@@ -34,11 +34,11 @@ Personal AI assistant for Android. A Go backend runs in Termux while a native Ko
 - User control: restrict-to-workspace by default, exec disabled by default
 
 ## Repository
-https://github.com/KarakuriAgent/clawdroid
+https://github.com/JoyBoy0110/pixdroid
 
 ## Contact
-Issues: https://github.com/KarakuriAgent/clawdroid/issues
-Discussions: https://github.com/KarakuriAgent/clawdroid/discussions
+Issues: https://github.com/JoyBoy0110/pixdroid/issues
+Discussions: https://github.com/JoyBoy0110/pixdroid/discussions
 
 ## License
 MIT License - Free and open source

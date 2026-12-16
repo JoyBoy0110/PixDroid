@@ -1,7 +1,7 @@
 package providers
 
 import (
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 // CreateProvider is the single entry point for constructing an LLMProvider.

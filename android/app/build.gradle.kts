@@ -19,11 +19,11 @@ val versionFile = rootProject.file("../VERSION")
 val appVersionName = if (versionFile.exists()) versionFile.readText().trim() else "0.1.0"
 
 android {
-    namespace = "io.clawdroid"
+    namespace = "io.pixdroid"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.clawdroid"
+        applicationId = "io.pixdroid"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 5
@@ -132,6 +132,9 @@ dependencies {
     implementation(libs.coroutines.android)
 
     implementation(libs.datastore.preferences)
+    implementation(libs.documentfile)
+    implementation(libs.vosk.android)
+    implementation("${libs.jna.get()}@aar")
 
     implementation(libs.serialization.json)
 

@@ -1,4 +1,4 @@
-ClawDroidはGoバックエンドを内蔵したAndroid AIアシスタントです。APKをインストールして起動するだけですぐに使えます。サーバーの別途セットアップは不要です。
+PixDroidはGoバックエンドを内蔵したAndroid AIアシスタントです。APKをインストールして起動するだけですぐに使えます。サーバーの別途セットアップは不要です。
 
 Kotlin/Jetpack Composeアプリがチャット UI、音声アシスタント、デバイス自動操作を提供します。Goバックエンドはシングルバイナリとして APK 内にバンドルされ、エージェントループ、ツール実行、LLM呼び出し、メッセージングチャンネルを処理します。
 
@@ -23,4 +23,4 @@ Kotlin/Jetpack Composeアプリがチャット UI、音声アシスタント、�
 
 動作にはLLM APIキー（OpenAI、Anthropic、Gemini等）が必要です。
 
-ソースコード: https://github.com/KarakuriAgent/clawdroid
+ソースコード: https://github.com/JoyBoy0110/pixdroid

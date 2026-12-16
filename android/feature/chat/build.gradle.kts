@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.clawdroid.feature.chat"
+    namespace = "io.pixdroid.feature.chat"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {

@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 // helper to build a minimal LINEChannel for testing pure functions (no Start needed)

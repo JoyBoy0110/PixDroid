@@ -41,9 +41,20 @@
     <string name="input_placeholder">メッセージ…</string>
 
     <!-- Chat Screen -->
-    <string name="chat_title">ClawDroid</string>
+    <string name="chat_title">PixDroid</string>
     <string name="chat_settings">設定</string>
     <string name="message_copy">コピー</string>
     <string name="message_edit">編集</string>
     <string name="message_reuse">再送信</string>
+    <string name="settings_preferences">設定</string>
+    <string name="settings_preferences_desc">既定のカレンダー・アプリ・呼び出し名・保存先</string>
+    <string name="settings_memory">メモリ</string>
+    <string name="settings_memory_desc">PixDroid が覚えていること</string>
+    <string name="chat_tagline">ポケットのアシスタント</string>
+    <string name="chat_greeting">こんにちは、Pix です！</string>
+    <string name="chat_greeting_sub">何でも聞いてください。下のアイデアをタップしても OK。</string>
+    <string name="suggest_calendar">今日の予定は？</string>
+    <string name="suggest_notifications">通知をまとめて</string>
+    <string name="suggest_alarm">7時にアラームをセットして</string>
+    <string name="suggest_remember">短い答えが好きだと覚えて</string>
 </resources>

@@ -3,7 +3,7 @@ package tools
 import (
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 func allEnabledConfig() config.AndroidToolsConfig {

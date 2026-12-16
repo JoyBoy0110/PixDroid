@@ -1,0 +1,105 @@
+package io.pixdroid.prefs
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.provider.CalendarContract
+import androidx.core.content.edit
+
+/** A writable calendar on the device. */
+data class DeviceCalendar(val id: String, val name: String, val account: String)
+
+/**
+ * User preferences that the agent's tools rely on (default calendar, preferred apps,
+ * storage folder, wake-up names). Backed by SharedPreferences so non-UI code
+ * (action handlers, services) can read them without DI.
+ */
+class PixPrefs private constructor(private val sp: SharedPreferences) {
+
+    var defaultCalendarId: String?
+        get() = sp.getString(KEY_CAL_ID, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_CAL_ID) else putString(KEY_CAL_ID, v) }
+
+    var defaultCalendarName: String?
+        get() = sp.getString(KEY_CAL_NAME, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_CAL_NAME) else putString(KEY_CAL_NAME, v) }
+
+    var alarmPackage: String?
+        get() = sp.getString(KEY_ALARM_PKG, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_ALARM_PKG) else putString(KEY_ALARM_PKG, v) }
+
+    var navigationPackage: String?
+        get() = sp.getString(KEY_NAV_PKG, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_NAV_PKG) else putString(KEY_NAV_PKG, v) }
+
+    var musicPackage: String?
+        get() = sp.getString(KEY_MUSIC_PKG, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_MUSIC_PKG) else putString(KEY_MUSIC_PKG, v) }
+
+    /** Persisted SAF tree URI of the folder for recordings and memory exports. */
+    var storageTreeUri: String?
+        get() = sp.getString(KEY_TREE_URI, null)
+        set(v) = sp.edit { if (v == null) remove(KEY_TREE_URI) else putString(KEY_TREE_URI, v) }
+
+    var wakeEnabled: Boolean
+        get() = sp.getBoolean(KEY_WAKE_ON, false)
+        set(v) = sp.edit { putBoolean(KEY_WAKE_ON, v) }
+
+    /** "auto" (offline model if present, else on-device/Google), "offline" or "google". */
+    var wakeEngine: String
+        get() = sp.getString(KEY_WAKE_ENGINE, "auto") ?: "auto"
+        set(v) = sp.edit { putString(KEY_WAKE_ENGINE, v) }
+
+    var wakeNames: List<String>
+        get() = (sp.getString(KEY_WAKE_NAMES, null) ?: "pix")
+            .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        set(v) = sp.edit {
+            putString(KEY_WAKE_NAMES, v.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n"))
+        }
+
+    companion object {
+        private const val FILE = "pixdroid_prefs"
+        private const val KEY_CAL_ID = "default_calendar_id"
+        private const val KEY_CAL_NAME = "default_calendar_name"
+        private const val KEY_ALARM_PKG = "alarm_package"
+        private const val KEY_NAV_PKG = "navigation_package"
+        private const val KEY_MUSIC_PKG = "music_package"
+        private const val KEY_TREE_URI = "storage_tree_uri"
+        private const val KEY_WAKE_ON = "wake_enabled"
+        private const val KEY_WAKE_ENGINE = "wake_engine"
+        private const val KEY_WAKE_NAMES = "wake_names"
+
+        fun from(context: Context): PixPrefs =
+            PixPrefs(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+
+        /** Lists calendars the user can write to. Throws SecurityException without READ_CALENDAR. */
+        fun writableCalendars(context: Context): List<DeviceCalendar> {
+            val projection = arrayOf(
+                CalendarContract.Calendars._ID,
+                CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.ACCOUNT_NAME,
+            )
+            val selection = "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ?"
+            val args = arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString())
+            val out = mutableListOf<DeviceCalendar>()
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI, projection, selection, args, null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    out += DeviceCalendar(c.getString(0), c.getString(1) ?: "", c.getString(2) ?: "")
+                }
+            }
+            return out
+        }
+
+        /**
+         * Restricts [intent] to the user's preferred app if it is installed and can handle it;
+         * otherwise leaves it untouched so the system chooser still works.
+         */
+        fun applyPreferredApp(context: Context, intent: Intent, pkg: String?) {
+            if (pkg.isNullOrBlank()) return
+            val probe = Intent(intent).setPackage(pkg)
+            if (probe.resolveActivity(context.packageManager) != null) intent.setPackage(pkg)
+        }
+    }
+}

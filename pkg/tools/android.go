@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/google/uuid"
 )
 

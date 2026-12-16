@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/tools"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
 
 func TestExecuteHeartbeat_Async(t *testing.T) {

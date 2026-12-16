@@ -1,4 +1,4 @@
-ClawDroid is an Android AI assistant with an embedded Go backend. Install the APK, launch, and start chatting — no separate server setup needed.
+PixDroid is an Android AI assistant with an embedded Go backend. Install the APK, launch, and start chatting — no separate server setup needed.
 
 A Kotlin/Jetpack Compose app provides the chat UI, voice assistant, and device automation. The Go backend runs as a single binary bundled inside the APK, handling the agent loop, tool execution, LLM calls, and messaging channels.
 
@@ -23,4 +23,4 @@ A Kotlin/Jetpack Compose app provides the chat UI, voice assistant, and device a
 
 Requires an LLM API key (OpenAI, Anthropic, Gemini, etc.) to function.
 
-Source code: https://github.com/KarakuriAgent/clawdroid
+Source code: https://github.com/JoyBoy0110/pixdroid

@@ -1,7 +1,7 @@
 .PHONY: all build install uninstall clean help test build-android build-android-arm64 build-android-x86_64 build-android-arm clean-android
 
 # Build variables
-BINARY_NAME=clawdroid
+BINARY_NAME=pixdroid
 BUILD_DIR=build
 CMD_DIR=cmd/$(BINARY_NAME)
 MAIN_GO=$(CMD_DIR)/main.go
@@ -27,8 +27,8 @@ INSTALL_MAN_DIR=$(INSTALL_PREFIX)/share/man/man1
 ANDROID_JNILIBS_DIR=android/app/src/embedded/jniLibs
 
 # Workspace and Skills
-CLAWDROID_HOME?=$(HOME)/.clawdroid
-WORKSPACE_DIR?=$(CLAWDROID_HOME)/workspace
+PIXDROID_HOME?=$(HOME)/.pixdroid
+WORKSPACE_DIR?=$(PIXDROID_HOME)/workspace
 WORKSPACE_SKILLS_DIR=$(WORKSPACE_DIR)/skills
 BUILTIN_SKILLS_DIR=$(CURDIR)/skills
 
@@ -58,7 +58,7 @@ generate:
 	@$(GO) generate ./...
 	@echo "Run generate complete"
 
-## build: Build the clawdroid binary for current platform
+## build: Build the pixdroid binary for current platform
 build: generate
 	@echo "Building $(BINARY_NAME) for $(PLATFORM)/$(ARCH)..."
 	@mkdir -p $(BUILD_DIR)
@@ -66,7 +66,7 @@ build: generate
 	@echo "Build complete: $(BINARY_PATH)"
 	@ln -sf $(BINARY_NAME)-$(PLATFORM)-$(ARCH) $(BUILD_DIR)/$(BINARY_NAME)
 
-## build-all: Build clawdroid for all platforms
+## build-all: Build pixdroid for all platforms
 build-all: generate
 	@echo "Building for multiple platforms..."
 	@mkdir -p $(BUILD_DIR)
@@ -75,42 +75,42 @@ build-all: generate
 	GOOS=linux GOARCH=arm $(GO) build $(LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-linux-arm ./$(CMD_DIR)
 	@echo "All builds complete"
 
-## build-android: Build clawdroid for Android (all architectures)
+## build-android: Build pixdroid for Android (all architectures)
 build-android: generate
 	@echo "Building $(BINARY_NAME) for Android (all architectures)..."
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/arm64-v8a
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/x86_64
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/armeabi-v7a
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/arm64-v8a/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/arm64-v8a/libpixdroid.so ./$(CMD_DIR)
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/x86_64/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/x86_64/libpixdroid.so ./$(CMD_DIR)
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/armeabi-v7a/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/armeabi-v7a/libpixdroid.so ./$(CMD_DIR)
 	@echo "Android build complete (all architectures)"
 
-## build-android-arm64: Build clawdroid for Android (arm64-v8a only)
+## build-android-arm64: Build pixdroid for Android (arm64-v8a only)
 build-android-arm64: generate
 	@echo "Building $(BINARY_NAME) for Android (arm64-v8a)..."
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/arm64-v8a
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/arm64-v8a/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/arm64-v8a/libpixdroid.so ./$(CMD_DIR)
 	@echo "Android build complete (arm64-v8a)"
 
-## build-android-x86_64: Build clawdroid for Android (x86_64 only)
+## build-android-x86_64: Build pixdroid for Android (x86_64 only)
 build-android-x86_64: generate
 	@echo "Building $(BINARY_NAME) for Android (x86_64)..."
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/x86_64
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/x86_64/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/x86_64/libpixdroid.so ./$(CMD_DIR)
 	@echo "Android build complete (x86_64)"
 
-## build-android-arm: Build clawdroid for Android (armeabi-v7a only)
+## build-android-arm: Build pixdroid for Android (armeabi-v7a only)
 build-android-arm: generate
 	@echo "Building $(BINARY_NAME) for Android (armeabi-v7a)..."
 	@mkdir -p $(ANDROID_JNILIBS_DIR)/armeabi-v7a
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 $(GO) build -trimpath $(LDFLAGS) \
-		-o $(ANDROID_JNILIBS_DIR)/armeabi-v7a/libclawdroid.so ./$(CMD_DIR)
+		-o $(ANDROID_JNILIBS_DIR)/armeabi-v7a/libpixdroid.so ./$(CMD_DIR)
 	@echo "Android build complete (armeabi-v7a)"
 
 ## clean-android: Remove Android jniLibs build artifacts
@@ -119,7 +119,7 @@ clean-android:
 	@rm -rf $(ANDROID_JNILIBS_DIR)
 	@echo "Android clean complete"
 
-## install: Install clawdroid to system and copy builtin skills
+## install: Install pixdroid to system and copy builtin skills
 install: build
 	@echo "Installing $(BINARY_NAME)..."
 	@mkdir -p $(INSTALL_BIN_DIR)
@@ -128,7 +128,7 @@ install: build
 	@echo "Installed binary to $(INSTALL_BIN_DIR)/$(BINARY_NAME)"
 	@echo "Installation complete!"
 
-## uninstall: Remove clawdroid from system
+## uninstall: Remove pixdroid from system
 uninstall:
 	@echo "Uninstalling $(BINARY_NAME)..."
 	@rm -f $(INSTALL_BIN_DIR)/$(BINARY_NAME)
@@ -136,11 +136,11 @@ uninstall:
 	@echo "Note: Only the executable file has been deleted."
 	@echo "If you need to delete all configurations (config.json, workspace, etc.), run 'make uninstall-all'"
 
-## uninstall-all: Remove clawdroid and all data
+## uninstall-all: Remove pixdroid and all data
 uninstall-all:
 	@echo "Removing workspace and skills..."
-	@rm -rf $(CLAWDROID_HOME)
-	@echo "Removed workspace: $(CLAWDROID_HOME)"
+	@rm -rf $(PIXDROID_HOME)
+	@echo "Removed workspace: $(PIXDROID_HOME)"
 	@echo "Complete uninstallation done!"
 
 ## clean: Remove build artifacts
@@ -174,13 +174,13 @@ update-deps:
 ## check: Run vet, fmt, and verify dependencies
 check: deps fmt vet test
 
-## run: Build and run clawdroid
+## run: Build and run pixdroid
 run: build
 	@$(BUILD_DIR)/$(BINARY_NAME) $(ARGS)
 
 ## help: Show this help message
 help:
-	@echo "clawdroid Makefile"
+	@echo "pixdroid Makefile"
 	@echo ""
 	@echo "Usage:"
 	@echo "  make [target]"
@@ -196,7 +196,7 @@ help:
 	@echo ""
 	@echo "Environment Variables:"
 	@echo "  INSTALL_PREFIX          # Installation prefix (default: ~/.local)"
-	@echo "  WORKSPACE_DIR           # Workspace directory (default: ~/.clawdroid/workspace)"
+	@echo "  WORKSPACE_DIR           # Workspace directory (default: ~/.pixdroid/workspace)"
 	@echo "  VERSION                 # Version string (default: git describe)"
 	@echo ""
 	@echo "Current Configuration:"

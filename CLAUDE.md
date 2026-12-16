@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-ClawDroid は Go バックエンドを内蔵した Android AI アシスタント。Go シングルバイナリ（エージェントループ・ツール実行・LLM 呼び出し・メッセージングチャンネル）と Kotlin/Jetpack Compose フロントエンド（チャット UI・音声モード・デバイス自動操作）で構成される。
+PixDroid は Go バックエンドを内蔵した Android AI アシスタント。Go シングルバイナリ（エージェントループ・ツール実行・LLM 呼び出し・メッセージングチャンネル）と Kotlin/Jetpack Compose フロントエンド（チャット UI・音声モード・デバイス自動操作）で構成される。
 
 ## 作業ルール
 
@@ -42,8 +42,8 @@ Android アプリ ↔ Go バックエンド: WebSocket (`ws://127.0.0.1:18793`)
 
 ## 設定
 
-設定ファイル: `~/.clawdroid/config.json`
-環境変数: `CLAWDROID_*` プレフィックスで上書き可能（例: `CLAWDROID_LLM_API_KEY`）
+設定ファイル: `~/.pixdroid/config.json`
+環境変数: `PIXDROID_*` プレフィックスで上書き可能（例: `PIXDROID_LLM_API_KEY`）
 バージョン管理: `/VERSION` ファイルにバージョン文字列を格納
 Android ツール: `tools.android.<category>.enabled` でカテゴリ単位の有効/無効切り替えが可能（10 カテゴリ: alarm, calendar, contacts, communication, media, navigation, device_control, settings, web, clipboard）
 
@@ -71,7 +71,7 @@ Go バックエンドと Android フロントエンドの両方で英語・日�
 ## GitHub テンプレート・CI
 
 ### Issue テンプレート (`.github/ISSUE_TEMPLATE/`)
-- **Bug report** (`[BUG]`ラベル): 環境情報（ClawDroid バージョン、Go バージョン、AI モデル、OS、チャンネル）＋再現手順
+- **Bug report** (`[BUG]`ラベル): 環境情報（PixDroid バージョン、Go バージョン、AI モデル、OS、チャンネル）＋再現手順
 - **Feature request** (`[Feature]`ラベル): ゴール、提案、影響度（Core Feature / Nice-to-Have / Roadmap 連携）
 - **General Task** (`[Task]`ラベル): 目的、ToDoリスト、完了条件
 

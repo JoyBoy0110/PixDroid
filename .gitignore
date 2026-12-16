@@ -8,14 +8,14 @@ build/
 *.dylib
 *.test
 *.out
-/clawdroid
-/clawdroid-test
-cmd/clawdroid/workspace
+/pixdroid
+/pixdroid-test
+cmd/pixdroid/workspace
 
-# ClawDroid specific
+# PixDroid specific
 
-# ClawDroid
-.clawdroid/
+# PixDroid
+.pixdroid/
 config.json
 sessions/
 build/

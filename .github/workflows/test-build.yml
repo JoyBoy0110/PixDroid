@@ -32,7 +32,7 @@ jobs:
         working-directory: android
         run: |
           keytool -genkeypair -keystore release.keystore -alias test -keyalg RSA -keysize 2048 \
-            -validity 3650 -storepass testpass123 -keypass testpass123 -dname "CN=ClawDroid Test"
+            -validity 3650 -storepass testpass123 -keypass testpass123 -dname "CN=PixDroid Test"
           printf 'storeFile=release.keystore\nstorePassword=testpass123\nkeyAlias=test\nkeyPassword=testpass123\n' > keystore.properties
 
       - name: Build debug APK
@@ -41,5 +41,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: clawdroid-test-apk
+          name: pixdroid-test-apk
           path: android/app/build/outputs/apk/embedded/debug/*.apk

@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ClawDroid"
+rootProject.name = "PixDroid"
 include(":app")
 include(":feature:chat")
 include(":core:domain")

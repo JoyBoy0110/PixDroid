@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 // --- mimeToExt ---

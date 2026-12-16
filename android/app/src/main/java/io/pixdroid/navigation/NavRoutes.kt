@@ -1,0 +1,16 @@
+package io.pixdroid.navigation
+
+object NavRoutes {
+    const val CHAT = "chat"
+    const val SETTINGS = "settings"
+    const val BACKEND_SETTINGS = "backend_settings"
+    const val BACKEND_SETTINGS_LIST = "backend_settings_list"
+    const val BACKEND_SETTINGS_SECTION = "backend_settings/{sectionKey}"
+    const val APP_SETTINGS = "app_settings?localOnly={localOnly}"
+    const val SETUP = "setup"
+    const val PREFERENCES = "preferences"
+    const val MEMORY = "memory"
+
+    fun appSettings(localOnly: Boolean = false): String =
+        "app_settings?localOnly=$localOnly"
+}

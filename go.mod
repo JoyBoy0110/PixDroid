@@ -1,4 +1,4 @@
-module github.com/KarakuriAgent/clawdroid
+module github.com/JoyBoy0110/pixdroid
 
 go 1.25.6
 

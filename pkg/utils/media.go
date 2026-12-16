@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 	"github.com/google/uuid"
 )
 
@@ -100,7 +100,7 @@ func DownloadFile(url, filename string, opts DownloadOptions) string {
 		opts.LoggerPrefix = "utils"
 	}
 
-	mediaDir := filepath.Join(os.TempDir(), "clawdroid_media")
+	mediaDir := filepath.Join(os.TempDir(), "pixdroid_media")
 	if err := os.MkdirAll(mediaDir, 0700); err != nil {
 		logger.ErrorCF(opts.LoggerPrefix, "Failed to create media directory", map[string]interface{}{
 			"error": err.Error(),

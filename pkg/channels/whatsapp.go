@@ -10,9 +10,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/utils"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/utils"
 )
 
 type WhatsAppChannel struct {

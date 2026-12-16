@@ -15,14 +15,14 @@ Gradle マルチモジュール構成:
 
 ## ビルドフレーバー
 
-- `embedded`: Go バックエンドを `libclawdroid.so` として jniLibs に含む
+- `embedded`: Go バックエンドを `libpixdroid.so` として jniLibs に含む
 - `termux`: バックエンドなし（Termux 上で別途 Go バイナリを実行）
 
 ## 技術スタック
 
 - Kotlin + Jetpack Compose（UI）
 - Room（ローカル DB、チャット履歴）
-- Koin（DI）— `app/src/main/java/io/clawdroid/di/AppModule.kt` で定義
+- Koin（DI）— `app/src/main/java/io/pixdroid/di/AppModule.kt` で定義
 - kotlinx.serialization
 - KSP（Kotlin Symbol Processing）
 - Coroutines + StateFlow（非同期・リアクティブ）

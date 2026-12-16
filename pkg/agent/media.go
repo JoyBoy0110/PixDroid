@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 // PersistMedia saves base64 data URL images to the mediaDir as files.

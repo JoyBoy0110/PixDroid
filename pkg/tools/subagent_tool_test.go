@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 // MockLLMProvider is a test implementation of LLMProvider

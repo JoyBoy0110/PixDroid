@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 )
 
 // Server is the Gateway HTTP server that exposes the Config API.

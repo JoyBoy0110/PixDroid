@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "io.clawdroid.core.data"
+    namespace = "io.pixdroid.core.data"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {

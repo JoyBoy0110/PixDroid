@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
 )
 
 type Channel interface {

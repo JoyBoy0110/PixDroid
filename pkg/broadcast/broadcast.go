@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 )
 
 const (
 	// Action is the intent action the Android app listens for.
-	Action = "io.clawdroid.AGENT_MESSAGE"
+	Action = "io.pixdroid.AGENT_MESSAGE"
 	// Package is the Android app package name.
-	Package = "io.clawdroid"
+	Package = "io.pixdroid"
 )
 
 // Message represents a message to send via Android broadcast.

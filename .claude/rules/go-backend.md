@@ -11,7 +11,7 @@ paths:
 
 ## アーキテクチャ
 
-- **エントリポイント**: `cmd/clawdroid/main.go` — ワークスペースファイルを `//go:embed` で埋め込み、各サービスを初期化・起動
+- **エントリポイント**: `cmd/pixdroid/main.go` — ワークスペースファイルを `//go:embed` で埋め込み、各サービスを初期化・起動
 - **`pkg/agent/`**: エージェントループ（LLM 呼び出し → ツール実行の繰り返し）、コンテキスト構築、セッション管理
 - **`pkg/tools/`**: ツールレジストリ＋各ツール実装。`registry.go` で登録、`toolloop.go` でループ実行。`types.go` に `Tool` インターフェース定義
 - **`pkg/bus/`**: メッセージバス（Inbound/Outbound チャンネル間のメッセージルーティング）

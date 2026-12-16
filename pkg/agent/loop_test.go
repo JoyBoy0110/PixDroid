@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
-	"github.com/KarakuriAgent/clawdroid/pkg/tools"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
 
 // mockProvider is a simple mock LLM provider for testing

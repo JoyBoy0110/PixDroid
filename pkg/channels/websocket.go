@@ -9,17 +9,17 @@ import (
 	"os"
 	"sync"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/broadcast"
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/i18n"
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
-	"github.com/KarakuriAgent/clawdroid/pkg/tools"
+	"github.com/JoyBoy0110/pixdroid/pkg/broadcast"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 )
 
-// wsIncoming is the JSON message sent from APK to clawdroid.
+// wsIncoming is the JSON message sent from APK to pixdroid.
 type wsIncoming struct {
 	Content   string   `json:"content"`
 	SenderID  string   `json:"sender_id,omitempty"`
@@ -29,7 +29,7 @@ type wsIncoming struct {
 	RequestID string   `json:"request_id,omitempty"` // correlates with tool_request
 }
 
-// wsOutgoing is the JSON message sent from clawdroid to APK.
+// wsOutgoing is the JSON message sent from pixdroid to APK.
 type wsOutgoing struct {
 	Content string `json:"content"`
 	Type    string `json:"type,omitempty"`

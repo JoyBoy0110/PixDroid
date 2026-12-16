@@ -5,10 +5,10 @@ version: 2
 before:
   hooks:
     - go mod tidy
-    - go generate ./cmd/clawdroid
+    - go generate ./cmd/pixdroid
 
 builds:
-  - id: clawdroid
+  - id: pixdroid
     env:
       - CGO_ENABLED=0
     goos:
@@ -17,7 +17,7 @@ builds:
       - amd64
       - arm64
       - arm
-    main: ./cmd/clawdroid
+    main: ./cmd/pixdroid
     ldflags:
       - -s -w
       - -X main.version={{.Version}}

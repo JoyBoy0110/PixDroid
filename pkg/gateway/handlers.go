@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/i18n"
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 )
 
 // handleGetSchema returns the configuration schema.

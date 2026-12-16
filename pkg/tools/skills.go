@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/skills"
+	"github.com/JoyBoy0110/pixdroid/pkg/skills"
 )
 
 type SkillTool struct {

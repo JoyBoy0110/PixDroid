@@ -163,8 +163,8 @@ func TestDefaultConfig_DataDir(t *testing.T) {
 	if cfg.Agents.Defaults.DataDir == "" {
 		t.Error("DataDir should not be empty")
 	}
-	if cfg.Agents.Defaults.DataDir != "~/.clawdroid/data" {
-		t.Errorf("DataDir should be '~/.clawdroid/data', got '%s'", cfg.Agents.Defaults.DataDir)
+	if cfg.Agents.Defaults.DataDir != "~/.pixdroid/data" {
+		t.Errorf("DataDir should be '~/.pixdroid/data', got '%s'", cfg.Agents.Defaults.DataDir)
 	}
 }
 
@@ -176,7 +176,7 @@ func TestConfig_DataPath(t *testing.T) {
 	if path == "" {
 		t.Error("DataPath should not be empty")
 	}
-	if path == "~/.clawdroid/data" {
+	if path == "~/.pixdroid/data" {
 		t.Error("DataPath should expand ~ to home directory")
 	}
 	if path[0] == '~' {
@@ -380,8 +380,8 @@ func TestWorkspacePath_ExpandsTilde(t *testing.T) {
 	if path[0] == '~' {
 		t.Error("WorkspacePath should expand ~")
 	}
-	if !strings.HasSuffix(path, "/.clawdroid/workspace") {
-		t.Errorf("WorkspacePath = %q, expected to end with /.clawdroid/workspace", path)
+	if !strings.HasSuffix(path, "/.pixdroid/workspace") {
+		t.Errorf("WorkspacePath = %q, expected to end with /.pixdroid/workspace", path)
 	}
 }
 

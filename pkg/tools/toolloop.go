@@ -1,8 +1,8 @@
-// ClawDroid - Ultra-lightweight personal AI agent
+// PixDroid - Ultra-lightweight personal AI agent
 // Inspired by and based on nanobot: https://github.com/HKUDS/nanobot
 // License: MIT
 //
-// Copyright (c) 2026 ClawDroid contributors
+// Copyright (c) 2026 PixDroid contributors
 
 package tools
 
@@ -11,9 +11,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
-	"github.com/KarakuriAgent/clawdroid/pkg/utils"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/utils"
 )
 
 // ToolLoopConfig configures the tool execution loop.

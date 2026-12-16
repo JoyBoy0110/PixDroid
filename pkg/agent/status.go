@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"unicode/utf8"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/i18n"
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
 )
 
 // statusLabel generates a human-readable localized status label for a tool call.

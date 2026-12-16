@@ -46,7 +46,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: clawdroid-termux-release-apk
+          name: pixdroid-termux-release-apk
           path: android/app/build/outputs/apk/termux/release/*.apk
 
   embedded:
@@ -96,7 +96,7 @@ jobs:
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: clawdroid-embedded-release-apks
+          name: pixdroid-embedded-release-apks
           path: android/app/build/outputs/apk/embedded/release/*.apk
 
   gate:

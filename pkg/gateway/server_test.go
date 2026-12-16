@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 // --- Server lifecycle tests ---

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
-	"github.com/KarakuriAgent/clawdroid/pkg/mcp"
-	"github.com/KarakuriAgent/clawdroid/pkg/providers"
-	"github.com/KarakuriAgent/clawdroid/pkg/skills"
-	"github.com/KarakuriAgent/clawdroid/pkg/tools"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/mcp"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/skills"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
 
 // SilentReplyToken is the token the LLM emits when it has nothing to say.
@@ -35,7 +35,7 @@ func getGlobalConfigDir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".clawdroid")
+	return filepath.Join(home, ".pixdroid")
 }
 
 func NewContextBuilder(workspace string, dataDir string) *ContextBuilder {

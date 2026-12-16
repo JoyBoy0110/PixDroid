@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "io.clawdroid.backend.api"
+    namespace = "io.pixdroid.backend.api"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {

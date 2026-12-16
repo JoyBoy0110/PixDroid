@@ -1,0 +1,340 @@
+package io.pixdroid.feature.chat.screen
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import io.pixdroid.core.ui.component.PixMascot
+import io.pixdroid.core.ui.component.PixMood
+import io.pixdroid.core.ui.theme.TextPrimary
+import io.pixdroid.feature.chat.component.EmptyChat
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.FileProvider
+import io.pixdroid.core.domain.model.ImageAttachment
+import io.pixdroid.core.ui.theme.DeepBlack
+import io.pixdroid.core.ui.theme.GradientCyan
+import io.pixdroid.core.ui.theme.GradientPink
+import io.pixdroid.core.ui.theme.GradientPurple
+import io.pixdroid.core.ui.theme.TextSecondary
+import io.pixdroid.feature.chat.ChatEvent
+import io.pixdroid.feature.chat.ChatViewModel
+import io.pixdroid.feature.chat.R
+import com.composables.icons.lucide.R as LucideR
+import io.pixdroid.feature.chat.component.ConnectionBanner
+import io.pixdroid.feature.chat.component.ImagePreviewRow
+import io.pixdroid.feature.chat.component.MessageInput
+import io.pixdroid.feature.chat.component.MessageList
+import io.pixdroid.feature.chat.component.StatusIndicator
+import io.pixdroid.feature.chat.voice.CameraCaptureManager
+import io.pixdroid.feature.chat.voice.VoiceModeOverlay
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChatScreen(
+    onNavigateToSettings: () -> Unit = {},
+    viewModel: ChatViewModel = koinViewModel()
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
+    val listState = rememberLazyListState()
+    val cameraCaptureManager: CameraCaptureManager = koinInject()
+
+    var cameraImageUri by remember { mutableStateOf<Uri?>(null) }
+
+    val voiceCameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.onEvent(ChatEvent.OnVoiceCameraToggle)
+        }
+    }
+
+    val onVoiceCameraToggle = {
+        if (uiState.voiceModeState.isCameraActive) {
+            viewModel.onEvent(ChatEvent.OnVoiceCameraToggle)
+        } else {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                viewModel.onEvent(ChatEvent.OnVoiceCameraToggle)
+            } else {
+                voiceCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            cameraImageUri?.let { uri ->
+                viewModel.onEvent(
+                    ChatEvent.OnImageAdded(ImageAttachment(uri = uri.toString()))
+                )
+            }
+        }
+    }
+
+    val launchCamera = {
+        val imagesDir = File(context.cacheDir, "images").apply { mkdirs() }
+        val imageFile = File(imagesDir, "camera_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            imageFile
+        )
+        cameraImageUri = uri
+        cameraLauncher.launch(uri)
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchCamera()
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            val mimeType = context.contentResolver.getType(it) ?: "image/jpeg"
+            viewModel.onEvent(
+                ChatEvent.OnImageAdded(ImageAttachment(uri = it.toString(), mimeType = mimeType))
+            )
+        }
+    }
+
+    var pendingVoiceStart by remember { mutableStateOf(false) }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.onEvent(ChatEvent.OnVoiceModeStart)
+        }
+        pendingVoiceStart = false
+    }
+
+    val onMicClick = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.onEvent(ChatEvent.OnVoiceModeStart)
+        } else {
+            pendingVoiceStart = true
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    BackHandler(enabled = uiState.voiceModeState.isActive) {
+        viewModel.onEvent(ChatEvent.OnVoiceModeStop)
+    }
+
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+            lastVisibleItem != null &&
+                lastVisibleItem.index >= listState.layoutInfo.totalItemsCount - 5
+        }
+    }
+
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) viewModel.onEvent(ChatEvent.OnLoadMore)
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.scrollToBottom.collect {
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    val isNearBottom by remember {
+        derivedStateOf { listState.firstVisibleItemIndex <= 3 }
+    }
+
+    LaunchedEffect(uiState.messages.firstOrNull()?.id) {
+        if (isNearBottom) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DeepBlack)
+            .drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            GradientCyan.copy(alpha = 0.07f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.15f, size.height * 0.1f),
+                        radius = size.width * 0.8f
+                    )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            GradientPurple.copy(alpha = 0.07f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.85f, size.height * 0.9f),
+                        radius = size.width * 0.7f
+                    )
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            GradientPink.copy(alpha = 0.03f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.5f),
+                        radius = size.width * 0.5f
+                    )
+                )
+            }
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            PixMascot(
+                                size = 34.dp,
+                                mood = when {
+                                    uiState.voiceModeState.isActive -> PixMood.Listening
+                                    uiState.statusLabel != null -> PixMood.Thinking
+                                    else -> PixMood.Idle
+                                },
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(stringResource(R.string.chat_title), color = TextPrimary)
+                                Text(
+                                    uiState.statusLabel ?: stringResource(R.string.chat_tagline),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary,
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    ),
+                    actions = {
+                        IconButton(onClick = onNavigateToSettings) {
+                            Icon(
+                                painter = painterResource(LucideR.drawable.lucide_ic_settings),
+                                contentDescription = stringResource(R.string.chat_settings),
+                                tint = TextSecondary
+                            )
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                ConnectionBanner(connectionState = uiState.connectionState)
+
+                Box(modifier = Modifier.weight(1f)) {
+                    MessageList(
+                        messages = uiState.messages,
+                        listState = listState,
+                        isLoadingMore = uiState.isLoadingMore,
+                        onEdit = { viewModel.onEvent(ChatEvent.OnMessageEdit(it)) },
+                        onReuse = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = uiState.messages.isEmpty(),
+                        enter = androidx.compose.animation.fadeIn(),
+                        exit = androidx.compose.animation.fadeOut(),
+                        modifier = Modifier.align(Alignment.Center),
+                    ) {
+                        EmptyChat(onSuggestion = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) })
+                    }
+                }
+
+                StatusIndicator(label = uiState.statusLabel)
+
+                ImagePreviewRow(
+                    images = uiState.pendingImages,
+                    onRemove = { viewModel.onEvent(ChatEvent.OnImageRemoved(it)) }
+                )
+
+                MessageInput(
+                    text = uiState.inputText,
+                    onTextChanged = { viewModel.onEvent(ChatEvent.OnInputChanged(it)) },
+                    onSendClick = { viewModel.onEvent(ChatEvent.OnSendClick) },
+                    onCameraClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            launchCamera()
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    },
+                    onGalleryClick = {
+                        galleryLauncher.launch("image/*")
+                    },
+                    onMicClick = onMicClick
+                )
+            }
+        }
+
+        VoiceModeOverlay(
+            state = uiState.voiceModeState,
+            onClose = { viewModel.onEvent(ChatEvent.OnVoiceModeStop) },
+            onInterrupt = { viewModel.onEvent(ChatEvent.OnVoiceModeInterrupt) },
+            onCameraToggle = onVoiceCameraToggle,
+            cameraCaptureManager = cameraCaptureManager
+        )
+    }
+}

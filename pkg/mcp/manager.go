@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
-	"github.com/KarakuriAgent/clawdroid/pkg/logger"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -300,7 +300,7 @@ func (m *Manager) ensureRunning(ctx context.Context, serverName string) (*Server
 
 	// Create SDK client
 	client := sdkmcp.NewClient(
-		&sdkmcp.Implementation{Name: "clawdroid", Version: "1.0.0"},
+		&sdkmcp.Implementation{Name: "pixdroid", Version: "1.0.0"},
 		nil,
 	)
 

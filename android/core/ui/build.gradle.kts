@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "io.clawdroid.core.ui"
+    namespace = "io.pixdroid.core.ui"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
@@ -25,6 +25,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.icons.lucide)
     implementation(libs.compose.ui.tooling.preview)
 
     debugImplementation(libs.compose.ui.tooling)

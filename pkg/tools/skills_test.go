@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/skills"
+	"github.com/JoyBoy0110/pixdroid/pkg/skills"
 )
 
 func setupSkillFixture(t *testing.T) (string, *skills.SkillsLoader) {

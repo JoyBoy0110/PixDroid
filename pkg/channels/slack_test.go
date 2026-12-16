@@ -3,8 +3,8 @@ package channels
 import (
 	"testing"
 
-	"github.com/KarakuriAgent/clawdroid/pkg/bus"
-	"github.com/KarakuriAgent/clawdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/bus"
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 func TestParseSlackChatID(t *testing.T) {

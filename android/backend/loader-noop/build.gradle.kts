@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "io.clawdroid.backend.loader.noop"
+    namespace = "io.pixdroid.backend.loader.noop"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig { minSdk = libs.versions.android.minSdk.get().toInt() }
     compileOptions {
