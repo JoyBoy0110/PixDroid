@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 9
+const ConfigVersion = 10
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -21,6 +21,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV6ToV7,
 		migrateV7ToV8,
 		migrateV8ToV9,
+		migrateV9ToV10,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -72,6 +73,10 @@ func migrateV3ToV4(cfg *Config) {
 func migrateV4ToV5(cfg *Config) {
 	// Daily review: off by default, 08:00.
 	cfg.DailyReview = DailyReviewConfig{Enabled: false, Time: "08:00"}
+}
+
+func migrateV9ToV10(cfg *Config) {
+	cfg.FastActions = true
 }
 
 func migrateV8ToV9(cfg *Config) {

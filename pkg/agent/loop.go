@@ -39,6 +39,7 @@ type AgentLoop struct {
 	workspace   string
 	model       string
 	visionModel string
+	fastActions bool
 	// RoutineResolver turns a message that is exactly a saved routine trigger into its prompt.
 	RoutineResolver func(text string) (string, bool)
 	maxTokens       int     // Maximum tokens for API response
@@ -253,6 +254,7 @@ func NewAgentLoop(cfg *config.Config, msgBus *bus.MessageBus, provider providers
 		workspace:      workspace,
 		model:          cfg.LLM.Model,
 		visionModel:    cfg.LLM.VisionModel,
+		fastActions:    cfg.FastActions,
 		maxTokens:      cfg.Agents.Defaults.MaxTokens,
 		temperature:    cfg.Agents.Defaults.Temperature,
 		contextWindow:  cfg.Agents.Defaults.ContextWindow,
@@ -992,6 +994,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		prefetched := al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
 
 		// Execute tool calls
+		fastTexts := make([]string, 0, len(response.ToolCalls))
 		for idx, tc := range response.ToolCalls {
 			if tc.Name == "android" {
 				if a, _ := tc.Arguments["action"].(string); a != "" {
@@ -1079,6 +1082,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					})
 			}
 
+			if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
+				fastTexts = append(fastTexts, txt)
+			}
+
 			// Determine content for LLM based on tool result
 			contentForLLM := toolResult.ForLLM
 			if contentForLLM == "" && toolResult.Err != nil {
@@ -1110,6 +1117,14 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				return finalContent, iteration, ctx.Err()
 			default:
 			}
+		}
+
+		// Every call was a simple device action that succeeded: answer with the results
+		// instead of paying for another model round trip.
+		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && opts.InputMode != "voice" {
+			finalContent = strings.Join(fastTexts, " ")
+			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
+			break
 		}
 	}
 

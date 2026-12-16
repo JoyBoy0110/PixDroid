@@ -61,6 +61,8 @@ type Config struct {
 	Tools       ToolsConfig       `json:"tools" label:"Tool Settings"`
 	Heartbeat   HeartbeatConfig   `json:"heartbeat" label:"Heartbeat"`
 	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Review"`
+	// FastActions answers simple successful device actions from the tool result, skipping a model call.
+	FastActions bool `json:"fast_actions" label:"Fast Actions" env:"PIXDROID_FAST_ACTIONS"`
 	// DebugLog keeps an on-device trail of what the agent did (see Preferences → Debug).
 	DebugLog   bool             `json:"debug_log" label:"Debug Log" env:"PIXDROID_DEBUG_LOG"`
 	RateLimits RateLimitsConfig `json:"rate_limits" label:"Rate Limits"`
@@ -482,7 +484,8 @@ func DefaultConfig() *Config {
 			Enabled:  true,
 			Interval: 30, // default 30 minutes
 		},
-		DebugLog: true,
+		DebugLog:    true,
+		FastActions: true,
 		DailyReview: DailyReviewConfig{
 			Enabled:  false,
 			Time:     "08:00",
@@ -594,6 +597,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Heartbeat = src.Heartbeat
 	c.DailyReview = src.DailyReview
 	c.DebugLog = src.DebugLog
+	c.FastActions = src.FastActions
 	c.RateLimits = src.RateLimits
 }
 

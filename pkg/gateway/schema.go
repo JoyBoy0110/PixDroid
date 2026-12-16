@@ -79,7 +79,7 @@ func BuildSchema(defaultCfg *config.Config, locale string) SchemaResponse {
 		}
 
 		// Debug log is switched from Preferences → Debug, not the Backend Config UI.
-		if jsonTag == "debug_log" {
+		if jsonTag == "debug_log" || jsonTag == "fast_actions" {
 			continue
 		}
 
