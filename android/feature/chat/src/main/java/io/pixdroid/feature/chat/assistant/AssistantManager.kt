@@ -1,6 +1,6 @@
 package io.pixdroid.feature.chat.assistant
 
-import io.pixdroid.feature.chat.component.stripCalendarCard
+import io.pixdroid.feature.chat.component.speakable
 import android.content.ContentResolver
 import android.speech.SpeechRecognizer
 import android.util.Base64
@@ -132,9 +132,9 @@ class AssistantManager(
         val messageCollectorJob = launch {
             connection.messages.collect { msg: AssistantMessage ->
                 if (msg.type == "warning" || msg.type == "error") {
-                    _state.update { it.copy(responseText = stripCalendarCard(msg.content)) }
+                    _state.update { it.copy(responseText = speakable(msg.content)) }
                 } else {
-                    speechQueue.send(stripCalendarCard(msg.content))
+                    speechQueue.send(speakable(msg.content))
                 }
             }
         }
@@ -257,7 +257,7 @@ class AssistantManager(
                         continue
                     }
                     is WaitResult.Message -> {
-                        speakAndDrain(stripCalendarCard(result.content), speechQueue)
+                        speakAndDrain(speakable(result.content), speechQueue)
                         hasSpoken = true
                         val currentStatus = connection.statusText.value
                         if (currentStatus == null) return@coroutineScope

@@ -1,6 +1,6 @@
 package io.pixdroid.feature.chat.voice
 
-import io.pixdroid.feature.chat.component.stripCalendarCard
+import io.pixdroid.feature.chat.component.speakable
 import android.speech.SpeechRecognizer
 import io.pixdroid.core.domain.model.MessageSender
 import io.pixdroid.core.domain.model.MessageStatus
@@ -99,9 +99,9 @@ class VoiceModeManager(
                     ) {
                         spokenIds.add(msg.id)
                         if (msg.messageType == "warning" || msg.messageType == "error") {
-                            _state.update { it.copy(responseText = stripCalendarCard(msg.content)) }
+                            _state.update { it.copy(responseText = speakable(msg.content)) }
                         } else {
-                            speechQueue.send(stripCalendarCard(msg.content))
+                            speechQueue.send(speakable(msg.content))
                         }
                     }
                 }
@@ -195,7 +195,7 @@ class VoiceModeManager(
                     }
                     WaitResult.Heartbeat -> continue
                     is WaitResult.Message -> {
-                        speakAndDrain(stripCalendarCard(result.content), speechQueue)
+                        speakAndDrain(speakable(result.content), speechQueue)
                         val currentStatus = observeStatus().value
                         if (currentStatus == null) return@coroutineScope
                         _state.update {

@@ -49,6 +49,7 @@ fun MessageList(
                 )
             }
         }
+        val latestAgentId = messages.firstOrNull { it.sender != io.pixdroid.core.domain.model.MessageSender.USER }?.id
         items(
             items = messages,
             key = { it.id }
@@ -57,6 +58,7 @@ fun MessageList(
                 message = message,
                 onEdit = onEdit,
                 onReuse = onReuse,
+                isLatest = message.id == latestAgentId,
                 rating = ratings[message.id] ?: 0,
                 onRate = { onRate(message, it) },
                 modifier = Modifier.animateItem()

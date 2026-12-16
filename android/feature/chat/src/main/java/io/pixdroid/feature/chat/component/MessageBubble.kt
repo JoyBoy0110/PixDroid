@@ -57,6 +57,7 @@ fun MessageBubble(
     showMenu: Boolean = true,
     rating: Int = 0,
     onRate: (Int) -> Unit = {},
+    isLatest: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isUser = message.sender == MessageSender.USER
@@ -118,19 +119,28 @@ fun MessageBubble(
                 val (shownText, cardEvents) = remember(message.content) { splitCalendarCard(message.content) }
                 if (shownText.isNotEmpty()) {
                     val baseStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary)
-                    Markdown(
-                        content = shownText,
-                        colors = markdownColor(text = TextPrimary),
-                        typography = markdownTypography(
-                            h1 = baseStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
-                            h2 = baseStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
-                            h3 = baseStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
-                            h4 = baseStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
-                            h5 = baseStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
-                            h6 = baseStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
-                            paragraph = baseStyle,
-                        ),
+                    val mdColors = markdownColor(text = TextPrimary)
+                    val mdTypography = markdownTypography(
+                        h1 = baseStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
+                        h2 = baseStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
+                        h3 = baseStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+                        h4 = baseStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+                        h5 = baseStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
+                        h6 = baseStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+                        paragraph = baseStyle,
                     )
+                    val segments = remember(shownText) { parseRichSegments(shownText) }
+                    segments.forEach { seg ->
+                        when (seg) {
+                            is RichSegment.Text -> Markdown(content = seg.text, colors = mdColors, typography = mdTypography)
+                            is RichSegment.Block -> RichBlock(
+                                seg,
+                                isLatest = isLatest && !isUser,
+                                onQuickReply = onReuse,
+                                onEdit = onEdit
+                            )
+                        }
+                    }
                 }
                 if (cardEvents.isNotEmpty()) {
                     CalendarCard(cardEvents, Modifier.padding(top = if (shownText.isNotEmpty()) 8.dp else 0.dp))

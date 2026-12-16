@@ -166,3 +166,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Send WhatsApp** (`send_whatsapp`): opens the chat with the message filled in and presses Send through the accessibility service. Without accessibility it opens the chat and says plainly that it is not sent yet.
 - **Add to my notes** (`add_note`): Preferences → Defaults → Notes picks the notes app (Samsung Notes, Keep, any notes app) or PixDroid's own notes (text files in your storage folder).
 - "Send ..." sends right away; "write ..." drafts in the chat and asks whether to send it.
+
+### 3.2.0
+- Rich cards in chat: code blocks with language label and Copy button, email and message drafts (with Send / Edit buttons on the latest reply), numbered steps, tip and warning callouts, link cards. Code is never read aloud; the other cards are.
