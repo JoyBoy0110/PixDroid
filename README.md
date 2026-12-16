@@ -239,3 +239,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 3.7.2
 - Email: subject and body now travel inside the mailto link as well as the extras (Gmail opened with them empty), the Send button search is wider, and Debug → App events logs every step (compose opened, screen seen, button found, click result) so a failure shows exactly where it stops.
+
+### 3.7.3
+- Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.

@@ -260,5 +260,14 @@
     "cause": "Subject and body were passed only as intent extras, which Gmail can ignore for mailto links; the Send search was also narrow and left no trace of where it failed.",
     "expect": "Gmail opens with subject and body filled (mailto link carries them) and Send is pressed; the app log shows each step (screen, button found, click).",
     "selftest": "accessibility"
+  },
+  {
+    "id": "email-mail-app-not-shown",
+    "version": "3.7.3",
+    "type": "fix",
+    "title": "Send email: mail app never came to the screen, nothing was sent",
+    "cause": "The trace showed the screen going launcher then PixDroid and never Gmail: Android refused to start the mail app while PixDroid was not on screen, so there was no Send button to press. The phone's mail app can only be driven while it is visible.",
+    "expect": "The app asks once more after 3 s; if the mail app still does not appear the user is told plainly and pointed to the background route (own mail account with an app password), which needs no screen.",
+    "selftest": "accessibility"
   }
 ]

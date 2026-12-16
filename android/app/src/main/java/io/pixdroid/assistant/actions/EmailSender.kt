@@ -58,8 +58,16 @@ object EmailSender {
         context.startActivity(intent)
         val packages = setOf(GMAIL, OUTLOOK).let { if (pkg != null) setOf(pkg) else it }
         var lastPkg: String? = null
-        repeat(25) { attempt ->
+        var relaunched = false
+        repeat(40) { attempt ->
             delay(400)
+            // Android can silently refuse to start an activity while PixDroid is not on screen. If the mail app has
+            // not come up after about 3 s, ask once more.
+            if (attempt == 8 && !relaunched && lastPkg !in packages) {
+                relaunched = true
+                AppLog.add("email", "mail app not on screen after 3 s (screen: ${lastPkg ?: "none"}), opening it again")
+                runCatching { context.startActivity(intent) }
+            }
             val root = controller.getRootNode()
             val rootPkg = root?.packageName?.toString()
             if (rootPkg != lastPkg) { lastPkg = rootPkg; AppLog.add("email", "screen: ${rootPkg ?: "no root node"}") }

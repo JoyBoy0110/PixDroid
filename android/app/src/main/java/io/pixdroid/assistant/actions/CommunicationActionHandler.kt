@@ -140,7 +140,9 @@ class CommunicationActionHandler(private val controller: io.pixdroid.assistant.D
                     }
                     EmailSender.Outcome.OPENED_ONLY -> ToolResponse(
                         request.requestId, true,
-                        result = "The email to $to is filled in but was NOT sent automatically (turn on PixDroid in Accessibility settings, or press Send). Tell the user it is not sent yet."
+                        result = "The email to $to was NOT sent: the mail app did not come to the screen or its Send button could not be pressed. " +
+                            "Tell the user it is not sent yet, in one short sentence. For sending silently in the background without the mail app on screen, " +
+                            "they can set up their own mail account (Gmail app password) in Preferences, Email."
                     )
                 }
             } catch (e: Exception) {
