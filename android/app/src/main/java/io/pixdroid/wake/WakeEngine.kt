@@ -54,6 +54,7 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
     override fun start(names: List<String>, onWake: (String) -> Unit) {
         running = true
         thread = Thread {
+          try {
             val sampleRate = 16000
             val minBuf = AudioRecord.getMinBufferSize(
                 sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
@@ -88,6 +89,11 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
                 rec.close()
                 model.close()
             }
+          } catch (t: Throwable) {
+              // A bad model or a busy microphone must never crash the app.
+              io.pixdroid.AppLog.add("wake", "offline engine failed: ${t.javaClass.simpleName}: ${t.message}")
+              running = false
+          }
         }.also { it.name = "pix-wake-vosk"; it.start() }
     }
 
@@ -125,6 +131,13 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
 
     private fun begin() {
         if (!running) return
+        try { beginUnsafe() } catch (t: Throwable) {
+            io.pixdroid.AppLog.add("wake", "phone recognizer failed: ${t.javaClass.simpleName}: ${t.message}")
+            restart(3000)
+        }
+    }
+
+    private fun beginUnsafe() {
         recognizer?.destroy()
         val r = createRecognizer()
         recognizer = r

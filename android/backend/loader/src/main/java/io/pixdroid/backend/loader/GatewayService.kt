@@ -36,6 +36,7 @@ class GatewayService : LifecycleService() {
                     updateNotification(running = false)
                 }
             }
+            ACTION_REFRESH -> updateNotification(running = processManager.state.value != io.pixdroid.backend.api.BackendState.STOPPED)
             ACTION_RESUME -> {
                 serviceScope.launch {
                     processManager.start()
@@ -79,14 +80,36 @@ class GatewayService : LifecycleService() {
         val actionIcon = if (running) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val contentText = if (running) "Backend running" else "Backend paused"
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val visible = io.pixdroid.backend.api.BackendNotificationPrefs.isVisible(this)
+        ensureChannels()
+        val b = NotificationCompat.Builder(this, if (visible) CHANNEL_ID else QUIET_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("PixDroid")
-            .setContentText(contentText)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
-            .addAction(actionIcon, actionLabel, pendingIntent)
-            .build()
+        if (visible) {
+            // Debug view: full details and the pause button.
+            b.setContentTitle("PixDroid").setContentText(contentText)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(actionIcon, actionLabel, pendingIntent)
+        } else {
+            // Android requires a notification for a background service; keep it silent, minimal and
+            // off the lock screen. It sits in the collapsed "silent" section.
+            b.setContentTitle("PixDroid").setPriority(NotificationCompat.PRIORITY_MIN)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setSilent(true)
+        }
+        return b.build()
+    }
+
+    private fun ensureChannels() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(QUIET_CHANNEL_ID, "Background service (quiet)", android.app.NotificationManager.IMPORTANCE_MIN)
+                .apply { setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET }
+        )
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(CHANNEL_ID, "Background service (debug)", android.app.NotificationManager.IMPORTANCE_LOW)
+                .apply { setShowBadge(false) }
+        )
     }
 
     companion object {
@@ -94,5 +117,7 @@ class GatewayService : LifecycleService() {
         private const val CHANNEL_ID = "pixdroid_gateway"
         const val ACTION_PAUSE = "io.pixdroid.backend.loader.ACTION_PAUSE"
         const val ACTION_RESUME = "io.pixdroid.backend.loader.ACTION_RESUME"
+        private const val QUIET_CHANNEL_ID = "pixdroid_gateway_quiet"
+        const val ACTION_REFRESH = io.pixdroid.backend.api.BackendNotificationPrefs.ACTION_REFRESH
     }
 }

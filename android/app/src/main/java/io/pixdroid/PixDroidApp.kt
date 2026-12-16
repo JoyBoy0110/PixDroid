@@ -26,6 +26,7 @@ import java.net.URLEncoder
 class PixDroidApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppLog.init(this)
         val koinApp = startKoin {
             androidContext(this@PixDroidApp)
             modules(appModule, flavorModule, configModule)

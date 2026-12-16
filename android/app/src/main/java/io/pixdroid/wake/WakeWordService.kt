@@ -49,8 +49,32 @@ class WakeWordService : Service() {
         }
         startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         scope.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() }
-        scope.launch { loop() }
+        io.pixdroid.AppLog.add("wake", "service started, names=${PixPrefs.from(this).wakeNames}")
+        scope.launch { safeLoop() }
         return START_STICKY
+    }
+
+    /** Keeps listening after any failure instead of letting an exception take the app down. */
+    private suspend fun safeLoop() {
+        var failures = 0
+        while (scope.isActive) {
+            try {
+                loop()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                failures++
+                io.pixdroid.AppLog.add("wake", "listener failed (#$failures): ${t.javaClass.simpleName}: ${t.message}")
+                runCatching { engine?.stop() }; engine = null
+                if (failures >= 5) {
+                    io.pixdroid.AppLog.add("wake", "giving up after 5 failures; turn wake-up off and on to retry")
+                    PixPrefs.from(this).wakeEnabled = false
+                    stopSelf()
+                    return
+                }
+                delay(2000L * failures)
+            }
+        }
     }
 
     private suspend fun loop() {
@@ -63,6 +87,7 @@ class WakeWordService : Service() {
                 continue
             }
             val e = pickEngine(prefs, names)
+            io.pixdroid.AppLog.add("wake", "listening with ${e.javaClass.simpleName} for $names")
             engine = e
             var heard: String? = null
             e.start(names) { heard = it }
@@ -72,10 +97,12 @@ class WakeWordService : Service() {
             e.stop()
             engine = null
             val name = heard ?: continue
+            io.pixdroid.AppLog.add("wake", "heard \"$name\", starting the assistant")
             launchAssistant(name)
             // Wait for the assistant to appear, then to finish, before listening again.
             var waited = 0
             while (!AssistantService.running && waited < 40) { delay(250); waited++ }
+            if (!AssistantService.running) io.pixdroid.AppLog.add("wake", "assistant did not start within 10s")
             while (AssistantService.running) delay(1000)
             delay(800)
         }
@@ -96,7 +123,8 @@ class WakeWordService : Service() {
         try {
             startForegroundService(Intent(this, AssistantService::class.java))
             return
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            io.pixdroid.AppLog.add("wake", "could not start the assistant directly (${e.message}); using a notification")
             // Background start refused: fall back to a full-screen notification.
         }
         val open = PendingIntent.getActivity(

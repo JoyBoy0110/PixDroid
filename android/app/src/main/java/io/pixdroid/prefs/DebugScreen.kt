@@ -70,12 +70,14 @@ fun DebugScreen(onBack: () -> Unit) {
     var text by remember { mutableStateOf("Loading…") }
     var tick by remember { mutableStateOf(0) }
     var logOn by remember { mutableStateOf(true) }
+    var showNotif by remember { mutableStateOf(io.pixdroid.backend.api.BackendNotificationPrefs.isVisible(context)) }
     LaunchedEffect(Unit) {
         runCatching { api.getConfig()["debug_log"]?.jsonPrimitive?.booleanOrNull }.getOrNull()?.let { logOn = it }
     }
 
     LaunchedEffect(tab, tick) {
         text = "Loading…"
+        if (tab == "app") { text = io.pixdroid.AppLog.text(); return@LaunchedEffect }
         text = runCatching {
             val body = api.getDebugText(tab)
             if (tab == "tools") permissionReport(context) + "\nBackend\n" + body else body
@@ -96,9 +98,17 @@ fun DebugScreen(onBack: () -> Unit) {
             })
             Text(if (logOn) "Debug log is ON" else "Debug log is OFF (nothing is recorded)", color = TextPrimary)
         }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Switch(checked = showNotif, onCheckedChange = {
+                showNotif = it
+                io.pixdroid.backend.api.BackendNotificationPrefs.setVisible(context, it)
+            })
+            Text(if (showNotif) "Backend notification: visible (debug)" else "Backend notification: hidden (quiet)", color = TextPrimary)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = tab == "log", onClick = { tab = "log" }, label = { Text("Log") })
             FilterChip(selected = tab == "tools", onClick = { tab = "tools" }, label = { Text("Tools and permissions") })
+            FilterChip(selected = tab == "app", onClick = { tab = "app" }, label = { Text("App events") })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { tick++ }) { Text("Refresh") }
@@ -116,12 +126,13 @@ fun DebugScreen(onBack: () -> Unit) {
             if (tab == "log") OutlinedButton(onClick = {
                 scope.launch { runCatching { api.clearDebugLog() }; tick++ }
             }) { Text("Clear") }
+            if (tab == "app") OutlinedButton(onClick = { io.pixdroid.AppLog.clear(); tick++ }) { Text("Clear") }
         }
         Text(
-            if (tab == "log") "Newest at the bottom. Send a message in the chat, then Refresh." else "What the backend will offer the model, from the saved settings.",
+            if (tab == "app") "Wake-up, services and the last crash. Say the wake name, then Refresh." else if (tab == "log") "Newest at the bottom. Send a message in the chat, then Refresh." else "What the backend will offer the model, from the saved settings.",
             color = TextSecondary, style = MaterialTheme.typography.bodySmall
         )
-        GlassCard(if (tab == "log") "Agent log" else "Tools and permissions") {
+        GlassCard(when (tab) { "log" -> "Agent log"; "app" -> "App events"; else -> "Tools and permissions" }) {
             Text(
                 text, color = TextPrimary, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
