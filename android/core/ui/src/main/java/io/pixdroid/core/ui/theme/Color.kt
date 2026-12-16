@@ -1,38 +1,40 @@
 package io.pixdroid.core.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-// ─── Base Palette ─────────────────────────────────────────────
-val DeepBlack = Color(0xFF050510)
-val DarkSurface = Color(0xFF0F0F23)
-val DarkCard = Color(0xFF141428)
-
-// ─── Accent Colors ────────────────────────────────────────────
-val NeonCyan = Color(0xFF00D4FF)
+// ─── Fixed palette (not mode dependent) ───────────────────────
+val NeonCyanBase = Color(0xFF00D4FF)
 val ElectricPurple = Color(0xFFA855F7)
 val AccentPink = Color(0xFFEC4899)
 
-// ─── Glassmorphism ────────────────────────────────────────────
-val GlassWhite = Color(0x14FFFFFF)
-val GlassBorder = Color(0x1FFFFFFF)
-
-// ─── Message Bubbles ──────────────────────────────────────────
-val UserBubble = Color(0x1A00D4FF)
-val UserBubbleBorder = Color(0x3300D4FF)
-val AgentBubble = Color(0x14A855F7)
-val AgentBubbleBorder = Color(0x26A855F7)
-
-// ─── Text Colors ──────────────────────────────────────────────
-val TextPrimary = Color(0xFFF0F0FF)
-val TextSecondary = Color(0xB3F0F0FF)
-val TextTertiary = Color(0x66F0F0FF)
-
-// ─── Status Colors ────────────────────────────────────────────
 val ConnectedGreen = Color(0xFF22C55E)
 val ReconnectingYellow = Color(0xFFFBBF24)
 val DisconnectedRed = Color(0xFFEF4444)
 
-// ─── Ambient Gradient Orbs ────────────────────────────────────
-val GradientCyan = Color(0xFF06B6D4)
 val GradientPurple = Color(0xFF7C3AED)
 val GradientPink = Color(0xFFDB2777)
+
+// ─── Mode and accent dependent colours ────────────────────────
+// These read the current palette, so every screen follows the theme chosen in Preferences.
+val DeepBlack: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.background
+val DarkSurface: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.surface
+val DarkCard: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.card
+
+val NeonCyan: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.accent
+val GradientCyan: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.accent
+/** Text and icons placed on top of the accent colour. */
+val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.onAccent
+
+val GlassWhite: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.glass
+val GlassBorder: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.glassBorder
+
+val UserBubble: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.accent.copy(alpha = 0.10f)
+val UserBubbleBorder: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.accent.copy(alpha = 0.20f)
+val AgentBubble: Color @Composable @ReadOnlyComposable get() = ElectricPurple.copy(alpha = if (LocalPixPalette.current.dark) 0.08f else 0.10f)
+val AgentBubbleBorder: Color @Composable @ReadOnlyComposable get() = ElectricPurple.copy(alpha = 0.15f)
+
+val TextPrimary: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.textPrimary
+val TextSecondary: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.textPrimary.copy(alpha = 0.70f)
+val TextTertiary: Color @Composable @ReadOnlyComposable get() = LocalPixPalette.current.textPrimary.copy(alpha = 0.40f)

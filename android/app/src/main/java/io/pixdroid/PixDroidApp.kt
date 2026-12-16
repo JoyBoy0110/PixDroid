@@ -31,6 +31,7 @@ class PixDroidApp : Application() {
             modules(appModule, flavorModule, configModule)
         }
         NotificationHelper.createNotificationChannel(this)
+        io.pixdroid.prefs.PixPrefs.from(this).applyTheme()
         io.pixdroid.core.data.remote.PersonalitySource.provider =
             { io.pixdroid.prefs.PixPrefs.from(this).activePersonalityText() }
 

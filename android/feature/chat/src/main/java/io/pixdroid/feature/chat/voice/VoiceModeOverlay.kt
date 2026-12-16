@@ -63,6 +63,7 @@ fun VoiceModeOverlay(
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 }
     ) {
+    val orbCyan = GradientCyan
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -71,7 +72,7 @@ fun VoiceModeOverlay(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                GradientCyan.copy(alpha = 0.1f),
+                                orbCyan.copy(alpha = 0.1f),
                                 Color.Transparent
                             ),
                             center = Offset(size.width * 0.3f, size.height * 0.3f),

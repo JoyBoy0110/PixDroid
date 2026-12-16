@@ -1,6 +1,7 @@
 package dailyreview
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -52,5 +53,33 @@ func TestUsesDefaultPromptWhenEmpty(t *testing.T) {
 	s.Tick()
 	if got != DefaultPrompt {
 		t.Fatal("empty prompt should fall back to DefaultPrompt")
+	}
+}
+
+func TestBuildPrompt_SectionsAndLength(t *testing.T) {
+	p := BuildPrompt("", "calendar, weather", "short", "Tel Aviv")
+	if !strings.Contains(p, "Today's calendar") || !strings.Contains(p, "Weather") {
+		t.Fatalf("missing sections: %s", p)
+	}
+	if strings.Contains(p, "Notifications") || strings.Contains(p, "Reminders") {
+		t.Fatalf("unexpected sections: %s", p)
+	}
+	if !strings.Contains(p, "under 70 words") || !strings.Contains(p, "Tel Aviv") {
+		t.Fatalf("length or city missing: %s", p)
+	}
+	if !strings.Contains(p, "1. ") || !strings.Contains(p, "2. ") || strings.Contains(p, "3. ") {
+		t.Fatalf("steps should be numbered 1-2: %s", p)
+	}
+}
+
+func TestBuildPrompt_DefaultsAndCustom(t *testing.T) {
+	if got := ParseSections("nonsense"); len(got) != 4 {
+		t.Fatalf("invalid sections should fall back to the default four, got %v", got)
+	}
+	if got := ParseSections("now_playing,calendar,calendar"); len(got) != 2 || got[0] != "calendar" {
+		t.Fatalf("canonical order and dedupe expected, got %v", got)
+	}
+	if BuildPrompt("  my own prompt ", "weather", "short", "") != "  my own prompt " {
+		t.Fatal("a custom prompt must win")
 	}
 }

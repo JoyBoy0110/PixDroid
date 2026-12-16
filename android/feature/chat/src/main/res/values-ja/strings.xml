@@ -73,4 +73,18 @@
         <item>遅すぎる</item>
         <item>その他</item>
     </string-array>
+    <string name="chats_title">チャット</string>
+    <string name="chats_new">新しいチャット</string>
+    <string name="chats_search">チャットを検索</string>
+    <string name="chats_empty">チャットが見つかりません</string>
+    <string name="chats_untitled">新しいチャット</string>
+    <string name="chats_pin">固定</string>
+    <string name="chats_unpin">固定を解除</string>
+    <string name="chats_rename">名前を変更</string>
+    <string name="chats_delete">削除</string>
+    <string name="chats_save">保存</string>
+    <string name="chats_cancel">キャンセル</string>
+    <string name="chats_delete_title">このチャットを削除しますか？</string>
+    <string name="chats_delete_body">「%1$s」とそのメッセージをこの端末から削除します。</string>
+    <string name="chats_open">チャット</string>
 </resources>

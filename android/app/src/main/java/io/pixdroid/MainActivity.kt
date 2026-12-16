@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -43,6 +45,28 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         enableEdgeToEdge()
         setContent {
+            val themeChoice by io.pixdroid.core.ui.theme.ThemeSettings.choice.collectAsState()
+            val darkTheme = when (themeChoice.mode) {
+                io.pixdroid.core.ui.theme.ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                io.pixdroid.core.ui.theme.ThemeMode.LIGHT -> false
+                io.pixdroid.core.ui.theme.ThemeMode.DARK -> true
+            }
+            // Keep status and navigation bar icons readable on both light and dark backgrounds.
+            androidx.compose.runtime.DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    }
+                )
+                onDispose { }
+            }
             PixDroidTheme {
                 val navController = rememberNavController()
                 val wsClient: WebSocketClient = koinInject()
@@ -80,7 +104,14 @@ class MainActivity : ComponentActivity() {
                         PreferencesScreen(
                             onBack = { navController.popBackStack() },
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
+                            onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
+                            onShowReview = {
+                                navController.popBackStack(NavRoutes.CHAT, false)
+                            },
                         )
+                    }
+                    composable(NavRoutes.RATINGS) {
+                        io.pixdroid.prefs.RatingsScreen(onBack = { navController.popBackStack() })
                     }
                     composable(NavRoutes.MEMORY) {
                         MemoryScreen(onBack = { navController.popBackStack() })

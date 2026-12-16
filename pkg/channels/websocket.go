@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/broadcast"
@@ -28,13 +29,45 @@ type wsIncoming struct {
 	Personality string   `json:"personality,omitempty"` // optional tone/persona text chosen in the app
 	Type        string   `json:"type,omitempty"`        // "tool_response" for device tool responses
 	RequestID   string   `json:"request_id,omitempty"`  // correlates with tool_request
+	// Conversation selects one of the app's chats. Each chat gets its own session history.
+	Conversation string `json:"conversation,omitempty"`
+}
+
+// convSep joins a connection chat ID and a conversation ID ("ws:client#conv").
+const convSep = "#"
+
+// splitChatID separates the connection part of a chat ID from the conversation part.
+func splitChatID(id string) (base, conv string) {
+	if i := strings.Index(id, convSep); i >= 0 {
+		return id[:i], id[i+1:]
+	}
+	return id, ""
+}
+
+// cleanConversation keeps conversation IDs short and free of separators.
+func cleanConversation(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r == '-' || r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
+			b.WriteRune(r)
+		}
+		if b.Len() >= 40 {
+			break
+		}
+	}
+	return b.String()
 }
 
 // wsOutgoing is the JSON message sent from pixdroid to APK.
 type wsOutgoing struct {
 	Content string `json:"content"`
 	Type    string `json:"type,omitempty"`
+	// Conversation tells the app which chat the message belongs to (empty = unspecified).
+	Conversation string `json:"conversation,omitempty"`
 }
+
+// DailyReviewConversation is the chat ID the daily review is delivered to.
+const DailyReviewConversation = "daily-review"
 
 // WebSocketChannel is a server-side WebSocket channel that accepts
 // connections from clients (e.g. a Google Assistant replacement APK).
@@ -50,6 +83,9 @@ type WebSocketChannel struct {
 	mu          sync.RWMutex
 	ctx         context.Context
 	cancel      context.CancelFunc
+
+	// ReviewPrompt builds the daily review prompt for the app's "Send now" button.
+	ReviewPrompt func() string
 }
 
 func NewWebSocketChannel(cfg config.WebSocketConfig, msgBus *bus.MessageBus, configPath string) (*WebSocketChannel, error) {
@@ -139,6 +175,9 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 		return fmt.Errorf("websocket channel not running")
 	}
 
+	baseID, conversation := splitChatID(msg.ChatID)
+	msg.ChatID = baseID
+
 	c.mu.RLock()
 	conn, ok := c.chatConns[msg.ChatID]
 	clientType := c.clientTypes[msg.ChatID] // Read under lock to avoid data race
@@ -146,10 +185,10 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 
 	if !ok {
 		// Connection not found — try broadcast fallback for "main" clients.
-		return c.maybeBroadcast(msg, clientType, fmt.Errorf("no connection for chat %s", msg.ChatID))
+		return c.maybeBroadcast(msg, conversation, clientType, fmt.Errorf("no connection for chat %s", msg.ChatID))
 	}
 
-	out := wsOutgoing{Content: msg.Content, Type: msg.Type}
+	out := wsOutgoing{Content: msg.Content, Type: msg.Type, Conversation: conversation}
 	data, err := json.Marshal(out)
 	if err != nil {
 		return fmt.Errorf("failed to marshal response: %w", err)
@@ -160,7 +199,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 
 	// Verify connection still exists (may have been removed during cleanup).
 	if _, exists := c.clients[conn]; !exists {
-		return c.maybeBroadcast(msg, c.clientTypes[msg.ChatID], fmt.Errorf("connection for chat %s no longer active", msg.ChatID))
+		return c.maybeBroadcast(msg, conversation, c.clientTypes[msg.ChatID], fmt.Errorf("connection for chat %s no longer active", msg.ChatID))
 	}
 
 	if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
@@ -168,7 +207,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 			"chat_id": msg.ChatID,
 			"error":   err.Error(),
 		})
-		return c.maybeBroadcast(msg, c.clientTypes[msg.ChatID], err)
+		return c.maybeBroadcast(msg, conversation, c.clientTypes[msg.ChatID], err)
 	}
 
 	return nil
@@ -178,7 +217,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 // client is of type "main". Status/status_end messages are ephemeral and
 // skipped. Returns the original error if broadcast is not applicable.
 // clientType must be read under lock by the caller to avoid data races.
-func (c *WebSocketChannel) maybeBroadcast(msg bus.OutboundMessage, clientType string, originalErr error) error {
+func (c *WebSocketChannel) maybeBroadcast(msg bus.OutboundMessage, conversation string, clientType string, originalErr error) error {
 	// Status messages are ephemeral — don't broadcast.
 	if msg.Type == "status" || msg.Type == "status_end" || msg.Type == "delta" || msg.Type == "delta_end" {
 		return originalErr
@@ -195,8 +234,9 @@ func (c *WebSocketChannel) maybeBroadcast(msg bus.OutboundMessage, clientType st
 	})
 
 	if err := broadcast.Send(broadcast.Message{
-		Content: msg.Content,
-		Type:    msg.Type,
+		Content:      msg.Content,
+		Type:         msg.Type,
+		Conversation: conversation,
 	}); err != nil {
 		return fmt.Errorf("ws send failed and broadcast fallback also failed: %w", err)
 	}
@@ -279,7 +319,8 @@ func (c *WebSocketChannel) handleWS(w http.ResponseWriter, r *http.Request) {
 func (c *WebSocketChannel) GetClientType(chatID string) string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.clientTypes[chatID]
+	base, _ := splitChatID(chatID)
+	return c.clientTypes[base]
 }
 
 func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clientType, locale string) {
@@ -362,6 +403,22 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		if incoming.Personality != "" {
 			metadata["personality"] = incoming.Personality
 		}
-		c.HandleMessage(senderID, chatID, content, media, metadata)
+		targetChat := chatID
+		conv := cleanConversation(incoming.Conversation)
+		if incoming.Type == "daily_review" {
+			// "Send now" from the app: run the review prompt inside the Daily review chat.
+			if c.ReviewPrompt == nil {
+				continue
+			}
+			content = c.ReviewPrompt()
+			conv = DailyReviewConversation
+			if incoming.Personality == "" {
+				delete(metadata, "personality")
+			}
+		}
+		if conv != "" {
+			targetChat = chatID + convSep + conv
+		}
+		c.HandleMessage(senderID, targetChat, content, media, metadata)
 	}
 }

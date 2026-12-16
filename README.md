@@ -24,7 +24,9 @@ PixDroid is an Android app with a Go agent built in. You talk to it (typed or sp
 | **Remembers** | Say "remember that…" and it keeps the fact in long-term memory that you can read, edit and export. |
 | **Fast** | Replies stream in as they are written, independent tool calls run in parallel, the prompt is ordered so providers can cache it, and only the phone tools relevant to your request are sent to the model. |
 | **Personalities** | Pix (default), Professional and NOC engineer, plus your own custom ones. |
-| **Daily review** | A morning message with today's calendar, a digest of notifications and reminders from memory. |
+| **Daily review** | A morning message in its own chat: today's calendar, notifications digest, memory reminders, weather and what is playing. Choose the sections, length and time in Preferences, or tap Send now. |
+| **Chats** | Many chats, each with its own history: new, switch, rename, pin, delete and search (titles and messages). Memory is shared across chats. |
+| **Themes** | Light, dark or follow the system, with accent presets, wallpaper colours (Material You) or your own hex colour. |
 | **Rate answers** | 👍/👎 under every answer. A 👎 asks what went wrong and can send a ready report (your question, its answer, your note) to the Claude app for review. |
 | **Stuck? Ask Claude** | A response timer runs while it thinks. If it stalls or fails, one tap hands the conversation to the Claude app. |
 | **Any model** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint (use a Base URL). |
@@ -54,7 +56,9 @@ Open **Settings → Preferences**.
   - Samples are saved for you; matching is by recognized text, so they do not train the recognizer.
 - **Offline languages:** download Vosk speech models (English, French, German, Spanish, Russian, Italian, Portuguese, Japanese, Turkish, Hindi, Chinese, Dutch, Polish, Persian) and pick which one wake-up matching uses. Delete them when you need the space.
 - **Personality:** choose how PixDroid talks, or add your own with a name and a short instruction. It applies to the next message.
-- **Daily review:** enable it and set the time under **Backend Config → Daily Review** (default 08:00). It needs the Calendar and Notifications tool categories turned on, and it runs once a day even if the phone was asleep at that time. If you edit the prompt, include what you want in the brief.
+- **Daily review:** switch it on, pick the time, the sections (calendar, notifications, reminders, weather, now playing) and the length, then Save. Weather uses the phone location (or the city you type) through Open-Meteo, which needs no key. It needs the Calendar and Notifications tool categories turned on, and it runs once a day even if the phone was asleep at that time. A custom prompt set under Backend Config → Daily Review overrides these options.
+- **Theme:** mode and accent colour apply immediately.
+- **Ratings:** Preferences → Ratings lists every answer you rated and builds one summary prompt from the bad ones, ready to send to Claude.
 - **Memory:** **Settings → Memory** shows what PixDroid knows about you. Edit it, or export it to your storage folder.
 
 Some tools are off until you enable them in **Settings → Backend Config → Tools → Android** because they touch private data: contacts, communication (calls) and notifications. Grant the matching Android permissions when asked; notification reading also needs notification access in system settings.
@@ -66,6 +70,7 @@ Some tools are off until you enable them in **Settings → Backend Config → To
 - "Summarize my notifications from the last few hours."
 - "Remember that I prefer short answers."
 - "Give me my daily review."
+- "What's the weather today?"
 - "What song is playing?" (needs notification access)
 - "Hey Pix, set a timer for ten minutes."
 

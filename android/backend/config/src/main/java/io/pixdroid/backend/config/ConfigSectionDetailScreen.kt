@@ -61,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.GlassBorder
 import io.pixdroid.core.ui.theme.GlassWhite
@@ -133,15 +134,15 @@ fun ConfigSectionDetailScreen(
                             enabled = isDirty && !isSaving,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = NeonCyan,
-                                contentColor = DeepBlack,
+                                contentColor = OnAccent,
                                 disabledContainerColor = NeonCyan.copy(alpha = 0.3f),
-                                disabledContentColor = DeepBlack.copy(alpha = 0.5f),
+                                disabledContentColor = OnAccent.copy(alpha = 0.5f),
                             ),
                             modifier = Modifier.padding(end = 8.dp),
                         ) {
                             if (isSaving) {
                                 CircularProgressIndicator(
-                                    color = DeepBlack,
+                                    color = OnAccent,
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
                                 )

@@ -39,6 +39,7 @@ class ChatRepositoryImplTest {
     private lateinit var connectionStateFlow: MutableStateFlow<ConnectionState>
     private lateinit var webSocketClient: WebSocketClient
     private lateinit var messageDao: MessageDao
+    private lateinit var conversationDao: io.pixdroid.core.data.local.dao.ConversationDao
     private lateinit var imageFileStorage: ImageFileStorage
     private lateinit var repository: ChatRepositoryImpl
 
@@ -53,11 +54,14 @@ class ChatRepositoryImplTest {
         every { webSocketClient.connectionState } returns connectionStateFlow
 
         messageDao = mockk<MessageDao>(relaxed = true)
-        every { messageDao.getRecentMessages(any()) } returns flowOf(emptyList())
+        every { messageDao.getRecentMessages(any(), any()) } returns flowOf(emptyList())
+        conversationDao = mockk(relaxed = true)
+        every { conversationDao.observeAll() } returns flowOf(emptyList())
+        coEvery { conversationDao.mostRecent() } returns null
 
         imageFileStorage = mockk<ImageFileStorage>()
 
-        repository = ChatRepositoryImpl(webSocketClient, messageDao, repoScope, imageFileStorage)
+        repository = ChatRepositoryImpl(webSocketClient, messageDao, conversationDao, repoScope, imageFileStorage)
     }
 
     @AfterEach
@@ -84,13 +88,13 @@ class ChatRepositoryImplTest {
         // Trigger collection so the Lazily-started StateFlow subscribes to DAO
         repoScope.launch { repository.messages.collect {} }
 
-        verify { messageDao.getRecentMessages(ChatRepositoryImpl.INITIAL_LOAD_COUNT) }
+        verify { messageDao.getRecentMessages("default", ChatRepositoryImpl.INITIAL_LOAD_COUNT) }
 
         repository.loadMore()
-        verify { messageDao.getRecentMessages(ChatRepositoryImpl.INITIAL_LOAD_COUNT + ChatRepositoryImpl.PAGE_SIZE) }
+        verify { messageDao.getRecentMessages("default", ChatRepositoryImpl.INITIAL_LOAD_COUNT + ChatRepositoryImpl.PAGE_SIZE) }
 
         repository.loadMore()
-        verify { messageDao.getRecentMessages(ChatRepositoryImpl.INITIAL_LOAD_COUNT + 2 * ChatRepositoryImpl.PAGE_SIZE) }
+        verify { messageDao.getRecentMessages("default", ChatRepositoryImpl.INITIAL_LOAD_COUNT + 2 * ChatRepositoryImpl.PAGE_SIZE) }
     }
 
     @Test
@@ -144,6 +148,31 @@ class ChatRepositoryImplTest {
             incomingMessages.emit(WsOutgoing(content = "Thinking...", type = "status"))
 
             assertEquals("Thinking...", repository.statusLabel.value)
+        }
+
+        @Test
+        fun `progress for another chat is ignored`() = runTest {
+            incomingMessages.emit(WsOutgoing(content = "secret", type = "delta", conversation = "other"))
+            assertEquals("", repository.streamingText.value)
+            incomingMessages.emit(WsOutgoing(content = "shown", type = "delta", conversation = "default"))
+            assertEquals("shown", repository.streamingText.value)
+        }
+
+        @Test
+        fun `an answer tagged for another chat is stored there`() = runTest {
+            val slot = slot<io.pixdroid.core.data.local.entity.MessageEntity>()
+            coEvery { messageDao.insert(capture(slot)) } returns Unit
+            incomingMessages.emit(WsOutgoing(content = "Good morning", conversation = "daily-review"))
+            assertEquals("daily-review", slot.captured.conversationId)
+            coVerify { conversationDao.insertIfAbsent(match { it.id == "daily-review" && it.title == "Daily review" }) }
+        }
+
+        @Test
+        fun `selecting a chat changes the current id and clears progress`() = runTest {
+            incomingMessages.emit(WsOutgoing(content = "part", type = "delta"))
+            repository.selectConversation("abc")
+            assertEquals("abc", repository.currentConversationId.value)
+            assertEquals("", repository.streamingText.value)
         }
 
         @Test

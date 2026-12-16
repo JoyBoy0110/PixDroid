@@ -41,7 +41,7 @@ object MessageMapper {
         )
     }
 
-    fun toEntity(dto: WsOutgoing): MessageEntity {
+    fun toEntity(dto: WsOutgoing, conversationId: String = "default"): MessageEntity {
         return MessageEntity(
             id = UUID.randomUUID().toString(),
             content = dto.content,
@@ -49,11 +49,12 @@ object MessageMapper {
             imagePathList = null,
             timestamp = System.currentTimeMillis(),
             status = MessageStatus.RECEIVED.name,
-            messageType = dto.type
+            messageType = dto.type,
+            conversationId = conversationId
         )
     }
 
-    fun toEntity(text: String, images: List<ImageData>, status: MessageStatus): MessageEntity {
+    fun toEntity(text: String, images: List<ImageData>, status: MessageStatus, conversationId: String = "default"): MessageEntity {
         val pathJson = if (images.isNotEmpty()) {
             Json.encodeToString(images.map { ImageEntry(it.path, it.width, it.height) })
         } else null
@@ -64,16 +65,18 @@ object MessageMapper {
             sender = MessageSender.USER.name,
             imagePathList = pathJson,
             timestamp = System.currentTimeMillis(),
-            status = status.name
+            status = status.name,
+            conversationId = conversationId
         )
     }
 
-    fun toWsIncoming(text: String, base64Images: List<String>, inputMode: String? = null): WsIncoming {
+    fun toWsIncoming(text: String, base64Images: List<String>, inputMode: String? = null, conversation: String? = null): WsIncoming {
         return WsIncoming(
             content = text,
             images = base64Images.ifEmpty { null },
             inputMode = inputMode,
-            personality = io.pixdroid.core.data.remote.PersonalitySource.current()
+            personality = io.pixdroid.core.data.remote.PersonalitySource.current(),
+            conversation = conversation
         )
     }
 }

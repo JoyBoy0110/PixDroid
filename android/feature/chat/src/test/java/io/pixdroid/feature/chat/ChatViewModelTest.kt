@@ -55,6 +55,10 @@ class ChatViewModelTest {
     private val observeStatus = mockk<ObserveStatusUseCase> {
         every { this@mockk() } returns statusFlow
     }
+    private val conversationsUseCase = mockk<io.pixdroid.core.domain.usecase.ManageConversationsUseCase>(relaxed = true) {
+        every { conversations } returns MutableStateFlow(emptyList())
+        every { currentId } returns MutableStateFlow("default")
+    }
     private val streamingFlow = MutableStateFlow("")
     private val observeStreaming = mockk<ObserveStreamingUseCase> {
         every { this@mockk() } returns streamingFlow
@@ -73,7 +77,7 @@ class ChatViewModelTest {
         Dispatchers.setMain(testDispatcher)
         viewModel = ChatViewModel(
             sendMessage, observeMessages, observeConnection, observeStatus, observeStreaming,
-            loadMoreMessages, connectChat, disconnectChat, voiceModeManager,
+            loadMoreMessages, connectChat, disconnectChat, voiceModeManager, conversationsUseCase,
         )
     }
 

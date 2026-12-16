@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 import io.pixdroid.R
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.GlassBorder
 import io.pixdroid.core.ui.theme.GlassWhite
@@ -63,6 +64,7 @@ fun AppSettingsScreen(
     var apiKeyHidden by remember { mutableStateOf(true) }
     val saveEnabled by remember { derivedStateOf { !uiState.hasErrors && !uiState.saving } }
 
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -71,7 +73,7 @@ fun AppSettingsScreen(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GradientCyan.copy(alpha = 0.07f),
+                            orbCyan.copy(alpha = 0.07f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.15f, size.height * 0.1f),
@@ -113,7 +115,7 @@ fun AppSettingsScreen(
                             enabled = saveEnabled,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = NeonCyan,
-                                contentColor = DeepBlack,
+                                contentColor = OnAccent,
                             ),
                             modifier = Modifier.padding(end = 8.dp),
                         ) {

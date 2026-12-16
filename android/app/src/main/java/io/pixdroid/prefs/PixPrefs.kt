@@ -44,6 +44,26 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_TREE_URI, null)
         set(v) = sp.edit { if (v == null) remove(KEY_TREE_URI) else putString(KEY_TREE_URI, v) }
 
+    /** "system", "light" or "dark". */
+    var themeMode: String
+        get() = sp.getString(KEY_THEME_MODE, "dark") ?: "dark"
+        set(v) { sp.edit { putString(KEY_THEME_MODE, v) }; applyTheme() }
+
+    /** A preset id (cyan, purple...), "dynamic", or a custom "#RRGGBB". */
+    var themeAccent: String
+        get() = sp.getString(KEY_THEME_ACCENT, "cyan") ?: "cyan"
+        set(v) { sp.edit { putString(KEY_THEME_ACCENT, v) }; applyTheme() }
+
+    /** Pushes the saved theme to the live theme holder. */
+    fun applyTheme() {
+        val mode = when (themeMode) {
+            "light" -> io.pixdroid.core.ui.theme.ThemeMode.LIGHT
+            "system" -> io.pixdroid.core.ui.theme.ThemeMode.SYSTEM
+            else -> io.pixdroid.core.ui.theme.ThemeMode.DARK
+        }
+        io.pixdroid.core.ui.theme.ThemeSettings.set(io.pixdroid.core.ui.theme.ThemeChoice(mode, themeAccent))
+    }
+
     var wakeEnabled: Boolean
         get() = sp.getBoolean(KEY_WAKE_ON, false)
         set(v) = sp.edit { putBoolean(KEY_WAKE_ON, v) }
@@ -124,6 +144,8 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         private const val KEY_NAV_PKG = "navigation_package"
         private const val KEY_MUSIC_PKG = "music_package"
         private const val KEY_TREE_URI = "storage_tree_uri"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_THEME_ACCENT = "theme_accent"
         private const val KEY_WAKE_ON = "wake_enabled"
         private const val KEY_WAKE_ENGINE = "wake_engine"
         private const val KEY_WAKE_NAMES = "wake_names"

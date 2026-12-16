@@ -31,7 +31,8 @@ class ChatViewModel(
     private val loadMoreMessages: LoadMoreMessagesUseCase,
     private val connectChat: ConnectChatUseCase,
     private val disconnectChat: DisconnectChatUseCase,
-    private val voiceModeManager: VoiceModeManager
+    private val voiceModeManager: VoiceModeManager,
+    private val conversationsUseCase: io.pixdroid.core.domain.usecase.ManageConversationsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -47,6 +48,17 @@ class ChatViewModel(
             observeMessages().collect { messages ->
                 _uiState.update { it.copy(messages = messages) }
                 updateWaiting(messages)
+            }
+        }
+
+        viewModelScope.launch {
+            conversationsUseCase.conversations.collect { list ->
+                _uiState.update { it.copy(conversations = list) }
+            }
+        }
+        viewModelScope.launch {
+            conversationsUseCase.currentId.collect { id ->
+                _uiState.update { it.copy(currentConversationId = id) }
             }
         }
 
@@ -134,6 +146,22 @@ class ChatViewModel(
                         _uiState.update { it.copy(error = e.message) }
                     }
                 }
+            }
+            is ChatEvent.OnNewChat -> viewModelScope.launch {
+                runCatching { conversationsUseCase.create() }
+                _uiState.update { it.copy(inputText = "", pendingImages = emptyList(), chatSearchMatches = null) }
+            }
+            is ChatEvent.OnSelectChat -> {
+                conversationsUseCase.select(event.id)
+                _uiState.update { it.copy(inputText = "", pendingImages = emptyList(), chatSearchMatches = null) }
+            }
+            is ChatEvent.OnRenameChat -> viewModelScope.launch { runCatching { conversationsUseCase.rename(event.id, event.title) } }
+            is ChatEvent.OnPinChat -> viewModelScope.launch { runCatching { conversationsUseCase.setPinned(event.id, event.pinned) } }
+            is ChatEvent.OnDeleteChat -> viewModelScope.launch { runCatching { conversationsUseCase.delete(event.id) } }
+            is ChatEvent.OnChatSearch -> viewModelScope.launch {
+                val q = event.query.trim()
+                val matches = if (q.isEmpty()) null else runCatching { conversationsUseCase.search(q) }.getOrDefault(emptySet())
+                _uiState.update { it.copy(chatSearchMatches = matches) }
             }
             is ChatEvent.OnImageAdded -> {
                 _uiState.update { it.copy(pendingImages = it.pendingImages + event.image) }

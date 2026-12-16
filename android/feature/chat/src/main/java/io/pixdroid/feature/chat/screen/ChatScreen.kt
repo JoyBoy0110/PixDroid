@@ -19,6 +19,8 @@ import io.pixdroid.core.ui.component.PixMascot
 import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.feature.chat.component.EmptyChat
+import io.pixdroid.feature.chat.FeedbackEntry
+import io.pixdroid.feature.chat.FeedbackLog
 import io.pixdroid.feature.chat.FeedbackStore
 import io.pixdroid.feature.chat.HandOff
 import androidx.compose.material3.SuggestionChip
@@ -31,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -84,6 +87,7 @@ fun ChatScreen(
 
     var ratings by remember { mutableStateOf(FeedbackStore.load(context)) }
     var badRated by remember { mutableStateOf<io.pixdroid.core.domain.model.ChatMessage?>(null) }
+    var showChats by remember { mutableStateOf(false) }
     var cameraImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val voiceCameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -203,6 +207,7 @@ fun ChatScreen(
         }
     }
 
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -211,7 +216,7 @@ fun ChatScreen(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GradientCyan.copy(alpha = 0.07f),
+                            orbCyan.copy(alpha = 0.07f),
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.15f, size.height * 0.1f),
@@ -256,7 +261,14 @@ fun ChatScreen(
                             )
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text(stringResource(R.string.chat_title), color = TextPrimary)
+                                Text(
+                                    uiState.conversations.firstOrNull { it.id == uiState.currentConversationId }
+                                        ?.title?.takeIf { it.isNotEmpty() }
+                                        ?: stringResource(R.string.chat_title),
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                                 Text(
                                     uiState.statusLabel
                                         ?: uiState.lastResponseMs?.let {
@@ -273,6 +285,9 @@ fun ChatScreen(
                         containerColor = Color.Transparent
                     ),
                     actions = {
+                        TextButton(onClick = { showChats = true }) {
+                            Text(stringResource(R.string.chats_open), color = TextSecondary)
+                        }
                         IconButton(onClick = onNavigateToSettings) {
                             Icon(
                                 painter = painterResource(LucideR.drawable.lucide_ic_settings),
@@ -303,7 +318,11 @@ fun ChatScreen(
                         onRate = { msg, value ->
                             ratings = (ratings + (msg.id to value)).filterValues { it != 0 }
                             FeedbackStore.save(context, ratings)
-                            if (value == -1) badRated = msg
+                            when (value) {
+                                0 -> FeedbackLog.remove(context, msg.id)
+                                1 -> FeedbackLog.record(context, feedbackEntryFor(msg, uiState.messages, 1, "", ""))
+                                else -> badRated = msg
+                            }
                         },
                         modifier = Modifier.fillMaxSize()
                     )
@@ -317,10 +336,30 @@ fun ChatScreen(
                     }
                 }
 
+                if (showChats) {
+                    ChatsSheet(
+                        chats = uiState.conversations,
+                        currentId = uiState.currentConversationId,
+                        messageMatches = uiState.chatSearchMatches,
+                        onSearch = { viewModel.onEvent(ChatEvent.OnChatSearch(it)) },
+                        onNew = { viewModel.onEvent(ChatEvent.OnNewChat) },
+                        onSelect = { viewModel.onEvent(ChatEvent.OnSelectChat(it)) },
+                        onRename = { id, t -> viewModel.onEvent(ChatEvent.OnRenameChat(id, t)) },
+                        onPin = { id, p -> viewModel.onEvent(ChatEvent.OnPinChat(id, p)) },
+                        onDelete = { viewModel.onEvent(ChatEvent.OnDeleteChat(it)) },
+                        onDismiss = { showChats = false; viewModel.onEvent(ChatEvent.OnChatSearch("")) }
+                    )
+                }
+
                 badRated?.let { bad ->
                     FeedbackDialog(
                         onDismiss = { badRated = null },
+                        onSave = { reason, note ->
+                            FeedbackLog.record(context, feedbackEntryFor(bad, uiState.messages, -1, reason, note))
+                            badRated = null
+                        },
                         onSend = { reason, note ->
+                            FeedbackLog.record(context, feedbackEntryFor(bad, uiState.messages, -1, reason, note))
                             HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, uiState.messages))
                             badRated = null
                         }
@@ -385,4 +424,19 @@ fun ChatScreen(
             cameraCaptureManager = cameraCaptureManager
         )
     }
+}
+
+/** Builds the log entry for a rated answer: the nearest earlier user message is the question. */
+internal fun feedbackEntryFor(
+    answer: io.pixdroid.core.domain.model.ChatMessage,
+    messages: List<io.pixdroid.core.domain.model.ChatMessage>,
+    rating: Int,
+    reason: String,
+    note: String
+): FeedbackEntry {
+    val idx = messages.indexOfFirst { it.id == answer.id }
+    val question = if (idx >= 0) {
+        messages.drop(idx + 1).firstOrNull { it.sender == io.pixdroid.core.domain.model.MessageSender.USER }?.content.orEmpty()
+    } else ""
+    return FeedbackEntry(answer.id, rating, reason, note, question, answer.content, System.currentTimeMillis())
 }

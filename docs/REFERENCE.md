@@ -255,7 +255,10 @@ Each entry is keyed by server name. Stdio and HTTP transports are supported.
 |-----|---------|-----|-------------|
 | `enabled` | `false` | `PIXDROID_DAILY_REVIEW_ENABLED` | Send a daily review once a day |
 | `time` | `08:00` | `PIXDROID_DAILY_REVIEW_TIME` | Local time (HH:MM) |
-| `prompt` | built-in | `PIXDROID_DAILY_REVIEW_PROMPT` | Prompt used to build the review (calendar, notifications, memory reminders) |
+| `prompt` | built-in | `PIXDROID_DAILY_REVIEW_PROMPT` | Custom prompt. When set it replaces the generated one |
+| `sections` | `calendar,notifications,memory,weather` | `PIXDROID_DAILY_REVIEW_SECTIONS` | Comma list: `calendar`, `notifications`, `memory`, `weather`, `now_playing` |
+| `length` | `normal` | `PIXDROID_DAILY_REVIEW_LENGTH` | `short`, `normal` or `detailed` |
+| `city` | empty | `PIXDROID_DAILY_REVIEW_CITY` | Weather fallback when the phone location is unavailable |
 
 ### Rate Limits (`rate_limits`)
 

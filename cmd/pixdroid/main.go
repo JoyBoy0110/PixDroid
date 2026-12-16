@@ -599,20 +599,36 @@ func gatewayCmd() {
 			return tools.SilentResult(response)
 		})
 
-		dailyReview := dailyreview.New(cfg.DataPath(), cfg.DailyReview.Enabled, cfg.DailyReview.Time, cfg.DailyReview.Prompt)
+		reviewPrompt := func() string {
+			dr := cfg.DailyReview
+			return dailyreview.BuildPrompt(dr.Prompt, dr.Sections, dr.Length, dr.City)
+		}
+		if wsCh, ok := channelManager.GetChannel("websocket"); ok {
+			if ws, ok := wsCh.(*channels.WebSocketChannel); ok {
+				ws.ReviewPrompt = reviewPrompt
+			}
+		}
+		// The review always lands in its own "Daily review" chat in the app.
+		reviewChat := func(chatID string) string {
+			if i := strings.Index(chatID, "#"); i >= 0 {
+				chatID = chatID[:i]
+			}
+			return chatID + "#" + channels.DailyReviewConversation
+		}
+		dailyReview := dailyreview.New(cfg.DataPath(), cfg.DailyReview.Enabled, cfg.DailyReview.Time, reviewPrompt())
 		dailyReview.Handle = func(prompt string) (string, error) {
 			channel, chatID := agentLoop.LastMainChannel()
 			if channel == "" || chatID == "" {
 				return "", fmt.Errorf("no app session to deliver the daily review to yet")
 			}
-			return agentLoop.ProcessHeartbeat(context.Background(), prompt, channel, chatID)
+			return agentLoop.ProcessHeartbeat(context.Background(), prompt, channel, reviewChat(chatID))
 		}
 		dailyReview.Send = func(text string) {
 			channel, chatID := agentLoop.LastMainChannel()
 			if channel == "" || chatID == "" {
 				return
 			}
-			msgBus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: chatID, Content: text})
+			msgBus.PublishOutbound(bus.OutboundMessage{Channel: channel, ChatID: reviewChat(chatID), Content: text})
 		}
 		dailyReview.Start()
 		defer dailyReview.Stop()

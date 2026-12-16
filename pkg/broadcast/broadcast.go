@@ -19,6 +19,8 @@ const (
 type Message struct {
 	Content string `json:"content"`
 	Type    string `json:"type,omitempty"`
+	// Conversation is the app chat the message belongs to (optional).
+	Conversation string `json:"conversation,omitempty"`
 }
 
 // Send sends a message to the Android app via am broadcast.

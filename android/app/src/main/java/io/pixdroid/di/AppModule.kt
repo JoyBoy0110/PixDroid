@@ -59,9 +59,11 @@ val appModule = module {
             androidContext(),
             AppDatabase::class.java,
             "pixdroid.db"
-        ).fallbackToDestructiveMigration(dropAllTables = true).build()
+        ).addMigrations(AppDatabase.MIGRATION_1_2)
+            .fallbackToDestructiveMigration(dropAllTables = true).build()
     }
     single { get<AppDatabase>().messageDao() }
+    single { get<AppDatabase>().conversationDao() }
 
     // Ktor HttpClient
     single {
@@ -89,7 +91,7 @@ val appModule = module {
 
     // Repository
     single<ChatRepository> {
-        val repo = ChatRepositoryImpl(get(), get(), get(), get())
+        val repo = ChatRepositoryImpl(get(), get(), get(), get(), get())
         val handler = ToolRequestHandler(
             context = androidContext(),
             deviceController = get(),
@@ -114,6 +116,7 @@ val appModule = module {
     factory { ObserveConnectionUseCase(get()) }
     factory { ObserveStatusUseCase(get()) }
     factory { io.pixdroid.core.domain.usecase.ObserveStreamingUseCase(get()) }
+    factory { io.pixdroid.core.domain.usecase.ManageConversationsUseCase(get()) }
     factory { LoadMoreMessagesUseCase(get()) }
     factory { ConnectChatUseCase(get()) }
     factory { DisconnectChatUseCase(get()) }
@@ -135,7 +138,7 @@ val appModule = module {
     single { SetupApiClient(get()) }
 
     // ViewModel
-    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { AppSettingsViewModel(get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }

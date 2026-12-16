@@ -113,6 +113,7 @@ func createToolRegistry(workspace string, restrict bool, cfg *config.Config, msg
 		registry.Register(searchTool)
 	}
 	registry.Register(tools.NewWebFetchTool(50000))
+	registry.Register(tools.NewWeatherTool())
 
 	// Android device control tool
 	sendCallbackWithType := func(channel, chatID, content, msgType string) error {
@@ -1555,7 +1556,7 @@ func (al *AgentLoop) prefetchParallel(ctx context.Context, calls []providers.Too
 // parallelSafeTool lists read-only tools that can run side by side.
 func parallelSafeTool(name string) bool {
 	switch name {
-	case "web_search", "web_fetch", "read_file", "list_dir":
+	case "web_search", "web_fetch", "read_file", "list_dir", "weather":
 		return true
 	}
 	return false

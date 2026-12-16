@@ -5,5 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class WsOutgoing(
     val content: String,
-    val type: String? = null
+    val type: String? = null,
+    val conversation: String? = null
 )

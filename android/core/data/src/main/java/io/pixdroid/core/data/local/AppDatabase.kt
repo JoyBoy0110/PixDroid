@@ -3,12 +3,36 @@ package io.pixdroid.core.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.pixdroid.core.data.local.converter.Converters
+import io.pixdroid.core.data.local.dao.ConversationDao
 import io.pixdroid.core.data.local.dao.MessageDao
+import io.pixdroid.core.data.local.entity.ConversationEntity
 import io.pixdroid.core.data.local.entity.MessageEntity
 
-@Database(entities = [MessageEntity::class], version = 1, exportSchema = false)
+@Database(entities = [MessageEntity::class, ConversationEntity::class], version = 2, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun messageDao(): MessageDao
+    abstract fun conversationDao(): ConversationDao
+
+    companion object {
+        /** Adds chats and keeps every existing message in the first chat ("default"). */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN conversationId TEXT NOT NULL DEFAULT 'default'")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS conversations (" +
+                        "id TEXT NOT NULL, title TEXT NOT NULL, pinned INTEGER NOT NULL, " +
+                        "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY(id))"
+                )
+                val now = System.currentTimeMillis()
+                db.execSQL(
+                    "INSERT INTO conversations (id, title, pinned, createdAt, updatedAt) " +
+                        "VALUES ('default', '', 0, $now, COALESCE((SELECT MAX(timestamp) FROM messages), $now))"
+                )
+            }
+        }
+    }
 }

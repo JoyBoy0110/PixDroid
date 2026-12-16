@@ -65,7 +65,7 @@
     <string name="feedback_title">What went wrong?</string>
     <string name="feedback_note">Anything to add (optional)</string>
     <string name="feedback_send">Send to Claude</string>
-    <string name="feedback_skip">Just rate</string>
+    <string name="feedback_skip">Save only</string>
     <string-array name="feedback_reasons">
         <item>Wrong or made-up answer</item>
         <item>Used the wrong app or did the wrong action</item>
@@ -73,4 +73,18 @@
         <item>Too slow</item>
         <item>Other</item>
     </string-array>
+    <string name="chats_title">Chats</string>
+    <string name="chats_new">New chat</string>
+    <string name="chats_search">Search chats</string>
+    <string name="chats_empty">No chats found</string>
+    <string name="chats_untitled">New chat</string>
+    <string name="chats_pin">Pin</string>
+    <string name="chats_unpin">Unpin</string>
+    <string name="chats_rename">Rename</string>
+    <string name="chats_delete">Delete</string>
+    <string name="chats_save">Save</string>
+    <string name="chats_cancel">Cancel</string>
+    <string name="chats_delete_title">Delete this chat?</string>
+    <string name="chats_delete_body">"%1$s" and its messages will be removed from this phone.</string>
+    <string name="chats_open">Chats</string>
 </resources>

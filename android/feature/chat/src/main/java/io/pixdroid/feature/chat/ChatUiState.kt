@@ -19,7 +19,11 @@ data class ChatUiState(
     /** Milliseconds since the pending prompt was sent, or null when nothing is pending. */
     val waitingMs: Long? = null,
     /** How long the last answer took, shown until the next prompt. */
-    val lastResponseMs: Long? = null
+    val lastResponseMs: Long? = null,
+    val conversations: List<io.pixdroid.core.domain.model.Conversation> = emptyList(),
+    val currentConversationId: String = io.pixdroid.core.domain.model.Conversation.DEFAULT_ID,
+    /** Chat ids whose messages match the search box (null = no search). */
+    val chatSearchMatches: Set<String>? = null
 ) {
     /** Why PixDroid looks stuck (slow or failed), or null. Drives the "Ask Claude" hand-off. */
     val stuckReason: String?

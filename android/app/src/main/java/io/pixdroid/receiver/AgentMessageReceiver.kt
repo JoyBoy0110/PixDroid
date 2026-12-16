@@ -16,6 +16,7 @@ import org.koin.core.component.inject
 class AgentMessageReceiver : BroadcastReceiver(), KoinComponent {
 
     private val messageDao: MessageDao by inject()
+    private val conversationDao: io.pixdroid.core.data.local.dao.ConversationDao by inject()
     private val scope: CoroutineScope by inject()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -36,10 +37,20 @@ class AgentMessageReceiver : BroadcastReceiver(), KoinComponent {
             }
 
             // Save to DB then finish
-            val entity = MessageMapper.toEntity(msg)
             scope.launch {
                 try {
-                    messageDao.insert(entity)
+                    // Deliver into the chat the agent named, else the most recently used chat.
+                    val now = System.currentTimeMillis()
+                    val target = msg.conversation?.takeIf { it.isNotEmpty() }
+                        ?: conversationDao.mostRecent()?.id
+                        ?: "default"
+                    conversationDao.insertIfAbsent(
+                        io.pixdroid.core.data.local.entity.ConversationEntity(
+                            target, if (target == "daily-review") "Daily review" else "", false, now, now
+                        )
+                    )
+                    messageDao.insert(MessageMapper.toEntity(msg, target))
+                    conversationDao.touch(target, now)
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to insert message to DB", e)
                 } finally {

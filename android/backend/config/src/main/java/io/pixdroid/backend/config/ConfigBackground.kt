@@ -16,6 +16,7 @@ import io.pixdroid.core.ui.theme.GradientPurple
 
 @Composable
 internal fun ConfigBackground(content: @Composable BoxScope.() -> Unit) {
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -24,7 +25,7 @@ internal fun ConfigBackground(content: @Composable BoxScope.() -> Unit) {
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GradientCyan.copy(alpha = 0.07f),
+                            orbCyan.copy(alpha = 0.07f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.15f, size.height * 0.1f),

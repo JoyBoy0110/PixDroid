@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.pixdroid.R
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.NeonCyan
 import io.pixdroid.core.ui.theme.TextPrimary
@@ -117,7 +118,7 @@ fun SetupStep2LlmScreen(viewModel: SetupViewModel) {
                 onClick = { viewModel.nextStep(2) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = NeonCyan,
-                    contentColor = DeepBlack,
+                    contentColor = OnAccent,
                 ),
             ) {
                 Text(stringResource(R.string.btn_next))

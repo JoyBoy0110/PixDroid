@@ -47,6 +47,7 @@ fun PixScreen(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -54,7 +55,7 @@ fun PixScreen(
             .drawBehind {
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(GradientCyan.copy(alpha = 0.08f), Color.Transparent),
+                        listOf(orbCyan.copy(alpha = 0.08f), Color.Transparent),
                         center = Offset(size.width * 0.15f, size.height * 0.08f),
                         radius = size.width * 0.8f,
                     )

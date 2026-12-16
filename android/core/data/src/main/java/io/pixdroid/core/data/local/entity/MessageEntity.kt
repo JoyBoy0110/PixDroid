@@ -11,5 +11,6 @@ data class MessageEntity(
     val imagePathList: String?,
     val timestamp: Long,
     val status: String,
-    val messageType: String? = null
+    val messageType: String? = null,
+    val conversationId: String = "default"
 )

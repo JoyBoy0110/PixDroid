@@ -70,7 +70,12 @@ private fun candidates(context: Context, probe: Intent): List<AppChoice> {
 }
 
 @Composable
-fun PreferencesScreen(onBack: () -> Unit, onOpenMemory: () -> Unit) {
+fun PreferencesScreen(
+    onBack: () -> Unit,
+    onOpenMemory: () -> Unit,
+    onOpenRatings: () -> Unit = {},
+    onShowReview: () -> Unit = {}
+) {
     val context = LocalContext.current
     val prefs = remember { PixPrefs.from(context) }
     val scope = rememberCoroutineScope()
@@ -337,13 +342,13 @@ fun PreferencesScreen(onBack: () -> Unit, onOpenMemory: () -> Unit) {
             }) { Text("Add personality") }
         }
 
-        GlassCard("Daily review") {
-            Text(
-                "A morning briefing with today's calendar, a notifications digest and your reminders. Turn it on " +
-                    "and set the time under Backend Config → Daily Review. It needs the Calendar and Notifications " +
-                    "tool categories enabled.",
-                color = TextPrimary,
-            )
+        ThemeCard(prefs)
+
+        ReviewCard(onShowReview = onShowReview)
+
+        GlassCard("Ratings") {
+            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
+            Button(onClick = onOpenRatings) { Text("Open ratings") }
         }
 
         GlassCard("Memory") {

@@ -144,6 +144,12 @@ type DailyReviewConfig struct {
 	Enabled bool   `json:"enabled" label:"Enabled" env:"PIXDROID_DAILY_REVIEW_ENABLED"`
 	Time    string `json:"time" label:"Time (HH:MM)" env:"PIXDROID_DAILY_REVIEW_TIME"`
 	Prompt  string `json:"prompt" label:"Prompt" env:"PIXDROID_DAILY_REVIEW_PROMPT"` // empty = built-in prompt
+	// Sections to include: calendar, notifications, memory, weather, now_playing.
+	Sections string `json:"sections" label:"Sections" env:"PIXDROID_DAILY_REVIEW_SECTIONS"`
+	// Length is short, normal or detailed.
+	Length string `json:"length" label:"Length" env:"PIXDROID_DAILY_REVIEW_LENGTH"`
+	// City is used for the weather when the phone location is unavailable.
+	City string `json:"city" label:"City (weather fallback)" env:"PIXDROID_DAILY_REVIEW_CITY"`
 }
 
 type RateLimitsConfig struct {
@@ -472,8 +478,10 @@ func DefaultConfig() *Config {
 			Interval: 30, // default 30 minutes
 		},
 		DailyReview: DailyReviewConfig{
-			Enabled: false,
-			Time:    "08:00",
+			Enabled:  false,
+			Time:     "08:00",
+			Sections: "calendar,notifications,memory,weather",
+			Length:   "normal",
 		},
 		RateLimits: RateLimitsConfig{
 			MaxToolCallsPerMinute: 30,

@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.GlassBorder
 import io.pixdroid.core.ui.theme.GlassWhite
@@ -105,7 +106,7 @@ fun ConfigSectionListScreen(
                                 onClick = viewModel::retry,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = NeonCyan,
-                                    contentColor = DeepBlack,
+                                    contentColor = OnAccent,
                                 ),
                             ) {
                                 Text(stringResource(R.string.config_retry))
@@ -132,7 +133,7 @@ fun ConfigSectionListScreen(
                                 onClick = onNavigateToAppSettings,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = NeonCyan,
-                                    contentColor = DeepBlack,
+                                    contentColor = OnAccent,
                                 ),
                             ) {
                                 Text(stringResource(R.string.config_connection_settings))

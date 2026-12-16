@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.pixdroid.core.domain.model.TtsEngineInfo
 import io.pixdroid.core.domain.model.TtsVoiceInfo
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.GlassBorder
 import io.pixdroid.core.ui.theme.GlassWhite
@@ -76,6 +77,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -84,7 +86,7 @@ fun SettingsScreen(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GradientCyan.copy(alpha = 0.07f),
+                            orbCyan.copy(alpha = 0.07f),
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.15f, size.height * 0.1f),
@@ -168,7 +170,7 @@ fun SettingsScreen(
                     enabled = !uiState.isTesting,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = NeonCyan,
-                        contentColor = DeepBlack
+                        contentColor = OnAccent
                     )
                 ) {
                     Text(if (uiState.isTesting) stringResource(R.string.settings_tts_speaking) else stringResource(R.string.settings_tts_test))

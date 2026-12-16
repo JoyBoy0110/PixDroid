@@ -10,6 +10,12 @@ sealed interface ChatEvent {
     data class OnMessageEdit(val text: String) : ChatEvent
     data class OnMessageReuse(val text: String) : ChatEvent
     data object OnLoadMore : ChatEvent
+    data object OnNewChat : ChatEvent
+    data class OnSelectChat(val id: String) : ChatEvent
+    data class OnRenameChat(val id: String, val title: String) : ChatEvent
+    data class OnPinChat(val id: String, val pinned: Boolean) : ChatEvent
+    data class OnDeleteChat(val id: String) : ChatEvent
+    data class OnChatSearch(val query: String) : ChatEvent
     data class OnError(val message: String) : ChatEvent
     data object OnErrorDismissed : ChatEvent
     data object OnVoiceModeStart : ChatEvent

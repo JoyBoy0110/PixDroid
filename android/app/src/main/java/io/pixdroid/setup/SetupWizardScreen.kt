@@ -37,6 +37,7 @@ fun SetupWizardScreen(
         // Step 0: do nothing (suppress back)
     }
 
+    val orbCyan = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -45,7 +46,7 @@ fun SetupWizardScreen(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GradientCyan.copy(alpha = 0.07f),
+                            orbCyan.copy(alpha = 0.07f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.15f, size.height * 0.1f),

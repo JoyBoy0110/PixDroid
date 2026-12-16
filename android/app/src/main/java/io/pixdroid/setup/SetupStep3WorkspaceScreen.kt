@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.pixdroid.R
+import io.pixdroid.core.ui.theme.OnAccent
 import io.pixdroid.core.ui.theme.DeepBlack
 import io.pixdroid.core.ui.theme.NeonCyan
 import io.pixdroid.core.ui.theme.TextPrimary
@@ -102,7 +103,7 @@ fun SetupStep3WorkspaceScreen(viewModel: SetupViewModel) {
                 onClick = { viewModel.nextStep(3) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = NeonCyan,
-                    contentColor = DeepBlack,
+                    contentColor = OnAccent,
                 ),
             ) {
                 Text(stringResource(R.string.btn_next))

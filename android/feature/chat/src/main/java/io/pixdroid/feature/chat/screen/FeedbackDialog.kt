@@ -25,12 +25,16 @@ import io.pixdroid.feature.chat.R
 
 /** Shown after a thumbs-down: pick what went wrong, add a note, and send the report to Claude. */
 @Composable
-fun FeedbackDialog(onDismiss: () -> Unit, onSend: (reason: String, note: String) -> Unit) {
+fun FeedbackDialog(
+    onDismiss: () -> Unit,
+    onSave: (reason: String, note: String) -> Unit,
+    onSend: (reason: String, note: String) -> Unit
+) {
     val reasons = stringArrayResource(R.array.feedback_reasons)
     var selected by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onSave(reasons[selected], note) },
         title = { Text(stringResource(R.string.feedback_title)) },
         text = {
             Column {
@@ -54,6 +58,6 @@ fun FeedbackDialog(onDismiss: () -> Unit, onSend: (reason: String, note: String)
         confirmButton = {
             TextButton(onClick = { onSend(reasons[selected], note) }) { Text(stringResource(R.string.feedback_send)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.feedback_skip)) } },
+        dismissButton = { TextButton(onClick = { onSave(reasons[selected], note) }) { Text(stringResource(R.string.feedback_skip)) } },
     )
 }

@@ -2,7 +2,10 @@ package io.pixdroid.core.data.repository
 
 import android.util.Log
 import io.pixdroid.core.data.local.ImageFileStorage
+import io.pixdroid.core.data.local.dao.ConversationDao
 import io.pixdroid.core.data.local.dao.MessageDao
+import io.pixdroid.core.data.local.entity.ConversationEntity
+import io.pixdroid.core.domain.model.Conversation
 import io.pixdroid.core.data.mapper.MessageMapper
 import io.pixdroid.core.data.remote.WebSocketClient
 import io.pixdroid.core.data.remote.dto.ToolRequest
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +31,7 @@ import kotlinx.serialization.json.Json
 class ChatRepositoryImpl(
     private val webSocketClient: WebSocketClient,
     private val messageDao: MessageDao,
+    private val conversationDao: ConversationDao,
     private val scope: CoroutineScope,
     private val imageFileStorage: ImageFileStorage
 ) : ChatRepository {
@@ -38,11 +43,20 @@ class ChatRepositoryImpl(
     private val _statusLabel = MutableStateFlow<String?>(null)
     private val _streamingText = MutableStateFlow("")
 
+    private val _currentConversationId = MutableStateFlow(Conversation.DEFAULT_ID)
+    override val currentConversationId: StateFlow<String> = _currentConversationId.asStateFlow()
+
+    override val conversations: StateFlow<List<Conversation>> =
+        conversationDao.observeAll()
+            .map { list -> list.map { Conversation(it.id, it.title, it.pinned, it.updatedAt) } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     @Suppress("OPT_IN_USAGE")
     override val messages: StateFlow<List<ChatMessage>> =
-        _displayLimit.flatMapLatest { limit ->
-            messageDao.getRecentMessages(limit)
-        }.map { entities ->
+        combine(_currentConversationId, _displayLimit) { id, limit -> id to limit }
+            .flatMapLatest { (id, limit) ->
+                messageDao.getRecentMessages(id, limit)
+            }.map { entities ->
             entities.map { MessageMapper.toDomain(it) }
         }.stateIn(scope, SharingStarted.Lazily, emptyList())
 
@@ -54,22 +68,44 @@ class ChatRepositoryImpl(
 
     init {
         scope.launch {
+            // Start in the chat used last (or create the first one).
+            try {
+                val last = conversationDao.mostRecent()
+                if (last != null && last.id.isNotBlank()) {
+                    _currentConversationId.value = last.id
+                } else {
+                    ensureConversation(Conversation.DEFAULT_ID, "")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not pick the last chat", e)
+            }
+        }
+        scope.launch {
             webSocketClient.incomingMessages.collect { dto ->
+                // Progress for a chat that is not on screen is ignored.
+                val forCurrent = dto.conversation.isNullOrEmpty() || dto.conversation == _currentConversationId.value
                 when (dto.type) {
-                    "status" -> _statusLabel.value = dto.content
-                    "status_end" -> _statusLabel.value = null
-                    "delta" -> {
+                    "status" -> if (forCurrent) _statusLabel.value = dto.content
+                    "status_end" -> if (forCurrent) _statusLabel.value = null
+                    "delta" -> if (forCurrent) {
                         _statusLabel.value = null
                         _streamingText.value += dto.content
                     }
-                    "delta_end" -> _streamingText.value = ""
+                    "delta_end" -> if (forCurrent) _streamingText.value = ""
                     "tool_request" -> handleToolRequest(dto.content)
                     "exit", "setup_required" -> { /* ignored in chat mode */ }
                     else -> {
-                        _statusLabel.value = null
-                        _streamingText.value = ""
-                        val entity = MessageMapper.toEntity(dto)
-                        messageDao.insert(entity)
+                        val target = dto.conversation?.takeIf { it.isNotEmpty() } ?: _currentConversationId.value
+                        if (target == _currentConversationId.value) {
+                            _statusLabel.value = null
+                            _streamingText.value = ""
+                        }
+                        ensureConversation(
+                            target,
+                            if (target == Conversation.DAILY_REVIEW_ID) "Daily review" else ""
+                        )
+                        messageDao.insert(MessageMapper.toEntity(dto, target))
+                        conversationDao.touch(target, System.currentTimeMillis())
                     }
                 }
             }
@@ -78,11 +114,70 @@ class ChatRepositoryImpl(
 
     override suspend fun sendMessage(text: String, images: List<ImageAttachment>, inputMode: String?) {
         val results = images.map { imageFileStorage.saveFromUri(it.uri) }
-        val entity = MessageMapper.toEntity(text, results.map { it.imageData }, MessageStatus.SENDING)
+        val conversationId = _currentConversationId.value
+        ensureConversation(conversationId, "")
+        val entity = MessageMapper.toEntity(text, results.map { it.imageData }, MessageStatus.SENDING, conversationId)
         messageDao.insert(entity)
-        val wsDto = MessageMapper.toWsIncoming(text, results.map { it.base64 }, inputMode)
+        val existing = conversationDao.get(conversationId)
+        if (existing != null && existing.title.isEmpty() && text.isNotBlank()) {
+            conversationDao.rename(conversationId, Conversation.titleFrom(text))
+        }
+        conversationDao.touch(conversationId, System.currentTimeMillis())
+        val wsDto = MessageMapper.toWsIncoming(text, results.map { it.base64 }, inputMode, conversationId)
         val success = webSocketClient.send(wsDto)
         messageDao.update(entity.copy(status = if (success) MessageStatus.SENT.name else MessageStatus.FAILED.name))
+    }
+
+    private suspend fun ensureConversation(id: String, title: String) {
+        val now = System.currentTimeMillis()
+        conversationDao.insertIfAbsent(ConversationEntity(id, title, false, now, now))
+    }
+
+    override fun selectConversation(id: String) {
+        if (id == _currentConversationId.value) return
+        _statusLabel.value = null
+        _streamingText.value = ""
+        _displayLimit.value = INITIAL_LOAD_COUNT
+        _currentConversationId.value = id
+    }
+
+    override suspend fun createConversation(): String {
+        // Reuse an empty untitled chat instead of piling up blank ones.
+        val reusable = conversations.value.firstOrNull { it.title.isEmpty() && it.id != Conversation.DAILY_REVIEW_ID }
+        val id = reusable?.id ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also {
+            ensureConversation(it, "")
+        }
+        selectConversation(id)
+        return id
+    }
+
+    override suspend fun renameConversation(id: String, title: String) {
+        conversationDao.rename(id, title.trim().take(Conversation.MAX_TITLE))
+    }
+
+    override suspend fun setConversationPinned(id: String, pinned: Boolean) {
+        conversationDao.setPinned(id, pinned)
+    }
+
+    override suspend fun deleteConversation(id: String) {
+        messageDao.deleteConversation(id)
+        conversationDao.delete(id)
+        if (_currentConversationId.value == id) {
+            val next = conversationDao.mostRecent()?.id
+            if (next != null) {
+                selectConversation(next)
+            } else {
+                ensureConversation(Conversation.DEFAULT_ID, "")
+                selectConversation(Conversation.DEFAULT_ID)
+            }
+        }
+    }
+
+    override suspend fun conversationsContaining(query: String): Set<String> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptySet()
+        val escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return messageDao.conversationsMatching("%$escaped%").toSet()
     }
 
     override fun loadMore() {
