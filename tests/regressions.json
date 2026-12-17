@@ -798,5 +798,32 @@
     "cause": "The alert had one hard-coded look, size and the default alarm sound.",
     "expect": "Style (siri/static), colour and sound (alarm tone or own song) come from preferences; the layout follows screen size/orientation; a missing song falls back to the default alarm sound.",
     "selftest": "reminders"
+  },
+  {
+    "id": "allday-event-wrong-day",
+    "version": "3.12.1",
+    "type": "fix",
+    "title": "All-day vacation added to Sunday instead of Wed+Thu",
+    "cause": "create_event stored all-day events at local midnight (Android expects UTC midnight, so UTC+2 showed the previous day) and the model computed 'next week Wednesday' as Monday 21st; the reply 'Got it. Any more events?' hid both.",
+    "expect": "All-day dates are normalised (start midnight, end midnight after last day) and stored as UTC midnight; the prompt lists the next 14 days; the reply states the weekday dates added.",
+    "go_test": "TestNormalizeAllDay"
+  },
+  {
+    "id": "event-reply-states-dates",
+    "version": "3.12.1",
+    "type": "fix",
+    "title": "Event confirmation said nothing about the dates",
+    "cause": "After create_event the model wrote a generic reply (and took 37 s to do it).",
+    "expect": "The reply is built from the tool call: 'Added Vacation, Wed 23 Dec – Thu 24 Dec (all day).'",
+    "go_test": "TestFastReplyForCreateEvent"
+  },
+  {
+    "id": "prompt-has-weekday-table",
+    "version": "3.12.1",
+    "type": "fix",
+    "title": "Model miscounted weekdays",
+    "cause": "Only today's date was in the prompt, so weak models did the weekday arithmetic themselves.",
+    "expect": "The prompt carries the next 14 days with weekdays.",
+    "go_test": "TestUpcomingDays"
   }
 ]

@@ -509,7 +509,10 @@ func (cb *ContextBuilder) BuildMessages(history []providers.Message, summary str
 
 	// The clock changes every minute, so it goes last to keep the rest of the prompt a
 	// stable prefix that providers can cache.
-	systemPrompt += "\n\n## Current Time\n" + time.Now().Format("2006-01-02 15:04 MST (Monday)")
+	now := time.Now()
+	systemPrompt += "\n\n## Current Time\n" + now.Format("2006-01-02 15:04 MST (Monday)") +
+		"\nNext 14 days: " + upcomingDays(now) +
+		"\nTake dates from this list; never count weekdays yourself."
 
 	// Sanitize tool messages: remove orphaned tool responses and strip
 	// tool_calls whose responses are missing. This prevents API errors

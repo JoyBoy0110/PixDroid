@@ -1,6 +1,10 @@
 package agent
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestFastReplyFor(t *testing.T) {
 	ok := map[string]interface{}{"action": "set_alarm"}
@@ -71,5 +75,39 @@ func TestFastReplyForSendEmail(t *testing.T) {
 	}
 	if _, ok := fastReplyFor("send_email", nil, "SMTP is not configured", false); ok {
 		t.Fatal("only a sent email is a finished answer")
+	}
+}
+
+func TestFastReplyForCreateEvent(t *testing.T) {
+	args := map[string]interface{}{
+		"action": "create_event", "title": "Vacation", "all_day": true,
+		"start_time": "2026-12-23T00:00:00", "end_time": "2026-12-25T00:00:00",
+	}
+	got, ok := fastReplyFor("android", args, "Event created: Vacation (ID: 12)", false)
+	if !ok || got != "Added Vacation, Wed 23 Dec – Thu 24 Dec (all day)." {
+		t.Errorf("all-day range: %q ok=%v", got, ok)
+	}
+	args["end_time"] = "2026-12-24T00:00:00"
+	got, _ = fastReplyFor("android", args, "Event created: Vacation (ID: 12)", false)
+	if got != "Added Vacation on Wed 23 Dec (all day)." {
+		t.Errorf("single day: %q", got)
+	}
+	timed := map[string]interface{}{"action": "create_event", "title": "Dentist", "start_time": "2026-12-23T14:00:00", "end_time": "2026-12-23T15:00:00"}
+	got, _ = fastReplyFor("android", timed, "Event created: Dentist (ID: 3)", false)
+	if got != "Added Dentist on Wed 23 Dec, 14:00–15:00." {
+		t.Errorf("timed: %q", got)
+	}
+	if _, ok := fastReplyFor("android", args, "Failed to create event: x", true); ok {
+		t.Error("errors must go back to the model")
+	}
+}
+
+func TestUpcomingDays(t *testing.T) {
+	now := time.Date(2026, 12, 17, 16, 0, 0, 0, time.Local)
+	got := upcomingDays(now)
+	for _, want := range []string{"Thu 2026-12-17 (today)", "Fri 2026-12-18 (tomorrow)", "Wed 2026-12-23", "Thu 2026-12-24", "Wed 2026-12-30"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
 	}
 }

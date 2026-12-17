@@ -148,12 +148,16 @@ class CalendarActionHandler : ActionHandler {
             ?: getDefaultCalendarId(context)
             ?: return ToolResponse(request.requestId, false, error = "No calendar found. Please add a Google account first.")
 
+        // All-day events are stored in UTC (see AllDayTime); anything else keeps the phone's time zone.
+        val allDay = request.boolParam("all_day") == true
+        val (dtStart, dtEnd) = if (allDay) AllDayTime.range(startMillis, endMillis) else startMillis to endMillis
+
         val values = ContentValues().apply {
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.TITLE, title)
-            put(CalendarContract.Events.DTSTART, startMillis)
-            put(CalendarContract.Events.DTEND, endMillis)
-            put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+            put(CalendarContract.Events.DTSTART, dtStart)
+            put(CalendarContract.Events.DTEND, dtEnd)
+            put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else TimeZone.getDefault().id)
             request.stringParam("description")?.let {
                 put(CalendarContract.Events.DESCRIPTION, it)
             }

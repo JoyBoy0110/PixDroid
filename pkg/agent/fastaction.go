@@ -27,6 +27,9 @@ func fastReplyFor(toolName string, args map[string]interface{}, result string, i
 	switch toolName {
 	case "android":
 		action, _ := args["action"].(string)
+		if action == "create_event" && strings.HasPrefix(strings.TrimSpace(result), "Event created") {
+			return eventAddedReply(args)
+		}
 		if !fastActions[action] {
 			return "", false
 		}

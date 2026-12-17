@@ -34,6 +34,10 @@ func validateCalendarParams(action string, args map[string]interface{}) (map[str
 		}
 		if v, ok := toBool(args["all_day"]); ok {
 			params["all_day"] = v
+			if v {
+				st, en := normalizeAllDay(startTime, toString(args["end_time"]))
+				params["start_time"], params["end_time"] = st, en
+			}
 		}
 
 	case "query_events":

@@ -243,6 +243,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.12.1
+- **All-day events land on the right day.** An all-day event was saved at local midnight, but Android stores all-day events as midnight UTC, so for you (UTC+2) it showed up one day early: "Monday" appeared on Sunday. They are now saved the way the calendar expects.
+- **Dates are no longer guessed.** The model gets a list of the next 14 days with weekdays and was asked to use it ("next week Wednesday and Thursday" had been computed as Monday the 21st). All-day ranges are tidied up before saving: start at midnight of the first day, end at midnight after the last.
+- **Honest confirmation.** After adding an event the reply now says what was added and when, for example "Added Vacation, Wed 23 Dec – Thu 24 Dec (all day).", instead of "Got it. Any more events?". It also skips a second model round trip (that one waited 37 s).
+
 ### 3.12.0
 - **Customisable reminder alert.** Preferences → Automations → "Reminder alert": choose **Siri glow** (an animated rainbow edge that rotates around the screen) or a **static colour** (seven colours), and choose the sound: any of the phone's **alarm sounds** (same list as the Clock app) or **a song from your phone**. It loops at alarm volume until Done / Snooze, and falls back to the default alarm sound if the song is gone. **Test the alert** previews it.
 - **Fits any screen.** The alert's card, text, buttons and glow scale with the screen and rotation: on a landscape phone the buttons sit side by side, on a tablet or foldable the card stays a comfortable width, and it keeps clear of the camera cut-out and system bars. It re-lays-out when you rotate or unfold.
