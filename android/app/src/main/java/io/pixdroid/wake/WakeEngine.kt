@@ -191,14 +191,16 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
                     val now = System.currentTimeMillis()
                     if (now - lastLog > 1500) { lastLog = now; io.pixdroid.AppLog.add("wake", "recognizer error code $error") }
                 }
-                restart(
-                    when (error) {
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 1500
-                        // 11 = the speech service dropped us: reconnecting at once only repeats the beep and mic click.
-                        11, SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_NETWORK -> 4000
-                        else -> 400
-                    }
-                )
+                val base = when (error) {
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> 1500L
+                    // 11 = the speech service dropped us: reconnecting at once only repeats the beep and mic click.
+                    11, SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_NETWORK -> 4000L
+                    else -> 400L
+                }
+                val hard = error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                if (hard) failStreak = (failStreak + 1).coerceAtMost(4) else failStreak = 0
+                // 4 s, 8 s, 16 s, 32 s, 60 s: the mic stays quiet while the service is down.
+                restart(if (hard && base >= 4000L) (base shl (failStreak - 1)).coerceAtMost(60_000L) else base)
             }
             override fun onReadyForSpeech(params: Bundle?) { earcon.muteBriefly(300) }
             override fun onBeginningOfSpeech() {}
@@ -226,8 +228,12 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
 
     private var lastLog = 0L
 
+    /** Errors in a row without hearing anything: each one doubles the pause so a broken service cannot spam the mic. */
+    private var failStreak = 0
+
     private fun check(b: Bundle?) {
         val texts = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
+        if (texts.any { it.isNotBlank() }) failStreak = 0
         for (t in texts) {
             val hit = matchName(t, names) ?: continue
             running = false

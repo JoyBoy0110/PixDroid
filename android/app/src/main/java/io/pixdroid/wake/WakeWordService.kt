@@ -143,6 +143,7 @@ class WakeWordService : Service() {
         // Vosk models only cover their own language's alphabet; Hebrew names always use the phone recognizer.
         val hebrew = names.any { n -> n.any { it in '\u0590'..'\u05FF' } }
         val offlineOk = !hebrew && VoskModelManager.isInstalled(this, lang)
+        io.pixdroid.AppLog.add("wake", "engine choice: setting=${prefs.wakeEngine} language=$lang hebrewName=$hebrew offlineModelInstalled=$offlineOk")
         return when (prefs.wakeEngine) {
             "google" -> SpeechWakeEngine(this)
             else -> if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this, lang)) else SpeechWakeEngine(this)

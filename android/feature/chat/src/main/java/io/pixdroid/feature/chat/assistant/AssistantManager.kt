@@ -47,6 +47,9 @@ class AssistantManager(
 
     private val _isPaused = MutableStateFlow(false)
 
+    /** Called for commands the phone handles itself (see [LocalCommands]); return true when it was handled. */
+    var onLocalCommand: ((LocalCommands.Command) -> Boolean)? = null
+
     private var loopJob: Job? = null
     private var parentScope: CoroutineScope? = null
 
@@ -179,6 +182,9 @@ class AssistantManager(
                     userTextChannel.onReceive { text ->
                         pauseWatcher.cancel()
                         if (!text.isNullOrBlank()) {
+                            // "Open chat" never goes to a model: no tokens, and it works offline.
+                            val local = LocalCommands.parse(text)
+                            if (local != null && onLocalCommand?.invoke(local) == true) return@onReceive
                             _state.update { it.copy(phase = VoicePhase.SENDING, recognizedText = text, chatHistory = it.chatHistory + ChatTurn("user", text)) }
                             try {
                                 val base64Images = if (_state.value.isCameraActive || _state.value.isScreenCaptureActive) {

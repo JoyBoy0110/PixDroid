@@ -140,7 +140,7 @@ func chat(wsURL, text, mode string, phone map[string]string, timeout time.Durati
 			_ = conn.WriteMessage(websocket.TextMessage, resp)
 		case "delta":
 			deltas.WriteString(m.Content)
-		case "", "message":
+		case "", "message", "error":
 			if strings.TrimSpace(m.Content) != "" {
 				return m.Content, actions, nil
 			}

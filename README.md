@@ -243,6 +243,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.7.5
+- Say "open chat" (or the Hebrew "פתח צאט") to the overlay: it opens the chat app straight away on the phone, with no model call and no tokens. It also accepts what the recognizer tends to hear ("open your chest", "open the chip").
+- Offline fail-safe: when every model fails (out of tokens, no internet, all providers down), simple commands still work in English and Hebrew: timer, alarm, flashlight, music, silent/vibrate, do not disturb, call, navigate, open an app, today's or tomorrow's calendar, the time and the date. Anything else still gets the short "Switch model" message.
+- The wake listener waits longer after repeated recognizer errors (4 s up to 60 s) so a broken phone speech service cannot keep opening the mic, and the log now says why each wake engine was chosen.
+
 ### 3.7.4
 - The overlay and voice now read out each calendar event with its time, length and place instead of only "You have 3 events".
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.

@@ -325,5 +325,166 @@
     "cause": "The overlay had no way to hand the conversation to the app.",
     "expect": "Tapping the answer card, or the chat button in the controls, opens PixDroid's chat and closes the overlay.",
     "selftest": "overlay"
+  },
+  {
+    "id": "offline-timer-no-model",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Commands failed when no model could answer",
+    "cause": "With no tokens left every request ended in 'Switch model', even a plain timer.",
+    "expect": "A timer request still works with every model failing.",
+    "scenario": {
+      "send": "set a timer for 5 minutes",
+      "mock": {
+        "fail": 429
+      },
+      "expect": {
+        "reply_contains": [
+          "Timer set for 5 minutes"
+        ],
+        "tools_include": [
+          "set_timer"
+        ],
+        "max_seconds": 30,
+        "reply_not_contains": [
+          "Switch model"
+        ]
+      },
+      "phone": {
+        "set_timer": "Timer set for 300 seconds"
+      }
+    }
+  },
+  {
+    "id": "offline-hebrew-flashlight",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Hebrew commands failed when no model could answer",
+    "cause": "Same as offline-timer-no-model, in Hebrew.",
+    "expect": "Hebrew flashlight command works with every model failing.",
+    "scenario": {
+      "send": "תדליק פנס",
+      "mock": {
+        "fail": 429
+      },
+      "expect": {
+        "reply_contains": [
+          "הפנס הודלק"
+        ],
+        "tools_include": [
+          "flashlight"
+        ],
+        "max_seconds": 30
+      },
+      "phone": {
+        "flashlight": "Flashlight on"
+      }
+    }
+  },
+  {
+    "id": "offline-time-local",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Time of day needed a model",
+    "cause": "Asking the time needed a model call.",
+    "expect": "The time is answered on the phone with no device action.",
+    "scenario": {
+      "send": "what time is it",
+      "mock": {
+        "fail": 429
+      },
+      "expect": {
+        "reply_contains": [
+          "It's "
+        ],
+        "tools_include": [],
+        "max_seconds": 30,
+        "reply_not_contains": [
+          "Switch model"
+        ]
+      }
+    }
+  },
+  {
+    "id": "offline-open-app",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Open an app failed when no model could answer",
+    "cause": "Same as offline-timer-no-model, for opening an app.",
+    "expect": "The app is found and launched with every model failing.",
+    "scenario": {
+      "send": "open YouTube",
+      "mock": {
+        "fail": 429
+      },
+      "expect": {
+        "reply_contains": [
+          "Opening YouTube"
+        ],
+        "tools_include": [
+          "search_apps",
+          "launch_app"
+        ],
+        "max_seconds": 30
+      },
+      "phone": {
+        "search_apps": "Found 1 app(s) matching \"youtube\":\nYouTube (com.google.android.youtube) [launchable] [system]",
+        "launch_app": "Launched YouTube"
+      }
+    }
+  },
+  {
+    "id": "offline-leaves-chat-alone",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Offline engine must not guess at conversation",
+    "cause": "The fail-safe must only run clear commands.",
+    "expect": "A question with no model available still gets the short model error.",
+    "scenario": {
+      "send": "write me a poem about the sea",
+      "mock": {
+        "fail": 429
+      },
+      "expect": {
+        "reply_contains": [
+          "Token limit reached"
+        ],
+        "tools_include": [],
+        "max_seconds": 30,
+        "tools_exclude": [
+          "set_timer",
+          "launch_app",
+          "call"
+        ]
+      }
+    }
+  },
+  {
+    "id": "offline-parser",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Offline command parser (English and Hebrew)",
+    "cause": "No fail-safe existed when every model was out of tokens.",
+    "expect": "Timers, alarms, flashlight, music, silent/DND, calls, navigation, apps, calendar and time are understood in English and Hebrew; conversation is left alone.",
+    "go_test": "TestParseOffline"
+  },
+  {
+    "id": "overlay-open-chat-offline",
+    "version": "3.7.5",
+    "type": "feature",
+    "title": "Say 'open chat' to the overlay",
+    "cause": "Opening the chat from the overlay went through the model (and tokens), and the recognizer often heard 'chest' or 'chit'.",
+    "expect": "Saying open chat (or the Hebrew phrase) opens the chat app and closes the overlay, with no model call.",
+    "go_test": "TestParseOffline",
+    "selftest": "overlay"
+  },
+  {
+    "id": "wake-error-backoff",
+    "version": "3.7.5",
+    "type": "fix",
+    "title": "Mic opened over and over (recognizer error 11)",
+    "cause": "When the phone speech service kept failing, the wake listener reopened the mic every few seconds.",
+    "expect": "Repeated recognizer errors double the pause up to 60 s; the log says why each engine was chosen.",
+    "selftest": "wake_model"
   }
 ]

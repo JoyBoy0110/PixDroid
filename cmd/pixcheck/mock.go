@@ -53,6 +53,13 @@ func (m *mockLLM) handle(w http.ResponseWriter, r *http.Request) {
 
 	m.mu.Lock()
 	step, issued := m.step, m.issued
+	if step != nil && step.Fail != 0 {
+		m.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(step.Fail)
+		_, _ = fmt.Fprintf(w, `{"error":{"message":"mock failure %d","type":"rate_limit_exceeded","code":"rate_limit_exceeded"}}`, step.Fail)
+		return
+	}
 	var calls []map[string]interface{}
 	content := "mock reply"
 	finish := "stop"

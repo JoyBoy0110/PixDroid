@@ -564,7 +564,7 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 	}
 
 	// Process as user message
-	return al.runAgentLoop(ctx, processOptions{
+	reply, err := al.runAgentLoop(ctx, processOptions{
 		SessionKey:      msg.SessionKey,
 		Channel:         msg.Channel,
 		ChatID:          msg.ChatID,
@@ -578,6 +578,13 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		ResolvedUser:    resolvedUser,
 		Locale:          locale,
 	})
+	// Fail-safe: when no model could answer (no tokens, no internet), simple commands still work offline.
+	if isModelFailure(err) {
+		if offline, ok := al.offlineFallback(ctx, msg, msg.Content); ok {
+			return offline, nil
+		}
+	}
+	return reply, err
 }
 
 func (al *AgentLoop) processSystemMessage(ctx context.Context, msg bus.InboundMessage) (string, error) {

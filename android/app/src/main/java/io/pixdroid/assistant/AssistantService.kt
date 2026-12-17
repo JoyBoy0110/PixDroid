@@ -221,6 +221,15 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                 }
             }
         }
+        assistantManager.onLocalCommand = { cmd ->
+            when (cmd) {
+                io.pixdroid.feature.chat.assistant.LocalCommands.Command.OpenChat -> {
+                    io.pixdroid.AppLog.add("assist", "local command: open chat (no model used)")
+                    openChat()
+                    true
+                }
+            }
+        }
         assistantManager.start(serviceScope)
 
         return START_NOT_STICKY
