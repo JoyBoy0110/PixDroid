@@ -112,42 +112,68 @@ func TestUpcomingDays(t *testing.T) {
 	}
 }
 
-func TestFixEventWeekdays(t *testing.T) {
+func TestPlanWeekdayEvents(t *testing.T) {
 	thu := time.Date(2026, 12, 17, 16, 0, 0, 0, time.Local) // Thursday
-	// The case from the bad rating: the model picked Monday 21st for "Wednesday and Thursday next week".
-	args := map[string]interface{}{"action": "create_event", "title": "Vacation", "all_day": true,
-		"start_time": "2026-12-21T00:00:00", "end_time": "2026-12-22T00:00:00"}
-	if !fixEventWeekdays("add two full days vacation next week on Wednesday and Thursday", args, thu) {
-		t.Fatal("expected a correction")
+	mk := func(start, end string, allDay bool) map[string]interface{} {
+		return map[string]interface{}{"action": "create_event", "title": "Vacation", "all_day": allDay, "start_time": start, "end_time": end}
 	}
-	if args["start_time"] != "2026-12-23T00:00:00" || args["end_time"] != "2026-12-25T00:00:00" {
-		t.Errorf("got %v - %v", args["start_time"], args["end_time"])
+	span := func(p []map[string]interface{}) []string {
+		var o []string
+		for _, e := range p {
+			o = append(o, e["start_time"].(string)[:10]+">"+e["end_time"].(string)[:10])
+		}
+		return o
 	}
-	// Already right: untouched.
-	ok := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-23T00:00:00", "end_time": "2026-12-25T00:00:00"}
-	if fixEventWeekdays("vacation next week Wednesday and Thursday", ok, thu) {
-		t.Error("correct dates must not change")
+	check := func(name string, got []map[string]interface{}, want ...string) {
+		t.Helper()
+		g := span(got)
+		if len(g) != len(want) {
+			t.Errorf("%s: got %v want %v", name, g, want)
+			return
+		}
+		for i := range g {
+			if g[i] != want[i] {
+				t.Errorf("%s: got %v want %v", name, g, want)
+			}
+		}
 	}
-	// No weekday in the sentence: untouched.
-	if fixEventWeekdays("add vacation on the 21st", map[string]interface{}{"action": "create_event", "start_time": "2026-12-21T00:00:00"}, thu) {
-		t.Error("no weekday named, nothing to check")
+	// The bad rating: the model picked Monday. "and" means separate events, one per day.
+	check("list", planWeekdayEvents("add two full days vacation next week on Wednesday and Thursday", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu),
+		"2026-12-23>2026-12-24", "2026-12-24>2026-12-25")
+	// Even when the model's own date was right, a list still becomes separate events.
+	check("list right", planWeekdayEvents("vacation next week Wednesday and Thursday", mk("2026-12-23T00:00:00", "2026-12-25T00:00:00", true), thu),
+		"2026-12-23>2026-12-24", "2026-12-24>2026-12-25")
+	// Monday and Wednesday: two events, not a block.
+	check("gap", planWeekdayEvents("day off next Monday and Wednesday", mk("2026-12-22T00:00:00", "2026-12-23T00:00:00", true), thu),
+		"2026-12-21>2026-12-22", "2026-12-23>2026-12-24")
+	// "from ... to ...": one event.
+	check("range", planWeekdayEvents("vacation from Wednesday to Friday next week", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu),
+		"2026-12-23>2026-12-26")
+	check("range dash", planWeekdayEvents("conference next week Mon-Wed", mk("2026-12-24T00:00:00", "2026-12-25T00:00:00", true), thu),
+		"2026-12-21>2026-12-24")
+	check("range hebrew", planWeekdayEvents("תוסיף חופשה מיום רביעי עד יום חמישי בשבוע הבא", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu),
+		"2026-12-23>2026-12-25")
+	// One weekday, wrong day: moved. Right day: untouched. No weekday: untouched.
+	check("single", planWeekdayEvents("holiday next Wednesday", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu), "2026-12-23>2026-12-24")
+	if planWeekdayEvents("holiday next Wednesday", mk("2026-12-23T00:00:00", "2026-12-24T00:00:00", true), thu) != nil {
+		t.Error("right day must not change")
 	}
-	// A timed event keeps its time and length.
-	timed := map[string]interface{}{"action": "create_event", "title": "Dentist", "start_time": "2026-12-21T14:00:00", "end_time": "2026-12-21T15:30:00"}
-	if !fixEventWeekdays("dentist next Wednesday at 2", timed, thu) {
-		t.Fatal("expected a correction")
+	if planWeekdayEvents("add vacation on the 21st", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu) != nil {
+		t.Error("no weekday named")
 	}
-	if timed["start_time"] != "2026-12-23T14:00:00" || timed["end_time"] != "2026-12-23T15:30:00" {
-		t.Errorf("timed: %v - %v", timed["start_time"], timed["end_time"])
+	// Timed single event keeps time and length; timed list is left to the model.
+	timed := mk("2026-12-21T14:00:00", "2026-12-21T15:30:00", false)
+	p := planWeekdayEvents("dentist next Wednesday at 2", timed, thu)
+	if len(p) != 1 || p[0]["start_time"] != "2026-12-23T14:00:00" || p[0]["end_time"] != "2026-12-23T15:30:00" {
+		t.Errorf("timed: %v", p)
 	}
-	// Hebrew.
-	he := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-21T00:00:00", "end_time": "2026-12-22T00:00:00"}
-	if !fixEventWeekdays("תוסיף חופשה בשבוע הבא ביום רביעי וחמישי", he, thu) || he["start_time"] != "2026-12-23T00:00:00" || he["end_time"] != "2026-12-25T00:00:00" {
-		t.Errorf("hebrew: %v", he)
+	if planWeekdayEvents("gym Monday and Wednesday at 6", mk("2026-12-22T18:00:00", "2026-12-22T19:00:00", false), thu) != nil {
+		t.Error("timed list is for the model")
 	}
-	// Separate days are not guessed.
-	gap := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-22T00:00:00"}
-	if fixEventWeekdays("off next week on Monday and Wednesday", gap, thu) {
-		t.Error("non-contiguous days must not be merged")
+	// Hebrew list with attached prefixes.
+	check("hebrew list", planWeekdayEvents("תוסיף חופשה בשבוע הבא ביום רביעי וחמישי", mk("2026-12-21T00:00:00", "2026-12-22T00:00:00", true), thu),
+		"2026-12-23>2026-12-24", "2026-12-24>2026-12-25")
+	if got := eventKey(mk("2026-12-23T00:00:00", "", true)); got != "vacation|20261223" {
+		t.Errorf("eventKey %q", got)
 	}
 }

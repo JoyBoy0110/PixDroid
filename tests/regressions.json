@@ -3,7 +3,7 @@
     "id": "tool-name-leak",
     "version": "3.5.1",
     "type": "fix",
-    "title": "Groq tool call failed with leaked \u003c|channel|\u003e markers",
+    "title": "Groq tool call failed with leaked <|channel|> markers",
     "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
     "expect": "The tool call is recovered from failed_generation and runs normally.",
     "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
@@ -240,7 +240,7 @@
     "type": "feature",
     "title": "Self-test and regression ledger",
     "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
-    "expect": "Debug \u003e Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
     "selftest": "models_usable"
   },
   {
@@ -249,7 +249,7 @@
     "type": "fix",
     "title": "Accessibility cannot be turned on ('App was denied access')",
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
-    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu \u003e Allow restricted settings; Self-test names the cause.",
+    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
   },
   {
@@ -672,7 +672,7 @@
     "type": "fix",
     "title": "Overlay woke up without the wake word (Vosk noise)",
     "cause": "VoskWakeEngine acted on partial results with fuzzy matching and a grammar of only the wake name plus [unk], so noise was mapped to 'hey pix' with no confidence or level check.",
-    "expect": "Only a final result with every wake word at confidence \u003e= 0.8 and a peak level \u003e= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
+    "expect": "Only a final result with every wake word at confidence >= 0.8 and a peak level >= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
     "selftest": "wake_model"
   },
   {
@@ -830,10 +830,10 @@
     "id": "event-weekday-guard",
     "version": "3.12.2",
     "type": "fix",
-    "title": "Still added the vacation to the wrong day (Mon 21 instead of Wed+Thu)",
+    "title": "Vacation added to the wrong day(s) when the model is a small fallback",
     "cause": "A rate-limited chat fell back to the smallest model, which ignored 'Wednesday and Thursday' and picked Monday; the prompt's date table did not help it.",
-    "expect": "When the user names weekdays and create_event's dates fall on other weekdays, the dates are recomputed in code (week starts Sunday; next week / this week / next occurrence), all-day end is the midnight after the last day; separate days are not guessed.",
-    "go_test": "TestFixEventWeekdays"
+    "expect": "Weekdays in the user's message decide the dates in code: 'Wednesday and Thursday' / 'Monday and Wednesday' (a list) become one all-day event per day; 'from Wednesday to Friday', 'Wed-Fri', Hebrew 'עד' (a stretch) is one event; a single weekday the model got wrong is moved; timed lists and already-right dates are left alone; a repeated create_event for the same title and day in one turn is not run twice.",
+    "go_test": "TestPlanWeekdayEvents"
   },
   {
     "id": "selftest-reminder-alert",

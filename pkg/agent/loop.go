@@ -844,7 +844,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 	// What the tools already did this turn, in words. If a later model call fails (rate limit, no tokens),
 	// this is the answer: the work is done, so the user must not be told it failed.
 	var doneNotes []string
-	lastOK := "" // first line of the latest successful device-tool result, used when there is no better note
+	createdEvents := map[string]bool{} // events already added this turn (title + day), so none is added twice
+	lastOK := ""                       // first line of the latest successful device-tool result, used when there is no better note
 
 	// Use locale from opts (set by processMessage), default to "en"
 	locale := opts.Locale
@@ -1101,9 +1102,13 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				}
 			}
 
-			if tc.Name == "android" && fixEventWeekdays(opts.UserMessage, tc.Arguments, time.Now()) {
-				debuglog.Default.Addf("fix", "event dates did not match the weekdays you named; corrected to %v - %v",
-					tc.Arguments["start_time"], tc.Arguments["end_time"])
+			// Weekdays in the user's own words are the truth: fix or split the model's event dates in code.
+			var eventPlan []map[string]interface{}
+			if tc.Name == "android" {
+				eventPlan = planWeekdayEvents(opts.UserMessage, tc.Arguments, time.Now())
+				if eventPlan != nil {
+					debuglog.Default.Addf("fix", "event dates follow the weekdays you named: %d event(s) from %v", len(eventPlan), tc.Arguments["start_time"])
+				}
 			}
 
 			// Emit tool use status indicator
@@ -1121,10 +1126,38 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 			var toolResult *tools.ToolResult
 			toolStart := time.Now()
-			if r, ok := prefetched[idx]; ok {
+			plannedText := ""
+			if a, _ := tc.Arguments["action"].(string); tc.Name == "android" && a == "create_event" && eventPlan == nil && createdEvents[eventKey(tc.Arguments)] {
+				toolResult = &tools.ToolResult{ForLLM: "Already added."}
+			} else if eventPlan != nil {
+				var texts []string
+				for _, ev := range eventPlan {
+					if createdEvents[eventKey(ev)] {
+						continue
+					}
+					r := al.tools.ExecuteWithContext(ctx, tc.Name, ev, opts.Channel, opts.ChatID, asyncCallback)
+					toolResult = r
+					if r.IsError || r.Err != nil {
+						break
+					}
+					createdEvents[eventKey(ev)] = true
+					if t, ok := eventAddedReply(ev); ok {
+						texts = append(texts, t)
+					}
+				}
+				if toolResult == nil {
+					toolResult = &tools.ToolResult{ForLLM: "Already added."}
+				} else if !toolResult.IsError && toolResult.Err == nil && len(texts) > 0 {
+					plannedText = strings.Join(texts, " ")
+				}
+				tc.Arguments = eventPlan[0]
+			} else if r, ok := prefetched[idx]; ok {
 				toolResult = r
 			} else {
 				toolResult = al.tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, opts.Channel, opts.ChatID, asyncCallback)
+				if a, _ := tc.Arguments["action"].(string); tc.Name == "android" && a == "create_event" && !toolResult.IsError && toolResult.Err == nil {
+					createdEvents[eventKey(tc.Arguments)] = true
+				}
 			}
 			debuglog.Default.Addf("tool", "%s %s -> error=%v %dms %q", tc.Name, debuglog.Clip(fmt.Sprint(tc.Arguments), 160),
 				toolResult.IsError, time.Since(toolStart).Milliseconds(), debuglog.Clip(toolResult.ForLLM, 240))
@@ -1153,7 +1186,12 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				cardEvents = parseEventsResult(toolResult.ForLLM)
 			}
 
-			if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
+			if plannedText != "" {
+				fastTexts = append(fastTexts, plannedText)
+				doneNotes = append(doneNotes, plannedText)
+			} else if toolResult.ForLLM == "Already added." {
+				fastTexts = append(fastTexts, "") // nothing more to say: it was said for the first one
+			} else if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
 				fastTexts = append(fastTexts, txt)
 				doneNotes = append(doneNotes, txt)
 			} else if txt, ok := fastCalendarReply(locale, opts.Channel, opts.InputMode, cardEvents, isEventQuery(tc.Name, tc.Arguments) && !toolResult.IsError && toolResult.Err == nil); ok {
@@ -1198,13 +1236,23 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Every call was a simple device action that succeeded: answer with the results
 		// instead of paying for another model round trip.
 		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && opts.InputMode != "voice" {
-			finalContent = strings.Join(fastTexts, " ")
+			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
 			break
 		}
 	}
 
 	return finalContent, calendarCardMarker(cardEvents), iteration, nil
+}
+
+func nonEmpty(in []string) []string {
+	var out []string
+	for _, s := range in {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // updateToolContexts updates the context for tools that need channel/chatID info.

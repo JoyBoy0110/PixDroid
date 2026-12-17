@@ -73,49 +73,127 @@ func datesFor(text string, days []time.Weekday, now time.Time) []time.Time {
 	return out
 }
 
-func sameDay(a, b time.Time) bool { return a.Format("20060102") == b.Format("20060102") }
+// Words that join two weekdays into one stretch of time ("from Wednesday to Friday").
+var rangeConnectors = map[string]bool{
+	"to": true, "until": true, "till": true, "through": true, "thru": true, "between": true, "עד": true, "ועד": true,
+}
 
-// fixEventWeekdays corrects a create_event call whose dates contradict the weekdays in the user's message.
-// It returns true when it changed the arguments.
-func fixEventWeekdays(userText string, args map[string]interface{}, now time.Time) bool {
+// weekdaysAsRange reports whether the user described a stretch ("from Wednesday to Friday", "Wed-Fri",
+// "between Monday and Wednesday") rather than a list ("Monday and Wednesday", "Wednesday, Thursday").
+// A stretch is one event; a list is one event per day.
+func weekdaysAsRange(text string) bool {
+	t := strings.NewReplacer("-", " to ", "–", " to ", "—", " to ").Replace(strings.ToLower(text))
+	words := reWordToken.FindAllString(t, -1)
+	prev := -1
+	for i, w := range words {
+		isDay := false
+		for _, cand := range []string{w, strings.TrimPrefix(w, "ב"), strings.TrimPrefix(w, "ו"), strings.TrimPrefix(strings.TrimPrefix(w, "ו"), "ב")} {
+			if _, ok := weekdayWords[cand]; ok {
+				isDay = true
+				break
+			}
+		}
+		if !isDay {
+			continue
+		}
+		if prev >= 0 {
+			for _, between := range words[prev+1 : i] {
+				if rangeConnectors[between] {
+					return true
+				}
+			}
+		}
+		if i > 0 && words[i-1] == "between" {
+			return true
+		}
+		prev = i
+	}
+	return false
+}
+
+// planWeekdayEvents returns the create_event calls that match the weekdays in the user's message, or nil when
+// the model's call is fine or there is nothing safe to say.
+//   - one weekday, model picked another: that day
+//   - several weekdays as a list, all-day: one event per day
+//   - several weekdays as a stretch ("from Wednesday to Friday"): one event over the stretch
+func planWeekdayEvents(userText string, args map[string]interface{}, now time.Time) []map[string]interface{} {
 	if a, _ := args["action"].(string); a != "create_event" {
-		return false
+		return nil
 	}
 	days := weekdaysIn(userText)
 	if len(days) == 0 {
-		return false
+		return nil
 	}
 	start, ok := parseEventArg(args["start_time"])
 	if !ok {
-		return false
-	}
-	for _, d := range days {
-		if start.Weekday() == d { // the model's date is on a weekday the user named: leave it alone
-			return false
-		}
+		return nil
 	}
 	dates := datesFor(userText, days, now)
-	first, last := dates[0], dates[len(dates)-1]
-	if int(last.Sub(first).Hours()/24)+1 != len(dates) {
-		return false // Monday and Wednesday, say: two separate days, not one block. Not guessing.
-	}
 	allDay, _ := args["all_day"].(bool)
 	const f = "2006-01-02T15:04:05"
-	if allDay {
-		args["start_time"] = first.Format(f)
-		args["end_time"] = last.AddDate(0, 0, 1).Format(f) // the midnight after the last day
-		return true
+	clone := func() map[string]interface{} {
+		c := make(map[string]interface{}, len(args))
+		for k, v := range args {
+			c[k] = v
+		}
+		return c
 	}
-	if len(dates) != 1 {
-		return false
+	onNamedDay := false
+	for _, d := range days {
+		if start.Weekday() == d {
+			onNamedDay = true
+		}
 	}
-	// A timed event keeps its time of day and length; only the date was wrong.
-	dur := time.Hour
-	if end, ok := parseEventArg(args["end_time"]); ok && end.After(start) {
-		dur = end.Sub(start)
+
+	switch {
+	case len(dates) >= 2 && weekdaysAsRange(userText):
+		if !allDay || onNamedDay {
+			return nil // timed stretches and calls that already start on a named day are left to the model
+		}
+		c := clone()
+		c["start_time"] = dates[0].Format(f)
+		c["end_time"] = dates[len(dates)-1].AddDate(0, 0, 1).Format(f)
+		return []map[string]interface{}{c}
+	case len(dates) >= 2:
+		if !allDay {
+			return nil // different times for different days: the model has to read those
+		}
+		var out []map[string]interface{}
+		for _, d := range dates {
+			c := clone()
+			c["start_time"] = d.Format(f)
+			c["end_time"] = d.AddDate(0, 0, 1).Format(f)
+			out = append(out, c)
+		}
+		return out
+	default:
+		if onNamedDay {
+			return nil
+		}
+		c := clone()
+		d := dates[0]
+		if allDay {
+			c["start_time"] = d.Format(f)
+			c["end_time"] = d.AddDate(0, 0, 1).Format(f)
+			return []map[string]interface{}{c}
+		}
+		// A timed event keeps its time of day and length; only the date was wrong.
+		dur := time.Hour
+		if end, ok := parseEventArg(args["end_time"]); ok && end.After(start) {
+			dur = end.Sub(start)
+		}
+		ns := time.Date(d.Year(), d.Month(), d.Day(), start.Hour(), start.Minute(), 0, 0, now.Location())
+		c["start_time"] = ns.Format(f)
+		c["end_time"] = ns.Add(dur).Format(f)
+		return []map[string]interface{}{c}
 	}
-	ns := time.Date(first.Year(), first.Month(), first.Day(), start.Hour(), start.Minute(), 0, 0, now.Location())
-	args["start_time"] = ns.Format(f)
-	args["end_time"] = ns.Add(dur).Format(f)
-	return true
+}
+
+// eventKey identifies a created event within one turn so a repeated call is not run twice.
+func eventKey(args map[string]interface{}) string {
+	title, _ := args["title"].(string)
+	if st, ok := parseEventArg(args["start_time"]); ok {
+		return strings.ToLower(strings.TrimSpace(title)) + "|" + st.Format("20060102")
+	}
+	return ""
 }
