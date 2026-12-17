@@ -823,6 +823,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 	var finalContent string
 	var cardEvents []cardEvent // events of the latest calendar lookup, drawn as a day view in the app
 	usedAndroidCats := map[string]bool{}
+	// What the tools already did this turn, in words. If a later model call fails (rate limit, no tokens),
+	// this is the answer: the work is done, so the user must not be told it failed.
+	var doneNotes []string
+	lastOK := "" // first line of the latest successful device-tool result, used when there is no better note
 
 	// Use locale from opts (set by processMessage), default to "en"
 	locale := opts.Locale
@@ -961,6 +965,15 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					"iteration": iteration,
 					"error":     err.Error(),
 				})
+			// The tools already did the work and only the model's wording failed: finish from their results.
+			if len(doneNotes) == 0 && lastOK != "" {
+				doneNotes = []string{lastOK}
+			}
+			if len(doneNotes) > 0 && ctx.Err() == nil {
+				finalContent = strings.Join(doneNotes, " ")
+				debuglog.Default.Addf("finish", "model failed after the work was done; replying from tool results: %q", debuglog.Clip(finalContent, 160))
+				return finalContent, calendarCardMarker(cardEvents), iteration, nil
+			}
 			return "", "", iteration, fmt.Errorf("LLM call failed after retries: %w", err)
 		}
 
@@ -1107,15 +1120,23 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					})
 			}
 
+			if !toolResult.IsError && toolResult.Err == nil && tc.Name == "android" {
+				if line, _, _ := strings.Cut(strings.TrimSpace(toolResult.ForLLM), "\n"); line != "" && len([]rune(line)) <= maxFastReplyChars {
+					lastOK = line
+				}
+			}
+
 			if !toolResult.IsError && toolResult.Err == nil && isEventQuery(tc.Name, tc.Arguments) {
 				cardEvents = parseEventsResult(toolResult.ForLLM)
 			}
 
 			if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
 				fastTexts = append(fastTexts, txt)
+				doneNotes = append(doneNotes, txt)
 			} else if txt, ok := fastCalendarReply(locale, opts.Channel, opts.InputMode, cardEvents, isEventQuery(tc.Name, tc.Arguments) && !toolResult.IsError && toolResult.Err == nil); ok {
 				// The app draws the events as a day view, so a one-line lead-in is enough.
 				fastTexts = append(fastTexts, txt)
+				doneNotes = append(doneNotes, txt)
 			}
 
 			// Determine content for LLM based on tool result

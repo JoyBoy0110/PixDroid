@@ -21,11 +21,21 @@ const maxFastReplyChars = 140
 // fastReplyFor returns the text to show the user for one successful tool call, or false if
 // the model should write the reply (errors, long or multi-line results, other tools).
 func fastReplyFor(toolName string, args map[string]interface{}, result string, isError bool) (string, bool) {
-	if toolName != "android" || isError {
+	if isError {
 		return "", false
 	}
-	action, _ := args["action"].(string)
-	if !fastActions[action] {
+	switch toolName {
+	case "android":
+		action, _ := args["action"].(string)
+		if !fastActions[action] {
+			return "", false
+		}
+	case "send_email":
+		// "Email sent to a@b.com." already says everything; the model has nothing to add.
+		if !strings.HasPrefix(strings.TrimSpace(result), "Email sent") {
+			return "", false
+		}
+	default:
 		return "", false
 	}
 	r := strings.TrimSpace(result)

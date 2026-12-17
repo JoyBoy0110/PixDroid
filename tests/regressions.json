@@ -486,5 +486,54 @@
     "cause": "When the phone speech service kept failing, the wake listener reopened the mic every few seconds.",
     "expect": "Repeated recognizer errors double the pause up to 60 s; the log says why each engine was chosen.",
     "selftest": "wake_model"
+  },
+  {
+    "id": "finish-after-rate-limit",
+    "version": "3.7.6",
+    "type": "fix",
+    "title": "Request done but reported as failed",
+    "cause": "The email was sent, then the model call that writes the confirmation hit a rate limit, so the user saw 'Model not responding' for work that had succeeded.",
+    "expect": "When the tools already did the work and a later model call fails, the reply is built from the tool results; send_email answers with its own result without a second model call.",
+    "scenario": {
+      "send": "set a timer for 5 minutes",
+      "mode": "voice",
+      "mock": {
+        "tool_calls": [
+          {
+            "name": "android",
+            "args": {
+              "action": "set_timer",
+              "duration_seconds": 300
+            }
+          }
+        ],
+        "fail": 429,
+        "fail_after": 1
+      },
+      "phone": {
+        "set_timer": "Timer set for 300 seconds"
+      },
+      "expect": {
+        "reply_contains": [
+          "Timer set"
+        ],
+        "reply_not_contains": [
+          "Switch model"
+        ],
+        "tools_include": [
+          "set_timer"
+        ],
+        "max_seconds": 30
+      }
+    }
+  },
+  {
+    "id": "send-email-fast-reply",
+    "version": "3.7.6",
+    "type": "fix",
+    "title": "Email confirmation needed a second model call",
+    "cause": "After send_email succeeded the loop asked the model to rephrase 'Email sent to ...', costing tokens and failing when rate limited.",
+    "expect": "A successful send_email is answered from its result.",
+    "go_test": "TestFastReplyForSendEmail"
   }
 ]

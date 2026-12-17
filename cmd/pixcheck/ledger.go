@@ -36,7 +36,8 @@ type Scenario struct {
 type MockStep struct {
 	ToolCalls []MockCall `json:"tool_calls,omitempty"`
 	Final     string     `json:"final,omitempty"`
-	Fail      int        `json:"fail,omitempty"` // answer every model call with this HTTP status (429 = out of tokens)
+	Fail      int        `json:"fail,omitempty"`       // answer model calls with this HTTP status (429 = out of tokens)
+	FailAfter int        `json:"fail_after,omitempty"` // ...but only from the call after this many good ones
 }
 
 type MockCall struct {

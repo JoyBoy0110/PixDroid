@@ -53,7 +53,7 @@ func (m *mockLLM) handle(w http.ResponseWriter, r *http.Request) {
 
 	m.mu.Lock()
 	step, issued := m.step, m.issued
-	if step != nil && step.Fail != 0 {
+	if step != nil && step.Fail != 0 && m.calls.Load() > int64(step.FailAfter) {
 		m.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(step.Fail)

@@ -60,3 +60,16 @@ func TestSpokenCalendarForTheOverlay(t *testing.T) {
 		t.Fatalf("text mode: %q", got)
 	}
 }
+
+func TestFastReplyForSendEmail(t *testing.T) {
+	got, ok := fastReplyFor("send_email", map[string]interface{}{"to": "a@b.com"}, "Email sent to a@b.com.", false)
+	if !ok || got != "Email sent to a@b.com." {
+		t.Fatalf("got %q %v", got, ok)
+	}
+	if _, ok := fastReplyFor("send_email", nil, "Email sent to a@b.com.", true); ok {
+		t.Fatal("an error result must go back to the model")
+	}
+	if _, ok := fastReplyFor("send_email", nil, "SMTP is not configured", false); ok {
+		t.Fatal("only a sent email is a finished answer")
+	}
+}
