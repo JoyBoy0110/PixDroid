@@ -59,6 +59,7 @@ class AssistantActivity : ComponentActivity() {
 
     private fun launchServiceAndFinish() {
         val serviceIntent = Intent(this, AssistantService::class.java)
+            .putExtra(AssistantService.EXTRA_LISTEN, intent.getBooleanExtra(AssistantService.EXTRA_LISTEN, true))
         startForegroundService(serviceIntent)
         finish()
     }

@@ -105,7 +105,7 @@ class WakeWordService : Service() {
         while (scope.isActive) {
             val prefs = PixPrefs.from(this)
             val names = wakePhrases(prefs.wakePrefix, prefs.wakeNames)
-            if (names.isEmpty() || WakeControl.paused || AssistantService.running) {
+            if (names.isEmpty() || WakeControl.paused || AssistantService.running || !screenAllows(prefs)) {
                 engine?.stop(); engine = null
                 delay(1000)
                 continue
@@ -117,14 +117,18 @@ class WakeWordService : Service() {
             engine = e
             var heard: String? = null
             e.start(names) { heard = it }
-            while (scope.isActive && heard == null && !WakeControl.paused && !AssistantService.running && !offlineReady) {
+            while (scope.isActive && heard == null && !WakeControl.paused && !AssistantService.running && !offlineReady && screenAllows(prefs)) {
                 delay(250)
             }
             e.stop()
             engine = null
             if (heard == null && offlineReady) continue
             if (heard == null) {
-                io.pixdroid.AppLog.add("wake", "listener paused: " + if (WakeControl.paused) "recording a voice sample" else "assistant is running")
+                io.pixdroid.AppLog.add("wake", "listener paused: " + when {
+                    WakeControl.paused -> "recording a voice sample"
+                    !screenAllows(prefs) -> "screen is off (wake word set to screen-on only)"
+                    else -> "assistant is running"
+                })
             }
             val name = heard ?: continue
             io.pixdroid.AppLog.add("wake", "heard \"$name\", starting the assistant")
@@ -137,6 +141,10 @@ class WakeWordService : Service() {
             delay(800)
         }
     }
+
+    /** With "screen on only", nothing listens while the screen is off. */
+    private fun screenAllows(prefs: PixPrefs): Boolean =
+        prefs.wakeWhen != "screen" || getSystemService(android.os.PowerManager::class.java).isInteractive
 
     private fun pickEngine(prefs: PixPrefs, names: List<String>): WakeEngine {
         val lang = prefs.wakeLanguage

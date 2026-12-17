@@ -122,6 +122,26 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_WAKE_ENGINE, "auto").let { if (it == "offline") "offline" else "auto" }
         set(v) = sp.edit { putString(KEY_WAKE_ENGINE, v) }
 
+    /** Wake word listens "always" or only "screen" on (nothing listens while the phone is locked and dark). */
+    var wakeWhen: String
+        get() = sp.getString(KEY_WAKE_WHEN, "always").let { if (it == "screen") "screen" else "always" }
+        set(v) = sp.edit { putString(KEY_WAKE_WHEN, v) }
+
+    /** "chat" (a chat panel with a text box) or "character" (the glowing pixel character). */
+    var overlayStyle: String
+        get() = sp.getString(KEY_OVERLAY_STYLE, "chat").let { if (it == "character") "character" else "chat" }
+        set(v) = sp.edit { putString(KEY_OVERLAY_STYLE, v) }
+
+    /** "auto" (tap to talk in the chat panel, keep listening for the character), "tap" or "listen". */
+    var overlayMic: String
+        get() = sp.getString(KEY_OVERLAY_MIC, "auto").let { if (it == "tap" || it == "listen") it!! else "auto" }
+        set(v) = sp.edit { putString(KEY_OVERLAY_MIC, v) }
+
+    /** Replies are read aloud "voice" (only after you spoke), "always" or "never". */
+    var overlaySpeak: String
+        get() = sp.getString(KEY_OVERLAY_SPEAK, "voice").let { if (it == "always" || it == "never") it!! else "voice" }
+        set(v) = sp.edit { putString(KEY_OVERLAY_SPEAK, v) }
+
     var wakeNames: List<String>
         get() = (sp.getString(KEY_WAKE_NAMES, null) ?: "pix")
             .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -197,6 +217,10 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         private const val KEY_THEME_ACCENT = "theme_accent"
         private const val KEY_WAKE_ON = "wake_enabled"
         private const val KEY_WAKE_ENGINE = "wake_engine"
+        private const val KEY_WAKE_WHEN = "wake_when"
+        private const val KEY_OVERLAY_STYLE = "overlay_style"
+        private const val KEY_OVERLAY_MIC = "overlay_mic"
+        private const val KEY_OVERLAY_SPEAK = "overlay_speak"
         private const val KEY_WAKE_NAMES = "wake_names"
 
         fun from(context: Context): PixPrefs =

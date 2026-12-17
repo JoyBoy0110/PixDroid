@@ -243,6 +243,12 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.8.0
+- New chat-style assistant overlay (like Siri, Bixby and Gemini): a panel over the current app with the whole conversation (markdown and calendar cards), a text box, a mic button and a button that continues in the full chat. Long answers stay readable; only the first sentences are read aloud, and only after you spoke (changeable).
+- The mic is no longer forced open: in the chat panel it opens when the panel opens by voice or the side key, when you tap the mic, and not at all from the new Quick Settings tile "Ask Pix". The pixel character is still available and keeps listening. Pick style, mic behavior and read-aloud in Preferences → Voice and wake-up → Assistant overlay.
+- The wake word can be limited to "only while the screen is on".
+- An error answer from the backend (for example "Switch model") now shows at once in the overlay instead of after a 30 second wait.
+
 ### 3.7.7
 - Fixed the mic opening again and again: the wake engine setting "Google" is gone (an old saved "Google" now counts as Auto). The silent offline model is used whenever it is installed.
 

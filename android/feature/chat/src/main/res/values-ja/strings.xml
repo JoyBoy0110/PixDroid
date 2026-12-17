@@ -96,4 +96,11 @@
     <string name="greet_with_name">%1$s、%2$s さん！</string>
     <string name="greet_no_name">%1$s！</string>
     <string name="welcome_back_sub">おかえりなさい。何をしましょうか？</string>
+    <string name="panel_hint">Pix に聞く…</string>
+    <string name="panel_listening">聞いています…</string>
+    <string name="panel_thinking">考え中…</string>
+    <string name="panel_speaking">読み上げ中</string>
+    <string name="panel_error">問題が発生しました</string>
+    <string name="panel_send">送信</string>
+    <string name="panel_mic">マイク</string>
 </resources>

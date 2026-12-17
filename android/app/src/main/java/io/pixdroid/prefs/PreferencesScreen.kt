@@ -104,6 +104,10 @@ fun PreferencesScreen(
     var wakeOn by remember { mutableStateOf(prefs.wakeEnabled) }
     var names by remember { mutableStateOf(prefs.wakeNames) }
     var engine by remember { mutableStateOf(prefs.wakeEngine) }
+    var wakeWhen by remember { mutableStateOf(prefs.wakeWhen) }
+    var ovStyle by remember { mutableStateOf(prefs.overlayStyle) }
+    var ovMic by remember { mutableStateOf(prefs.overlayMic) }
+    var ovSpeak by remember { mutableStateOf(prefs.overlaySpeak) }
     var newName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var calendars by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
@@ -256,6 +260,33 @@ fun PreferencesScreen(
         }
 
         if (section == "voice") {
+        GlassCard("Assistant overlay") {
+            Text("Look", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("chat" to "Chat panel", "character" to "Pixel character").forEach { (k, label) ->
+                    FilterChip(selected = ovStyle == k, onClick = { ovStyle = k; prefs.overlayStyle = k }, label = { Text(label) })
+                }
+            }
+            Text("Microphone", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening").forEach { (k, label) ->
+                    FilterChip(selected = ovMic == k, onClick = { ovMic = k; prefs.overlayMic = k }, label = { Text(label) })
+                }
+            }
+            Text("Read answers aloud", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("voice" to "After I speak", "always" to "Always", "never" to "Never").forEach { (k, label) ->
+                    FilterChip(selected = ovSpeak == k, onClick = { ovSpeak = k; prefs.overlaySpeak = k }, label = { Text(label) })
+                }
+            }
+            Text(
+                "The chat panel has a text box and shows the whole answer; only the first sentences are read aloud. " +
+                    "Auto means the panel waits for a tap on the mic and the character keeps listening. " +
+                    "You can also open it without the wake word: hold the side key (if Pix is your default assistant) " +
+                    "or add the “Ask Pix” tile to Quick Settings.",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+            )
+        }
         GlassCard("Wake-up names") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -296,6 +327,12 @@ fun PreferencesScreen(
                 label = { Text("Phrase before the name (e.g. Hey)") }, modifier = Modifier.fillMaxWidth(),
                 supportingText = { Text(if (prefix.isBlank()) "Say just the name." else "Say: “${prefix.trim()} ${names.firstOrNull() ?: "name"}”") },
             )
+            Text("Listen for the wake word", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("always" to "Always", "screen" to "Only while the screen is on").forEach { (k, label) ->
+                    FilterChip(selected = wakeWhen == k, onClick = { wakeWhen = k; prefs.wakeWhen = k }, label = { Text(label) })
+                }
+            }
             Text("Engine", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("auto" to "Auto", "offline" to "Offline").forEach { (k, label) ->

@@ -50,6 +50,44 @@ class AssistantManager(
     /** Called for commands the phone handles itself (see [LocalCommands]); return true when it was handled. */
     var onLocalCommand: ((LocalCommands.Command) -> Boolean)? = null
 
+    /** true: the mic opens again after every answer (pixel character). false: only when asked (chat panel). */
+    var keepListening: Boolean = true
+
+    /** With [keepListening] off: listen once as soon as the assistant opens (it was opened by voice or the side key). */
+    var listenOnOpen: Boolean = true
+
+    /** "voice" speaks replies only after the user spoke, "always" or "never". */
+    var speakMode: String = "voice"
+
+    /** Input mode sent with each message: "assistant" asks for short spoken answers, "text" for full written ones. */
+    var replyMode: String = "assistant"
+
+    /** Longest stretch of a reply that is read aloud (the whole reply is always shown). */
+    var speechLimit: Int = Int.MAX_VALUE
+
+    private val typedChannel = Channel<String>(Channel.UNLIMITED)
+    private val micRequests = Channel<Unit>(Channel.CONFLATED)
+    @Volatile private var armed = true
+
+    /** Sends something the user typed. A reply to typed text is not read aloud unless [speakMode] is "always". */
+    fun submitText(text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        if (_state.value.phase == VoicePhase.SPEAKING) ttsWrapper.stop()
+        typedChannel.trySend(t)
+    }
+
+    /** Opens the mic once (tap to talk). */
+    fun requestListen() {
+        micRequests.trySend(Unit)
+    }
+
+    /** Closes the mic without sending anything. */
+    fun stopListening() {
+        armed = false
+        interrupt()
+    }
+
     private var loopJob: Job? = null
     private var parentScope: CoroutineScope? = null
 
@@ -92,6 +130,7 @@ class AssistantManager(
     fun start(scope: CoroutineScope) {
         if (loopJob?.isActive == true) return
         parentScope = scope
+        armed = keepListening || listenOnOpen
         _state.update {
             VoiceModeState(isActive = true, phase = VoicePhase.LISTENING, isCameraActive = it.isCameraActive, isScreenCaptureActive = it.isScreenCaptureActive, chatHistory = it.chatHistory)
         }
@@ -134,10 +173,10 @@ class AssistantManager(
 
         val messageCollectorJob = launch {
             connection.messages.collect { msg: AssistantMessage ->
-                if (msg.type == "warning" || msg.type == "error") {
-                    _state.update { it.copy(responseText = speakable(msg.content)) }
-                } else {
-                    speechQueue.send(speakable(msg.content))
+                when (msg.type) {
+                    "warning" -> _state.update { it.copy(responseText = speakable(msg.content)) }
+                    // An error is an answer too: it ends the wait at once instead of after the timeout.
+                    else -> speechQueue.send(msg.content)
                 }
             }
         }
@@ -151,6 +190,26 @@ class AssistantManager(
         try {
             while (isActive) {
                 _isPaused.value = false
+
+                // Tap-to-talk: sit quietly (mic closed) until the user types or taps the mic.
+                if (!keepListening && !armed) {
+                    _state.update {
+                        it.copy(
+                            phase = VoicePhase.IDLE, recognizedText = "", statusText = null,
+                            errorMessage = null, amplitudeNormalized = 0f
+                        )
+                    }
+                    var typed: String? = null
+                    select<Unit> {
+                        typedChannel.onReceive { typed = it }
+                        micRequests.onReceive { armed = true }
+                        speechQueue.onReceive { speakAndDrain(it, speechQueue, speak = false) }
+                    }
+                    typed?.let { handleUserText(it, viaVoice = false, speechQueue = speechQueue) }
+                    continue
+                }
+                if (!keepListening) armed = false
+
                 _state.update {
                     it.copy(
                         phase = VoicePhase.LISTENING,
@@ -182,34 +241,22 @@ class AssistantManager(
                     userTextChannel.onReceive { text ->
                         pauseWatcher.cancel()
                         if (!text.isNullOrBlank()) {
-                            // "Open chat" never goes to a model: no tokens, and it works offline.
-                            val local = LocalCommands.parse(text)
-                            if (local != null && onLocalCommand?.invoke(local) == true) return@onReceive
-                            _state.update { it.copy(phase = VoicePhase.SENDING, recognizedText = text, chatHistory = it.chatHistory + ChatTurn("user", text)) }
-                            try {
-                                val base64Images = if (_state.value.isCameraActive || _state.value.isScreenCaptureActive) {
-                                    captureAndEncode()
-                                } else emptyList()
-                                connection.send(text, base64Images)
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Failed to send message", e)
-                                _state.update {
-                                    it.copy(phase = VoicePhase.ERROR, errorMessage = "Failed to send")
-                                }
-                                delay(2000)
-                                return@onReceive
-                            }
-                            awaitAndSpeakResponse(speechQueue)
+                            handleUserText(text, viaVoice = true, speechQueue = speechQueue)
                         } else if (pausedDuringListen) {
-                            // Pause caused the null — resume listening from the top
+                            // Pause caused the null: resume listening from the top
                         } else {
                             drainSpeechQueue(speechQueue)
                         }
                     }
+                    typedChannel.onReceive { text ->
+                        pauseWatcher.cancel()
+                        listenJob.cancel()
+                        handleUserText(text, viaVoice = false, speechQueue = speechQueue)
+                    }
                     speechQueue.onReceive { content ->
                         pauseWatcher.cancel()
                         listenJob.cancel()
-                        speakAndDrain(content, speechQueue)
+                        speakAndDrain(content, speechQueue, speak = shouldSpeak(viaVoice = true))
                     }
                 }
             }
@@ -220,6 +267,32 @@ class AssistantManager(
         }
     }
 
+    private fun shouldSpeak(viaVoice: Boolean): Boolean = when (speakMode) {
+        "always" -> true
+        "never" -> false
+        else -> viaVoice
+    }
+
+    /** One user message, spoken or typed: local commands first, otherwise to the model and wait for the answer. */
+    private suspend fun handleUserText(text: String, viaVoice: Boolean, speechQueue: Channel<String>) {
+        // "Open chat" never goes to a model: no tokens, and it works offline.
+        val local = LocalCommands.parse(text)
+        if (local != null && onLocalCommand?.invoke(local) == true) return
+        _state.update { it.copy(phase = VoicePhase.SENDING, recognizedText = text, chatHistory = it.chatHistory + ChatTurn("user", text)) }
+        try {
+            val base64Images = if (_state.value.isCameraActive || _state.value.isScreenCaptureActive) {
+                captureAndEncode()
+            } else emptyList()
+            connection.send(text, base64Images, replyMode)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to send message", e)
+            _state.update { it.copy(phase = VoicePhase.ERROR, errorMessage = "Failed to send") }
+            delay(2000)
+            return
+        }
+        awaitAndSpeakResponse(speechQueue, speak = shouldSpeak(viaVoice))
+    }
+
     private sealed interface WaitResult {
         data class Message(val content: String) : WaitResult
         data object Heartbeat : WaitResult
@@ -227,7 +300,8 @@ class AssistantManager(
     }
 
     private suspend fun awaitAndSpeakResponse(
-        speechQueue: Channel<String>
+        speechQueue: Channel<String>,
+        speak: Boolean,
     ) = coroutineScope {
         val heartbeat = Channel<Unit>(Channel.CONFLATED)
 
@@ -245,7 +319,8 @@ class AssistantManager(
                 val result = select<WaitResult> {
                     speechQueue.onReceive { WaitResult.Message(it) }
                     heartbeat.onReceive { WaitResult.Heartbeat }
-                    onTimeout(30_000) { WaitResult.Timeout }
+                    // Each status change restarts this wait, so only a silent backend runs into it.
+                    onTimeout(60_000) { WaitResult.Timeout }
                 }
 
                 when (result) {
@@ -263,7 +338,7 @@ class AssistantManager(
                         continue
                     }
                     is WaitResult.Message -> {
-                        speakAndDrain(speakable(result.content), speechQueue)
+                        speakAndDrain(result.content, speechQueue, speak)
                         hasSpoken = true
                         val currentStatus = connection.statusText.value
                         if (currentStatus == null) return@coroutineScope
@@ -278,16 +353,17 @@ class AssistantManager(
         }
     }
 
-    private suspend fun speakAndDrain(firstContent: String, speechQueue: Channel<String>) {
+    /** Shows a reply (and reads it aloud when [speak] is on). The full text goes into the history untouched. */
+    private suspend fun speakAndDrain(firstContent: String, speechQueue: Channel<String>, speak: Boolean) {
         val chunks = mutableListOf(firstContent)
         try {
-            _state.update { it.copy(phase = VoicePhase.SPEAKING, responseText = firstContent, statusText = null) }
-            ttsWrapper.speak(firstContent)
+            _state.update { it.copy(phase = VoicePhase.SPEAKING, responseText = speakable(firstContent), statusText = null) }
+            if (speak) ttsWrapper.speak(spokenPart(firstContent, speechLimit))
             while (true) {
                 val next = speechQueue.tryReceive().getOrNull() ?: break
                 chunks.add(next)
-                _state.update { it.copy(responseText = next) }
-                ttsWrapper.speak(next)
+                _state.update { it.copy(responseText = speakable(next)) }
+                if (speak) ttsWrapper.speak(spokenPart(next, speechLimit))
             }
         } finally {
             val fullResponse = chunks.joinToString("\n")
@@ -297,7 +373,7 @@ class AssistantManager(
 
     private suspend fun drainSpeechQueue(speechQueue: Channel<String>) {
         val first = speechQueue.tryReceive().getOrNull() ?: return
-        speakAndDrain(first, speechQueue)
+        speakAndDrain(first, speechQueue, speak = shouldSpeak(viaVoice = true))
     }
 
     private suspend fun listen(): String? {

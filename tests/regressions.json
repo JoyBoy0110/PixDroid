@@ -544,5 +544,41 @@
     "cause": "The wake engine setting was 'google', which forces the phone's speech recognizer even with the silent offline model installed; it reopens the mic in a loop on error 11.",
     "expect": "A saved 'google' setting is read as 'auto'; the offline model is used whenever it is installed and the name is not Hebrew. Self-test and the log line 'engine choice' show Vosk.",
     "selftest": "wake_model"
+  },
+  {
+    "id": "overlay-chat-panel",
+    "version": "3.8.0",
+    "type": "feature",
+    "title": "Overlay could not show complex answers",
+    "cause": "The overlay was voice-only: a short card, answers cut short and read aloud, no way to type, and an error reply was only noticed after a 30 s timeout.",
+    "expect": "The chat panel shows the whole conversation (markdown, calendar cards), has a text box, a tap-to-talk mic and an open-in-app button; only the first sentences are read aloud; an error answer appears at once.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "overlay-tap-to-talk",
+    "version": "3.8.0",
+    "type": "feature",
+    "title": "The overlay kept the mic open all the time",
+    "cause": "The voice loop re-opened the microphone after every answer.",
+    "expect": "In the chat panel the mic opens only on open (wake word / side key), on a mic tap, or never when opened from the tile; the pixel character keeps its keep-listening behavior; both are selectable.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "wake-screen-only",
+    "version": "3.8.0",
+    "type": "feature",
+    "title": "Wake word listened while the screen was off",
+    "cause": "No way to limit background listening.",
+    "expect": "Wake word can be set to listen only while the screen is on; the log says when it pauses for that reason.",
+    "selftest": "wake_model"
+  },
+  {
+    "id": "quick-settings-tile",
+    "version": "3.8.0",
+    "type": "feature",
+    "title": "Only the wake word or side key could open the assistant",
+    "cause": "No trigger that does not use the mic.",
+    "expect": "The 'Ask Pix' Quick Settings tile opens the panel with the mic closed.",
+    "selftest": "overlay"
   }
 ]

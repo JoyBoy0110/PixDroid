@@ -221,6 +221,18 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                 }
             }
         }
+        // The style decides how the microphone and the answers behave (see Preferences → Assistant overlay).
+        val prefs = io.pixdroid.prefs.PixPrefs.from(this)
+        val chatStyle = prefs.overlayStyle == "chat"
+        assistantManager.keepListening = when (prefs.overlayMic) {
+            "tap" -> false
+            "listen" -> true
+            else -> !chatStyle
+        }
+        assistantManager.listenOnOpen = intent?.getBooleanExtra(EXTRA_LISTEN, true) ?: true
+        assistantManager.speakMode = prefs.overlaySpeak
+        assistantManager.replyMode = if (chatStyle) "text" else "assistant"
+        assistantManager.speechLimit = if (chatStyle) 320 else Int.MAX_VALUE
         assistantManager.onLocalCommand = { cmd ->
             when (cmd) {
                 io.pixdroid.feature.chat.assistant.LocalCommands.Command.OpenChat -> {
@@ -362,16 +374,19 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         io.pixdroid.AppLog.add("overlay", "add overlay (top=$overlayAtTop)")
 
 
+        val chatStyle = io.pixdroid.prefs.PixPrefs.from(this).overlayStyle == "chat"
+        // The chat panel needs a window that can take keyboard focus; the character never does.
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
-            (380 * resources.displayMetrics.density).toInt(),
+            if (chatStyle) WindowManager.LayoutParams.WRAP_CONTENT else (380 * resources.displayMetrics.density).toInt(),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                (if (chatStyle) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = if (overlayAtTop) Gravity.TOP else Gravity.BOTTOM
+            gravity = if (overlayAtTop && !chatStyle) Gravity.TOP else Gravity.BOTTOM
+            if (chatStyle) softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
 
         val wrapper = object : FrameLayout(this@AssistantService) {
@@ -385,6 +400,15 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                 if (!gestureInContent) return false
                 return super.dispatchTouchEvent(ev)
             }
+
+            // Back closes the chat panel (when the keyboard is up, the keyboard takes the first Back).
+            override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+                if (chatStyle && event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                    if (event.action == android.view.KeyEvent.ACTION_UP) shutdown()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
         }
 
         wrapper.setViewTreeLifecycleOwner(this)
@@ -394,7 +418,26 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             setContent {
                 PixDroidTheme {
                     val state by assistantManager.state.collectAsState()
-                    Box(
+                    val trackContent = Modifier.onGloballyPositioned { c ->
+                        val p = c.positionInWindow()
+                        wrapper.contentRect = android.graphics.Rect(
+                            p.x.toInt(), p.y.toInt(), (p.x + c.size.width).toInt(), (p.y + c.size.height).toInt()
+                        )
+                    }
+                    if (chatStyle) {
+                        io.pixdroid.feature.chat.assistant.PixAssistantPanel(
+                            state = state,
+                            onClose = { shutdown() },
+                            onOpenChat = { openChat() },
+                            onSend = { assistantManager.submitText(it) },
+                            onMic = { assistantManager.requestListen() },
+                            onStopListening = { assistantManager.stopListening() },
+                            onInterrupt = { assistantManager.interrupt() },
+                            onCameraToggle = { handleCameraToggle() },
+                            onScreenCaptureToggle = { handleScreenCaptureToggle() },
+                            modifier = trackContent,
+                        )
+                    } else Box(
                         modifier = Modifier.fillMaxSize().padding(bottom = 8.dp, top = 8.dp),
                         contentAlignment = if (overlayAtTop) Alignment.TopCenter else Alignment.BottomCenter
                     ) {
@@ -519,6 +562,9 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
 
     companion object {
         private const val NOTIFICATION_ID = 2001
+
+        /** Start extra: open the mic at once (wake word, side key) or wait for a tap or typing (tile). */
+        const val EXTRA_LISTEN = "listen"
 
         /** True while the voice overlay is active (the wake-word service pauses its mic meanwhile). */
         @Volatile
