@@ -33,6 +33,11 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** A screen a widget asked for; the NavHost opens it as soon as it can. */
+        val pendingRoute = androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
+
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -46,6 +51,10 @@ class MainActivity : ComponentActivity() {
 
     /** The daily report widget opens the report's own chat. */
     private fun openReviewIfAsked(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_BRIEF, false) == true) {
+            intent.removeExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_BRIEF)
+            pendingRoute.value = NavRoutes.BRIEF
+        }
         if (intent?.getBooleanExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_REVIEW, false) != true) return
         intent.removeExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_REVIEW)
         lifecycleScope.launch {
@@ -102,6 +111,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val pending by pendingRoute
+                LaunchedEffect(pending) {
+                    pending?.let { route ->
+                        pendingRoute.value = null
+                        runCatching { navController.navigate(route) }
+                    }
+                }
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 val firstRun = remember { !io.pixdroid.prefs.PixPrefs.from(ctx).permissionsShown }
                 val needsSetup = remember { !io.pixdroid.prefs.PixPrefs.from(ctx).setupShown }
@@ -149,6 +165,7 @@ class MainActivity : ComponentActivity() {
                         PreferencesScreen(
                             onBack = { navController.popBackStack() },
                             onOpenSection = { navController.navigate("preferences/$it") },
+                            onOpenBrief = { navController.navigate(NavRoutes.BRIEF) },
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },
@@ -160,6 +177,12 @@ class MainActivity : ComponentActivity() {
                             onShowReview = {
                                 navController.popBackStack(NavRoutes.CHAT, false)
                             },
+                        )
+                    }
+                    composable(NavRoutes.BRIEF) {
+                        io.pixdroid.brief.BriefScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenSettings = { navController.navigate("preferences/features") },
                         )
                     }
                     composable(NavRoutes.TRANSLATE) {

@@ -47,6 +47,11 @@ class PixChatWidget : AppWidgetProvider() {
     companion object {
         fun build(context: Context): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_chat)
+            val sk = skinOf(context)
+            v.setInt(R.id.widget_root, "setBackgroundResource", sk.bgRes)
+            v.setInt(R.id.widget_line, "setBackgroundResource", sk.pillRes)
+            v.setTextColor(R.id.widget_line, sk.textSoft)
+            v.setInt(R.id.widget_mic, "setColorFilter", sk.accent)
             v.setImageViewBitmap(R.id.widget_mascot, mascotFor(context))
             fun open(listen: Boolean, code: Int) = pi(
                 context, code,
@@ -80,9 +85,14 @@ class PixDailyWidget : AppWidgetProvider() {
             val ids = m.getAppWidgetIds(ComponentName(context, PixDailyWidget::class.java))
             ids.forEach { m.partiallyUpdateAppWidget(it, RemoteViews(context.packageName, R.layout.widget_daily).apply { setTextViewText(R.id.widget_status, "Updating…") }) }
             Thread {
-                val sent = try {
-                    runBlocking { GlobalContext.get().get<WebSocketClient>().send(WsIncoming(content = "", type = "daily_review")) }
-                } catch (t: Throwable) { AppLog.add("widget", "refresh failed: ${t.message}"); false }
+                var sent = true
+                try {
+                    val latest = runBlocking { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) }
+                    val stale = latest == null || System.currentTimeMillis() - latest.timestamp > 12 * 3600_000L
+                    if (stale) sent = runBlocking { GlobalContext.get().get<WebSocketClient>().send(WsIncoming(content = "", type = "daily_review")) }
+                    runBlocking { io.pixdroid.brief.BriefRepository.load(context, forceWeather = true) }
+                    updateAll(context)
+                } catch (t: Throwable) { AppLog.add("widget", "refresh failed: ${t.message}"); sent = false }
                 if (!sent) ids.forEach { m.partiallyUpdateAppWidget(it, RemoteViews(context.packageName, R.layout.widget_daily).apply { setTextViewText(R.id.widget_status, "Not connected. Open PixDroid.") }) }
                 pending.finish()
             }.start()
@@ -94,21 +104,27 @@ class PixDailyWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "io.pixdroid.widget.REFRESH_DAILY"
         const val EXTRA_OPEN_REVIEW = "open_daily_review"
+        const val EXTRA_OPEN_BRIEF = "open_brief"
 
         fun build(context: Context, status: String?): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_daily)
+            val sk = skinOf(context)
+            v.setInt(R.id.widget_root, "setBackgroundResource", sk.bgRes)
+            v.setTextColor(R.id.widget_title, sk.text)
+            v.setTextColor(R.id.widget_status, sk.textSoft)
+            v.setTextColor(R.id.widget_empty, sk.textSoft)
+            v.setInt(R.id.widget_refresh, "setColorFilter", sk.accent)
             v.setImageViewBitmap(R.id.widget_mascot, mascotFor(context, PixMood.Happy, 96))
-            val latest = try { runBlocking { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) } } catch (_: Throwable) { null }
+            v.setTextViewText(R.id.widget_title, "Daily brief")
             v.setTextViewText(
                 R.id.widget_status,
-                status ?: latest?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it.timestamp)) }
-                    ?: "No report yet"
+                status ?: "Updated " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(Date())
             )
             val open = pi(
                 context, 10,
                 Intent(context, io.pixdroid.MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(EXTRA_OPEN_REVIEW, true)
+                    .putExtra(EXTRA_OPEN_BRIEF, true)
             )
             v.setOnClickPendingIntent(R.id.widget_header, open)
             v.setPendingIntentTemplate(R.id.widget_list, PendingIntent.getActivity(
@@ -148,8 +164,7 @@ class PixDailyWidgetService : RemoteViewsService() {
         override fun onCreate() {}
         override fun onDataSetChanged() {
             lines = try {
-                runBlocking { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) }
-                    ?.content?.let { reportLines(it) }.orEmpty()
+                briefLines(runBlocking { io.pixdroid.brief.BriefRepository.load(context) })
             } catch (t: Throwable) { AppLog.add("widget", "read failed: ${t.message}"); emptyList() }
         }
         override fun onDestroy() {}
@@ -164,12 +179,14 @@ class PixDailyWidgetService : RemoteViewsService() {
             val v = RemoteViews(context.packageName, layout)
             val id = R.id.widget_row_text
             v.setTextViewText(id, l.text)
+            val sk = skinOf(context)
+            v.setTextColor(id, if (l.heading || l.hero) sk.text else if (sk.dark) 0xF2FFFFFF.toInt() else 0xE612131F.toInt())
             if (l.heading && android.os.Build.VERSION.SDK_INT >= 31) {
                 // The card title takes the section colour (Now Brief style).
                 v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf((l.accent and 0x00FFFFFF) or (0x59 shl 24)))
             }
             if (!l.heading && !l.hero && l.accent != 0) v.setInt(R.id.widget_row_dot, "setBackgroundColor", l.accent)
-            v.setOnClickFillInIntent(id, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_REVIEW, true))
+            v.setOnClickFillInIntent(id, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_BRIEF, true))
             return v
         }
         override fun getLoadingView(): RemoteViews? = null
@@ -177,4 +194,10 @@ class PixDailyWidgetService : RemoteViewsService() {
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = true
     }
+}
+
+/** Redraws every PixDroid widget (after a theme, design or character change). */
+fun refreshWidgets(context: Context) {
+    PixChatWidget.updateAll(context)
+    PixDailyWidget.updateAll(context)
 }

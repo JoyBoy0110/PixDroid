@@ -16,6 +16,7 @@ object NavRoutes {
     const val MODELS = "models"
     const val WELCOME = "welcome"
     const val TRANSLATE = "translate"
+    const val BRIEF = "brief"
 
     fun appSettings(localOnly: Boolean = false): String =
         "app_settings?localOnly=$localOnly"

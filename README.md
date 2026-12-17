@@ -243,6 +243,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.16.0
+- **Daily brief, in the spirit of Samsung's Now Brief.** A new page (Preferences → Daily brief, or tap the daily widget) with a big title that follows the time of day ("Good morning" … "Late night recap") and a cards-with-a-sentence layout: a **weather card** (current temperature, place, high/low, tomorrow's outlook, the rain chance for the next hours, and a 7-day forecast, blue by day and violet at night), your **schedule** (tomorrow's after 21:00), the **next alarm**, upcoming **reminders**, a **notifications digest**, **quick-action tiles** (Ask PixDroid, Set an alarm, Open calendar) and **PixDroid's recap** with a "New recap" button. Weather comes from Open-Meteo using your phone's last location; each card names its source. Without location or calendar permission the page offers an "Allow" button.
+- **Widgets and the assistant overlay follow your design.** Both home screen widgets, the assistant's answer card and control row, and the reminder alert now use the chosen design (Classic, Refined, Liquid glass, Minimal), light or dark mode and accent colour, and update the moment you change them.
+- **The daily widget is the brief.** Greeting, weather, schedule, next alarm, reminders, notifications and the recap, scrollable; ↻ refreshes the data (and asks for a new recap only if the last one is over 12 hours old).
+
 ### 3.15.0
 - **A new look, with four designs to choose from** (Preferences → Display → Design). Each applies to every screen, the chat bubbles and the message bar, in light and dark:
   - **Classic**: the frosted cards you know.

@@ -122,13 +122,24 @@ class ReminderOverlayService : Service() {
         val fg = if (Color.luminance(accent) > 0.6f) Color.BLACK else Color.WHITE
 
         val first = items.first()
+        val sk = io.pixdroid.widget.skinOf(this)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(24), dp(24), dp(20))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#F2101A2B")); cornerRadius = dp(28).toFloat()
-                setStroke(dp(2), accent)
+                cornerRadius = dp(28).toFloat()
+                // The card follows the app's design style (classic, refined, liquid glass, minimal) and light/dark.
+                when (sk.style) {
+                    io.pixdroid.core.ui.theme.DesignStyle.CLASSIC -> { setColor(if (sk.dark) Color.parseColor("#F2101A2B") else Color.parseColor("#F5FFFFFF")); setStroke(dp(2), accent) }
+                    io.pixdroid.core.ui.theme.DesignStyle.REFINED -> setColor(if (sk.dark) Color.parseColor("#FA1D1E25") else Color.WHITE)
+                    io.pixdroid.core.ui.theme.DesignStyle.GLASS -> {
+                        colors = if (sk.dark) intArrayOf(Color.parseColor("#F02B2860"), Color.parseColor("#F0161A3B")) else intArrayOf(Color.parseColor("#F5FFFFFF"), Color.parseColor("#F0DCE6FF"))
+                        orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                        setStroke(dp(1), if (sk.dark) Color.parseColor("#80FFFFFF") else Color.WHITE)
+                    }
+                    io.pixdroid.core.ui.theme.DesignStyle.MINIMAL -> { setColor(if (sk.dark) Color.BLACK else Color.WHITE); setStroke(dp(1), if (sk.dark) Color.parseColor("#33FFFFFF") else Color.parseColor("#22000000")) }
+                }
             }
         }
         card.addView(TextView(this).apply {
@@ -137,19 +148,19 @@ class ReminderOverlayService : Service() {
         })
         card.addView(TextView(this).apply {
             text = first.text; textSize = textSp; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTextColor(sk.text); gravity = Gravity.CENTER
             maxLines = if (landscape) 3 else 6; ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(0, dp(14), 0, dp(8))
         })
         card.addView(TextView(this).apply {
             text = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) +
                 if (items.size > 1) "  ·  +${items.size - 1} more" else ""
-            textSize = 14f * scale; setTextColor(Color.parseColor("#9AA7BC")); gravity = Gravity.CENTER
+            textSize = 14f * scale; setTextColor(sk.textSoft); gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(16))
         })
         fun accentButton(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
             text = label; textSize = (if (filled) 18f else 16f) * scale; isAllCaps = false
-            setTextColor(if (filled) fg else Color.WHITE)
+            setTextColor(if (filled) fg else sk.text)
             background = GradientDrawable().apply {
                 cornerRadius = dp(26).toFloat()
                 if (filled) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(dp(2), accent) }

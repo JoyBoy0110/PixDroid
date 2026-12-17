@@ -42,3 +42,40 @@ fun reportLines(markdown: String): List<ReportLine> {
     }
     return out
 }
+
+/** The brief as widget rows: greeting, then a titled block per source (weather, schedule, alarm, reminders, notifications, recap). */
+fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
+    val out = ArrayList<ReportLine>()
+    out += ReportLine(io.pixdroid.brief.greetingFor(b.part), false, hero = true)
+    out += ReportLine(io.pixdroid.brief.subtitleFor(b.part), false, hero = true)
+    fun block(title: String, items: List<String>) {
+        if (items.isEmpty()) return
+        val a = accentFor(title)
+        out += ReportLine(title, true, accent = a)
+        items.forEach { out += ReportLine(it, false, accent = a) }
+    }
+    b.weather?.let { w ->
+        val sky = io.pixdroid.brief.skyFor(w.code, w.day)
+        block(
+            "${sky.emoji} Weather",
+            listOf(
+                "${w.temp}° ${sky.text} · ↑${w.hi}° ↓${w.lo}° · ${w.place}",
+                w.outlook,
+                "Rain chance: " + w.hours.take(4).joinToString(" · ") { "${it.label.take(2)}h ${it.pop}%" },
+                "Week: " + w.week.drop(1).take(4).joinToString(" · ") { "${it.label} ${io.pixdroid.brief.skyFor(it.code).emoji}${it.hi}°" },
+            ).filter { it.isNotBlank() && !it.endsWith(": ") },
+        )
+    }
+    if (b.calendarAllowed) {
+        block("📅 ${b.scheduleTitle}", if (b.events.isEmpty()) listOf("Nothing planned") else b.events.map { "${it.time}  ${it.title}" })
+    } else block("📅 ${b.scheduleTitle}", listOf("Allow calendar access in PixDroid"))
+    b.alarm?.let { (t, d) -> block("⏰ Next alarm", listOf("$t · $d")) }
+    block("✅ Reminders", b.reminders.map { (t, w) -> "$t · $w" })
+    if (b.notificationCount > 0) block("🔔 Notifications", listOf("${b.notificationCount} in 12 h", b.notifications))
+    val recap = b.recap?.let { reportLines(it) }.orEmpty().filter { !it.hero }
+    if (recap.isNotEmpty()) {
+        out += ReportLine("✨ Recap", true, accent = accentFor("recap"))
+        recap.take(8).forEach { out += ReportLine(it.text, false, accent = accentFor("recap")) }
+    }
+    return out
+}

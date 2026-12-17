@@ -960,5 +960,14 @@
     "cause": "One fixed look; the user wanted a more refined, modern look and a liquid-glass option.",
     "expect": "Four selectable designs (classic, refined, glass, minimal) apply to screens, cards, menu rows and chat bubbles (DesignStyleTest).",
     "selftest": "mail_events"
+  },
+  {
+    "id": "brief-and-skinned-surfaces",
+    "version": "3.16.0",
+    "type": "fix",
+    "title": "Brief page; widgets and overlay follow the design",
+    "cause": "Widgets and the assistant overlay used fixed dark colours, and the daily report was only text.",
+    "expect": "Brief data parses (BriefModelTest); widgets, overlay and reminder alert take the design style, mode and accent.",
+    "selftest": "mail_events"
   }
 ]

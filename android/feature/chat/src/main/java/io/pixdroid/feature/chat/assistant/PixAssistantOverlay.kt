@@ -59,6 +59,7 @@ import com.composables.icons.lucide.R as LucideR
 import io.pixdroid.core.domain.model.VoicePhase
 import io.pixdroid.core.ui.component.MascotStyleStore
 import io.pixdroid.core.ui.component.PixMascot
+import io.pixdroid.core.ui.component.pixPanel
 import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
@@ -66,7 +67,6 @@ import io.pixdroid.feature.chat.voice.CameraCaptureManager
 import io.pixdroid.feature.chat.voice.VoiceModeState
 import io.pixdroid.feature.chat.voice.isInterruptable
 
-private val CardColor = Color(0xF2141428)
 private val ErrorColor = Color(0xFFEF4444)
 
 /** What the text card shows right now: the error, else the reply, else what you are saying. Empty means no card. */
@@ -138,7 +138,7 @@ fun PixAssistantOverlay(
                     .padding(vertical = 8.dp)
                     .widthIn(max = 320.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(CardColor)
+                    .pixPanel(RoundedCornerShape(22.dp))
                     // Tap the answer to continue in the full chat.
                     .clickable(onClick = onOpenChat)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -157,7 +157,7 @@ fun PixAssistantOverlay(
     val controlRow: @Composable () -> Unit = {
         AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut()) {
             Row(
-                Modifier.padding(vertical = 4.dp).clip(RoundedCornerShape(50)).background(CardColor).padding(horizontal = 4.dp),
+                Modifier.padding(vertical = 4.dp).clip(RoundedCornerShape(50)).pixPanel(RoundedCornerShape(50)).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val micOn = state.phase == VoicePhase.LISTENING || state.phase == VoicePhase.PAUSED

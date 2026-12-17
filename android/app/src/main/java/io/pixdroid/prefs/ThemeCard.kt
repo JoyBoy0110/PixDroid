@@ -29,6 +29,7 @@ import io.pixdroid.core.ui.theme.TextTertiary
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ThemeCard(prefs: PixPrefs) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var mode by remember { mutableStateOf(prefs.themeMode) }
     var accent by remember { mutableStateOf(prefs.themeAccent) }
     var hex by remember { mutableStateOf(if (accent.startsWith("#")) accent else "") }
@@ -37,13 +38,13 @@ fun ThemeCard(prefs: PixPrefs) {
     GlassCard("Theme") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (id, label) ->
-                FilterChip(selected = mode == id, onClick = { mode = id; prefs.themeMode = id }, label = { Text(label) })
+                FilterChip(selected = mode == id, onClick = { mode = id; prefs.themeMode = id; io.pixdroid.widget.refreshWidgets(context) }, label = { Text(label) })
             }
         }
         Text("Accent colour", color = TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AccentPresets.presets.forEach { (id, color) ->
-                Swatch(color = color, selected = accent == id) { accent = id; prefs.themeAccent = id }
+                Swatch(color = color, selected = accent == id) { accent = id; prefs.themeAccent = id; io.pixdroid.widget.refreshWidgets(context) }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 FilterChip(

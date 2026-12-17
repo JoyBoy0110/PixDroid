@@ -87,6 +87,7 @@ fun PreferencesScreen(
     onBack: () -> Unit,
     section: String? = null,
     onOpenSection: (String) -> Unit = {},
+    onOpenBrief: () -> Unit = {},
     onOpenMemory: () -> Unit,
     onOpenRatings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
@@ -175,6 +176,7 @@ fun PreferencesScreen(
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
+            MenuRow("Daily brief", icon = "🌅", tint = 0xFFF97316, subtitle = "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
             MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
             MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
             MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "Models, personality, memory") { onOpenSection("assistant") }

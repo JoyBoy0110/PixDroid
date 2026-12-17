@@ -37,6 +37,7 @@ import io.pixdroid.core.ui.theme.TextSecondary
 /** Choose the overall look of the app, each shown as a small live preview. */
 @Composable
 fun DesignCard(prefs: PixPrefs) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var chosen by remember { mutableStateOf(DesignStyle.fromId(prefs.designStyle)) }
     GlassCard("Design") {
         Text("Pick how PixDroid looks. It applies to every screen and to the chat.", color = TextSecondary)
@@ -45,6 +46,7 @@ fun DesignCard(prefs: PixPrefs) {
                 row.forEach { st ->
                     StyleTile(st, selected = chosen == st, modifier = Modifier.weight(1f)) {
                         chosen = st; prefs.designStyle = st.id
+                        io.pixdroid.widget.refreshWidgets(context)
                     }
                 }
             }

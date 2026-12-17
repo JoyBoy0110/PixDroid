@@ -55,10 +55,11 @@ fun PixScreen(
     title: String,
     onBack: () -> Unit,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    bigTitle: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    val large = style == DesignStyle.REFINED || style == DesignStyle.MINIMAL
+    val large = bigTitle || style == DesignStyle.REFINED || style == DesignStyle.MINIMAL
     val accent = GradientCyan
     Box(
         modifier = Modifier
@@ -192,5 +193,27 @@ fun GlassCard(
             content()
             androidx.compose.material3.HorizontalDivider(color = palette.glassBorder, modifier = Modifier.padding(top = 6.dp))
         }
+    }
+}
+
+/**
+ * A floating panel (the assistant overlay's answer card and control row). It floats over other apps, so every
+ * style keeps a mostly opaque body; only the finish differs.
+ */
+@Composable
+fun Modifier.pixPanel(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val style = LocalDesignStyle.current
+    val p = LocalPixPalette.current
+    return when (style) {
+        DesignStyle.CLASSIC -> this.background(if (p.dark) Color(0xF2141428) else Color(0xF5FFFFFF), shape)
+        DesignStyle.REFINED -> this.background(if (p.dark) Color(0xFA1D1E25) else Color(0xFAFFFFFF), shape)
+        DesignStyle.GLASS -> this
+            .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+            .background(if (p.dark) Color(0xD01B1C3A) else Color(0xD0FFFFFF), shape)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.18f else 0.6f), Color.Transparent)), shape)
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.45f)))), shape)
+        DesignStyle.MINIMAL -> this
+            .background(if (p.dark) Color(0xFF0E0E0E) else Color(0xFFF5F5F7), shape)
+            .border(BorderStroke(0.5.dp, p.glassBorder), shape)
     }
 }
