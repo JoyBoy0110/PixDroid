@@ -7,8 +7,20 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How the whole app is drawn. Ids are stored in preferences, so never rename them. */
+enum class DesignStyle(val id: String, val label: String, val blurb: String) {
+    CLASSIC("classic", "Classic", "Frosted cards on a soft glow"),
+    REFINED("refined", "Refined", "Flat, calm cards with big titles and colour icons"),
+    GLASS("glass", "Liquid glass", "Translucent layers, bright edges, vivid backdrop"),
+    MINIMAL("minimal", "Minimal", "Pure and quiet: no boxes, just content");
+
+    companion object {
+        fun fromId(id: String?): DesignStyle = entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
 /** Accent choice: a preset id, "dynamic" (wallpaper colours) or a custom hex like "#FF8800". */
-data class ThemeChoice(val mode: ThemeMode = ThemeMode.DARK, val accent: String = "cyan")
+data class ThemeChoice(val mode: ThemeMode = ThemeMode.DARK, val accent: String = "cyan", val style: DesignStyle = DesignStyle.CLASSIC)
 
 object AccentPresets {
     const val DYNAMIC = "dynamic"

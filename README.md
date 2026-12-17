@@ -243,6 +243,14 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.15.0
+- **A new look, with four designs to choose from** (Preferences → Display → Design). Each applies to every screen, the chat bubbles and the message bar, in light and dark:
+  - **Classic**: the frosted cards you know.
+  - **Refined**: inspired by Samsung's One UI and its AI features tabs. Calm grey surfaces, solid rounded cards, a big title under the back arrow, and menu rows with colour icon tiles.
+  - **Liquid glass**: translucent panes with a bright rim, a soft sheen and shadow over a vivid colour backdrop; bubbles are glass too.
+  - **Minimal**: black or white, no boxes, thin dividers; your messages get a whisper of colour and replies have no bubble.
+  The menu rows in Preferences show colour icon tiles in every style except Classic.
+
 ### 3.14.1
 - **Daily report in the style of Samsung's Now Brief.** The report now starts with a greeting and the one thing that matters today, then one card per source: ☀️ Weather, 📅 Today, 🔔 Notifications, ✅ Reminders, 🎵 Now playing (only the ones you switched on). On the home screen widget each card gets its own colour (blue, purple, amber, green, pink) with short lines under it; in the app chat it is the same text with headings.
 

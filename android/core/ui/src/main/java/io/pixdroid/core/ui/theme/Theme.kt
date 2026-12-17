@@ -69,8 +69,8 @@ fun PixDroidTheme(
             (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary
         else -> AccentPresets.resolve(choice.accent) ?: NeonCyanBase
     }
-    val palette = remember(dark, accent) { PixPalette.of(dark, accent) }
-    CompositionLocalProvider(LocalPixPalette provides palette) {
+    val palette = remember(dark, accent, choice.style) { PixPalette.of(dark, accent, choice.style) }
+    CompositionLocalProvider(LocalPixPalette provides palette, LocalDesignStyle provides choice.style) {
         MaterialTheme(
             colorScheme = schemeFor(palette),
             typography = Typography,

@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import io.pixdroid.core.domain.model.ImageAttachment
 import io.pixdroid.core.ui.theme.DeepBlack
+import io.pixdroid.core.ui.component.pixBackdrop
 import io.pixdroid.core.ui.theme.GradientCyan
 import io.pixdroid.core.ui.theme.GradientPink
 import io.pixdroid.core.ui.theme.GradientPurple
@@ -212,11 +213,17 @@ fun ChatScreen(
     }
 
     val orbCyan = GradientCyan
+    val designStyle = io.pixdroid.core.ui.theme.LocalDesignStyle.current
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(DeepBlack)
+            .then(
+                if (designStyle == io.pixdroid.core.ui.theme.DesignStyle.GLASS)
+                    Modifier.pixBackdrop(designStyle, orbCyan) else Modifier
+            )
             .drawBehind {
+                if (designStyle != io.pixdroid.core.ui.theme.DesignStyle.CLASSIC) return@drawBehind
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(

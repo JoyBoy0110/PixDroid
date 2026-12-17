@@ -2,6 +2,7 @@ package io.pixdroid.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.shadow
 import io.pixdroid.core.ui.theme.DeepBlack
+import io.pixdroid.core.ui.theme.DesignStyle
+import io.pixdroid.core.ui.theme.LocalDesignStyle
+import io.pixdroid.core.ui.theme.LocalPixPalette
+import io.pixdroid.core.ui.theme.AccentPink
+import io.pixdroid.core.ui.theme.ElectricPurple
 import io.pixdroid.core.ui.theme.GlassBorder
 import io.pixdroid.core.ui.theme.GlassWhite
 import io.pixdroid.core.ui.theme.GradientCyan
@@ -48,34 +57,21 @@ fun PixScreen(
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val orbCyan = GradientCyan
+    val style = LocalDesignStyle.current
+    val large = style == DesignStyle.REFINED || style == DesignStyle.MINIMAL
+    val accent = GradientCyan
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(DeepBlack)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(orbCyan.copy(alpha = 0.08f), Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height * 0.08f),
-                        radius = size.width * 0.8f,
-                    )
-                )
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(GradientPurple.copy(alpha = 0.08f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, size.height * 0.95f),
-                        radius = size.width * 0.7f,
-                    )
-                )
-            }
+            .pixBackdrop(style, accent)
     ) {
-        AuroraBackground()
+        if (style == DesignStyle.CLASSIC || style == DesignStyle.GLASS) AuroraBackground()
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    title = { Text(title, color = TextPrimary) },
+                    title = { if (!large) Text(title, color = TextPrimary) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -95,30 +91,106 @@ fun PixScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(if (large) 14.dp else 12.dp)) {
+                        // One UI style: a big left-aligned title under a quiet back arrow.
+                        if (large) Text(
+                            title, color = TextPrimary, fontSize = 34.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp),
+                        )
+                        content()
+                    }
+                }
             }
         }
     }
 }
 
-/** Frosted card used to group related settings. */
+/** Backdrop of a style: the classic corner glows, vivid colour pools for liquid glass, nothing for the flat styles. */
+fun Modifier.pixBackdrop(style: DesignStyle, accent: Color): Modifier = when (style) {
+    DesignStyle.CLASSIC -> this.drawBehind {
+        drawCircle(
+            Brush.radialGradient(
+                listOf(accent.copy(alpha = 0.08f), Color.Transparent),
+                center = Offset(size.width * 0.15f, size.height * 0.08f), radius = size.width * 0.8f,
+            )
+        )
+        drawCircle(
+            Brush.radialGradient(
+                listOf(GradientPurple.copy(alpha = 0.08f), Color.Transparent),
+                center = Offset(size.width * 0.9f, size.height * 0.95f), radius = size.width * 0.7f,
+            )
+        )
+    }
+    DesignStyle.GLASS -> this.drawBehind {
+        // Colour pools behind the panes: that is what gives glass something to refract.
+        fun pool(c: Color, x: Float, y: Float, r: Float, a: Float) = drawCircle(
+            Brush.radialGradient(listOf(c.copy(alpha = a), Color.Transparent), center = Offset(size.width * x, size.height * y), radius = size.width * r),
+            radius = size.width * r, center = Offset(size.width * x, size.height * y),
+        )
+        pool(accent, 0.10f, 0.08f, 0.85f, 0.38f)
+        pool(ElectricPurple, 0.95f, 0.38f, 0.75f, 0.34f)
+        pool(AccentPink, 0.20f, 0.92f, 0.80f, 0.30f)
+    }
+    else -> this
+}
+
+/** Card used to group related settings. Looks different in each design style. */
 @Composable
 fun GlassCard(
     title: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = GlassWhite,
-        border = BorderStroke(0.5.dp, GlassBorder),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (title != null) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+    val style = LocalDesignStyle.current
+    val palette = LocalPixPalette.current
+    when (style) {
+        DesignStyle.CLASSIC -> Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = GlassWhite,
+            border = BorderStroke(0.5.dp, GlassBorder),
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                content()
             }
+        }
+        DesignStyle.REFINED -> Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = palette.card,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                content()
+            }
+        }
+        DesignStyle.GLASS -> {
+            val shape = RoundedCornerShape(28.dp)
+            val rim = Brush.linearGradient(listOf(palette.glassBorder, palette.glassBorder.copy(alpha = 0.10f), palette.glassBorder.copy(alpha = 0.45f)))
+            val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (palette.dark) 0.16f else 0.55f), Color.Transparent))
+            Box(
+                modifier
+                    .fillMaxWidth()
+                    .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                    .background(palette.glass, shape)
+                    .background(sheen, shape)
+                    .border(BorderStroke(1.dp, rim), shape)
+            ) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    content()
+                }
+            }
+        }
+        DesignStyle.MINIMAL -> Column(
+            modifier.fillMaxWidth().padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = NeonCyan, fontWeight = FontWeight.SemiBold)
             content()
+            androidx.compose.material3.HorizontalDivider(color = palette.glassBorder, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

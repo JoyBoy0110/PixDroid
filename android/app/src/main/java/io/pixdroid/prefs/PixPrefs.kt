@@ -99,6 +99,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_THEME_ACCENT, "cyan") ?: "cyan"
         set(v) { sp.edit { putString(KEY_THEME_ACCENT, v) }; applyTheme() }
 
+    /** Overall look: classic, refined, glass or minimal. */
+    var designStyle: String
+        get() = sp.getString("design_style", "classic") ?: "classic"
+        set(v) { sp.edit { putString("design_style", v) }; applyTheme() }
+
     /** Pushes the saved theme to the live theme holder. */
     fun applyTheme() {
         val mode = when (themeMode) {
@@ -106,7 +111,7 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
             "system" -> io.pixdroid.core.ui.theme.ThemeMode.SYSTEM
             else -> io.pixdroid.core.ui.theme.ThemeMode.DARK
         }
-        io.pixdroid.core.ui.theme.ThemeSettings.set(io.pixdroid.core.ui.theme.ThemeChoice(mode, themeAccent))
+        io.pixdroid.core.ui.theme.ThemeSettings.set(io.pixdroid.core.ui.theme.ThemeChoice(mode, themeAccent, io.pixdroid.core.ui.theme.DesignStyle.fromId(designStyle)))
     }
 
     var wakeEnabled: Boolean

@@ -951,5 +951,14 @@
     "cause": "The report was free text; the widget could not show it as cards.",
     "expect": "The review prompt asks for a greeting, then headed sections only for the chosen sources (Weather, Today, Notifications, Reminders, Now playing).",
     "go_test": "TestBuildPrompt_SectionsAndLength"
+  },
+  {
+    "id": "design-styles",
+    "version": "3.15.0",
+    "type": "fix",
+    "title": "Design styles",
+    "cause": "One fixed look; the user wanted a more refined, modern look and a liquid-glass option.",
+    "expect": "Four selectable designs (classic, refined, glass, minimal) apply to screens, cards, menu rows and chat bubbles (DesignStyleTest).",
+    "selftest": "mail_events"
   }
 ]

@@ -41,11 +41,7 @@ import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import io.pixdroid.core.domain.model.ChatMessage
 import io.pixdroid.core.domain.model.MessageSender
-import io.pixdroid.core.ui.theme.AgentBubble
-import io.pixdroid.core.ui.theme.AgentBubbleBorder
 import io.pixdroid.core.ui.theme.TextPrimary
-import io.pixdroid.core.ui.theme.UserBubble
-import io.pixdroid.core.ui.theme.UserBubbleBorder
 import java.io.File
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -62,13 +58,16 @@ fun MessageBubble(
 ) {
     val isUser = message.sender == MessageSender.USER
     val alignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
-    val bubbleColor = if (isUser) UserBubble else AgentBubble
-    val borderColor = if (isUser) UserBubbleBorder else AgentBubbleBorder
+    val look = io.pixdroid.core.ui.theme.bubbleLook(
+        io.pixdroid.core.ui.theme.LocalDesignStyle.current, isUser, io.pixdroid.core.ui.theme.LocalPixPalette.current
+    )
+    val borderColor = look.border
+    val corner = look.corner.dp
     val shape = RoundedCornerShape(
-        topStart = 22.dp,
-        topEnd = 22.dp,
-        bottomStart = if (isUser) 22.dp else 6.dp,
-        bottomEnd = if (isUser) 6.dp else 22.dp
+        topStart = corner,
+        topEnd = corner,
+        bottomStart = if (isUser) corner else 6.dp,
+        bottomEnd = if (isUser) 6.dp else corner
     )
 
     var menuOpen by remember { mutableStateOf(false) }
@@ -88,9 +87,7 @@ fun MessageBubble(
                 .widthIn(max = 300.dp)
                 // Soft top-lit gradient instead of a flat fill: the glassy, layered look of iMessage.
                 .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(bubbleColor.copy(alpha = (bubbleColor.alpha * 2.2f).coerceAtMost(0.30f)), bubbleColor)
-                    ),
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(look.top, look.bottom)),
                     shape
                 )
                 .combinedClickable(

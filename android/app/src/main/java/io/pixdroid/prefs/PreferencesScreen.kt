@@ -41,6 +41,12 @@ import androidx.core.content.ContextCompat
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.component.PixScreen
 import io.pixdroid.core.ui.theme.TextPrimary
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import io.pixdroid.core.ui.theme.TextSecondary
 import io.pixdroid.core.ui.theme.TextTertiary
 import io.pixdroid.wake.VoiceSampleRecorder
@@ -169,18 +175,19 @@ fun PreferencesScreen(
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
-            MenuRow("Display", "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
-            MenuRow("Chat", "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
-            MenuRow("Assistant", "Models, personality, memory") { onOpenSection("assistant") }
-            MenuRow("Voice and wake-up", "Wake-up names, offline languages") { onOpenSection("voice") }
-            MenuRow("Features", "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
-            MenuRow("Defaults and storage", "Calendar, default apps, storage folder") { onOpenSection("defaults") }
-            MenuRow("You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
-            MenuRow("Permissions", "What PixDroid may do, default assistant, assistant button") { onOpenSection("permissions") }
-            MenuRow("Developer options", "Self-test, debug log, app updates") { onOpenSection("developer") }
+            MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
+            MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
+            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "Models, personality, memory") { onOpenSection("assistant") }
+            MenuRow("Voice and wake-up", icon = "🎙️", tint = 0xFFF59E0B, subtitle = "Wake-up names, offline languages") { onOpenSection("voice") }
+            MenuRow("Features", icon = "⚡", tint = 0xFF3B82F6, subtitle = "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
+            MenuRow("Defaults and storage", icon = "📁", tint = 0xFF22C55E, subtitle = "Calendar, default apps, storage folder") { onOpenSection("defaults") }
+            MenuRow("You and accounts", icon = "👤", tint = 0xFF14B8A6, subtitle = "Your name, connected accounts, email sending") { onOpenSection("accounts") }
+            MenuRow("Permissions", icon = "🔐", tint = 0xFFEF4444, subtitle = "What PixDroid may do, default assistant, assistant button") { onOpenSection("permissions") }
+            MenuRow("Developer options", icon = "🛠️", tint = 0xFF64748B, subtitle = "Self-test, debug log, app updates") { onOpenSection("developer") }
         }
 
         if (section == "display") {
+        DesignCard(prefs)
         ThemeCard(prefs)
         CharacterCard(prefs)
         }
@@ -619,14 +626,37 @@ fun PreferencesScreen(
 }
 
 @Composable
-private fun MenuRow(title: String, subtitle: String, onClick: () -> Unit) {
-    GlassCard(title) {
+private fun MenuRow(title: String, subtitle: String, icon: String = "", tint: Long = 0xFF22D3EE, onClick: () -> Unit) {
+    val style = io.pixdroid.core.ui.theme.LocalDesignStyle.current
+    if (style == io.pixdroid.core.ui.theme.DesignStyle.CLASSIC) {
+        GlassCard(title) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onClick),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(subtitle, color = TextSecondary, modifier = Modifier.weight(1f))
+                Text("\u203A", color = TextSecondary, style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        return
+    }
+    // Samsung "AI features" style row: a colour tile with an icon, the title, one quiet line, a chevron.
+    GlassCard {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(subtitle, color = TextSecondary, modifier = Modifier.weight(1f))
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(tint).copy(alpha = 0.95f), androidx.compose.ui.graphics.Color(tint).copy(alpha = 0.6f)))),
+                contentAlignment = Alignment.Center,
+            ) { Text(icon, fontSize = 22.sp) }
+            Column(Modifier.weight(1f)) {
+                Text(title, color = TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(subtitle, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
             Text("\u203A", color = TextSecondary, style = MaterialTheme.typography.titleLarge)
         }
     }
