@@ -8,6 +8,9 @@ import (
 
 var (
 	reRemindStart = regexp.MustCompile(`^(?:remind me|תזכיר לי|תזכירי לי)\s+(?:to\s+|about\s+|that\s+)?(.+)$`)
+	reSetReminder = regexp.MustCompile(`^(?:(?:can|could|will) you |please |pix |hey pix )*(?:set|create|add|make|put)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?reminder\s*(.*)$`)
+	reDurThenText = regexp.MustCompile(`^(\d+\s*(?:minutes?|mins?|hours?|hrs?))\s+(?:to|about|that)\s+(.+)$`)
+	reToDuration  = regexp.MustCompile(`^to\s+(\d+\s*(?:minutes?|mins?|hours?|hrs?)\b.*)$`)
 	reInClause    = regexp.MustCompile(`(?:\bin\s+|בעוד\s+)(.+)$`)
 	reAtTime      = regexp.MustCompile(`(?:\bat\s+|בשעה\s+|(?:^|\s)ב-?)(\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)`)
 	reEvery       = regexp.MustCompile(`\b(?:every day|everyday|daily|each day)\b|כל יום`)
@@ -23,6 +26,7 @@ var heDays = map[string]time.Weekday{"ראשון": time.Sunday, "שני": time.M
 // parseReminder understands "remind me to X at 5 pm", "in 20 minutes", "tomorrow morning", "every day at 7:30",
 // "every Friday at 4" and the same in Hebrew. It needs a clear time; without one the model has to ask.
 func parseReminder(t string, now time.Time) (offlinePlan, bool) {
+	t = normalizeReminderPhrase(t)
 	m := reRemindStart.FindStringSubmatch(t)
 	if m == nil {
 		return offlinePlan{}, false
@@ -74,14 +78,22 @@ func parseReminder(t string, now time.Time) (offlinePlan, bool) {
 	var text string
 
 	if in := reInClause.FindStringSubmatchIndex(rest); in != nil {
-		if secs, ok := parseDuration(rest[in[2]:]); ok && secs >= 60 {
+		tail := rest[in[2]:]
+		after := ""
+		if sm := reDurThenText.FindStringSubmatch(tail); sm != nil { // "in 10 minutes to check the oven"
+			tail, after = sm[1], sm[2]
+		}
+		if secs, ok := parseDuration(tail); ok && secs >= 60 {
 			mins := (secs + 59) / 60
 			text = strings.TrimSpace(rest[:in[0]])
+			if text == "" {
+				text = after
+			}
 			args["in_minutes"] = mins
 			if repeat != "none" || weekday != nil {
 				return offlinePlan{}, false
 			}
-			return finishReminder(args, text, repeat), text != ""
+			return finishReminder(args, text, repeat), true
 		}
 	}
 
@@ -140,10 +152,31 @@ func parseReminder(t string, now time.Time) (offlinePlan, bool) {
 	text = strings.TrimPrefix(strings.TrimPrefix(text, "to "), "that ")
 	text = strings.TrimSuffix(strings.TrimSuffix(text, " at"), " ב")
 	args["time"] = at.Format("2006-01-02T15:04:05")
-	return finishReminder(args, text, repeat), text != ""
+	return finishReminder(args, text, repeat), true
+}
+
+// normalizeReminderPhrase turns "set a reminder for 3 pm to X" / "set a reminder in 5 minutes" (and the
+// recogniser's "set a reminder to 5 minutes") into the "remind me ..." form the parser understands.
+func normalizeReminderPhrase(t string) string {
+	m := reSetReminder.FindStringSubmatch(t)
+	if m == nil {
+		return t
+	}
+	rest := strings.TrimSpace(m[1])
+	rest = strings.TrimPrefix(rest, "for ")
+	if d := reToDuration.FindStringSubmatch(rest); d != nil {
+		rest = "in " + d[1]
+	}
+	if rest != "" && rest[0] >= '0' && rest[0] <= '9' {
+		rest = "at " + rest
+	}
+	return "remind me " + rest
 }
 
 func finishReminder(args map[string]interface{}, text, repeat string) offlinePlan {
+	if text == "" {
+		text = "Reminder"
+	}
 	args["text"] = text
 	if repeat != "none" {
 		args["repeat"] = repeat

@@ -29,8 +29,7 @@ class AlarmActionHandler : ActionHandler {
     }
 
     private fun handleSetReminder(request: ToolRequest, context: Context): ToolResponse {
-        val text = request.stringParam("text")?.trim().orEmpty()
-        if (text.isEmpty()) return ToolResponse(request.requestId, false, error = "text required")
+        val text = request.stringParam("text")?.trim().orEmpty().ifEmpty { "Reminder" }
         val now = System.currentTimeMillis()
         val at = request.intParam("in_minutes")?.let { now + it * 60_000L }
             ?: request.stringParam("time")?.let { Reminders.parseLocal(it) }

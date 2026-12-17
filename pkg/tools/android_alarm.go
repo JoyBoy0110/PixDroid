@@ -49,7 +49,7 @@ func validateAlarmParams(action string, args map[string]interface{}) (map[string
 	case "set_reminder":
 		text := strings.TrimSpace(toString(args["text"]))
 		if text == "" {
-			return nil, fmt.Errorf("set_reminder requires text")
+			text = "Reminder" // "remind me in 5 minutes" has no subject
 		}
 		params["text"] = text
 		if t := strings.TrimSpace(toString(args["time"])); t != "" {

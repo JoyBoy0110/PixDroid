@@ -3,7 +3,7 @@
     "id": "tool-name-leak",
     "version": "3.5.1",
     "type": "fix",
-    "title": "Groq tool call failed with leaked <|channel|> markers",
+    "title": "Groq tool call failed with leaked \u003c|channel|\u003e markers",
     "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
     "expect": "The tool call is recovered from failed_generation and runs normally.",
     "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
@@ -51,20 +51,20 @@
             "name": "android",
             "args": {
               "action": "compose_email",
-              "to": "a@example.com",
               "body": "sup",
-              "send": true
+              "send": true,
+              "to": "a@example.com"
             }
           }
         ],
         "final": "Email sent."
       },
       "expect": {
-        "tools_include": [
-          "compose_email"
-        ],
         "reply_contains": [
           "sent"
+        ],
+        "tools_include": [
+          "compose_email"
         ]
       }
     }
@@ -159,11 +159,11 @@
         "search_apps": "Found 1 app: YouTube (com.google.android.youtube) [launchable]"
       },
       "expect": {
-        "tools_include": [
-          "search_apps"
-        ],
         "reply_contains": [
           "YouTube"
+        ],
+        "tools_include": [
+          "search_apps"
         ],
         "max_seconds": 20
       }
@@ -202,8 +202,8 @@
       "send": "open YouTube",
       "live": true,
       "phone": {
-        "search_apps": "Found 1 app(s) matching \"YouTube\": YouTube (com.google.android.youtube) [launchable] [system]",
-        "launch_app": "Launched YouTube"
+        "launch_app": "Launched YouTube",
+        "search_apps": "Found 1 app(s) matching \"YouTube\": YouTube (com.google.android.youtube) [launchable] [system]"
       },
       "expect": {
         "tools_include": [
@@ -240,7 +240,7 @@
     "type": "feature",
     "title": "Self-test and regression ledger",
     "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
-    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "expect": "Debug \u003e Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
     "selftest": "models_usable"
   },
   {
@@ -249,7 +249,7 @@
     "type": "fix",
     "title": "Accessibility cannot be turned on ('App was denied access')",
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
-    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
+    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu \u003e Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
   },
   {
@@ -287,8 +287,8 @@
             "name": "android",
             "args": {
               "action": "query_events",
-              "start_time": "2026-12-17T00:00:00",
-              "end_time": "2026-12-17T23:59:59"
+              "end_time": "2026-12-17T23:59:59",
+              "start_time": "2026-12-17T00:00:00"
             }
           }
         ],
@@ -338,20 +338,20 @@
       "mock": {
         "fail": 429
       },
+      "phone": {
+        "set_timer": "Timer set for 300 seconds"
+      },
       "expect": {
         "reply_contains": [
           "Timer set for 5 minutes"
         ],
+        "reply_not_contains": [
+          "Switch model"
+        ],
         "tools_include": [
           "set_timer"
         ],
-        "max_seconds": 30,
-        "reply_not_contains": [
-          "Switch model"
-        ]
-      },
-      "phone": {
-        "set_timer": "Timer set for 300 seconds"
+        "max_seconds": 30
       }
     }
   },
@@ -367,6 +367,9 @@
       "mock": {
         "fail": 429
       },
+      "phone": {
+        "flashlight": "Flashlight on"
+      },
       "expect": {
         "reply_contains": [
           "הפנס הודלק"
@@ -375,9 +378,6 @@
           "flashlight"
         ],
         "max_seconds": 30
-      },
-      "phone": {
-        "flashlight": "Flashlight on"
       }
     }
   },
@@ -397,11 +397,10 @@
         "reply_contains": [
           "It's "
         ],
-        "tools_include": [],
-        "max_seconds": 30,
         "reply_not_contains": [
           "Switch model"
-        ]
+        ],
+        "max_seconds": 30
       }
     }
   },
@@ -417,6 +416,10 @@
       "mock": {
         "fail": 429
       },
+      "phone": {
+        "launch_app": "Launched YouTube",
+        "search_apps": "Found 1 app(s) matching \"youtube\":\nYouTube (com.google.android.youtube) [launchable] [system]"
+      },
       "expect": {
         "reply_contains": [
           "Opening YouTube"
@@ -426,10 +429,6 @@
           "launch_app"
         ],
         "max_seconds": 30
-      },
-      "phone": {
-        "search_apps": "Found 1 app(s) matching \"youtube\":\nYouTube (com.google.android.youtube) [launchable] [system]",
-        "launch_app": "Launched YouTube"
       }
     }
   },
@@ -449,13 +448,12 @@
         "reply_contains": [
           "Token limit reached"
         ],
-        "tools_include": [],
-        "max_seconds": 30,
         "tools_exclude": [
           "set_timer",
           "launch_app",
           "call"
-        ]
+        ],
+        "max_seconds": 30
       }
     }
   },
@@ -596,8 +594,8 @@
             "name": "android",
             "args": {
               "action": "set_reminder",
-              "text": "call mom",
-              "in_minutes": 20
+              "in_minutes": 20,
+              "text": "call mom"
             }
           }
         ],
@@ -667,5 +665,23 @@
     "cause": "New feature: next-trigger maths (daily, weekly, weekdays, daylight saving) and re-arming after a reboot.",
     "expect": "Repeats keep the wall-clock time; the Self-test 'reminders' check shows notifications and exact-alarm state.",
     "selftest": "reminders"
+  },
+  {
+    "id": "wake-vosk-noise-trigger",
+    "version": "3.9.1",
+    "type": "fix",
+    "title": "Overlay woke up without the wake word (Vosk noise)",
+    "cause": "VoskWakeEngine acted on partial results with fuzzy matching and a grammar of only the wake name plus [unk], so noise was mapped to 'hey pix' with no confidence or level check.",
+    "expect": "Only a final result with every wake word at confidence \u003e= 0.8 and a peak level \u003e= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
+    "selftest": "wake_model"
+  },
+  {
+    "id": "reminder-no-subject",
+    "version": "3.9.1",
+    "type": "fix",
+    "title": "'Remind me in 1 minute' did nothing",
+    "cause": "set_reminder required a text; a reminder with only a time ('remind me in 1 minutes', 'set a reminder for 3 pm') was rejected by the offline parser, the Go validator and the Android handler, and 'set a reminder ...' phrasing was not recognised.",
+    "expect": "Reminders without a subject are created with the text 'Reminder'; 'set a reminder for/in/to ...' is parsed like 'remind me ...'.",
+    "go_test": "TestParseOfflineReminders"
   }
 ]

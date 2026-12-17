@@ -82,6 +82,51 @@ internal fun matchName(text: String, names: List<String>): String? {
     }
 }
 
+internal data class HeardWord(val word: String, val conf: Double)
+
+/** Words and confidences from a Vosk final result (needs setWords(true)). */
+internal fun parseVoskWords(json: String): List<HeardWord> {
+    val arr = JSONObject(json).optJSONArray("result") ?: return emptyList()
+    return (0 until arr.length()).map {
+        val o = arr.getJSONObject(it)
+        HeardWord(o.optString("word"), o.optDouble("conf", 0.0))
+    }
+}
+
+/**
+ * Grammar for the offline wake engine: the names, look-alike decoys and [unk]. With only the
+ * real name in the grammar the recogniser maps almost any noise onto it; decoys give that noise
+ * somewhere harmless to land. Words missing from the model's vocabulary are ignored by Vosk.
+ */
+internal fun voskGrammar(names: List<String>): List<String> {
+    val real = names.map { normalize(it) }
+    val decoys = listOf(
+        "hey", "hey pick", "hey picks", "hey pics", "hey pit", "hey big", "hey peaks",
+        "hey pie", "hey pig", "hey bix", "hey kicks", "hey tricks", "okay", "hi", "hello"
+    )
+    return (real + decoys.filter { it !in real }).distinct() + "[unk]"
+}
+
+/**
+ * Is this finished Vosk phrase really the wake name? The name's words must appear in order,
+ * each with high confidence, and the microphone must have heard real sound (not hiss).
+ */
+internal fun voskAccept(
+    words: List<HeardWord>,
+    names: List<String>,
+    peakLevel: Int,
+    minConf: Double = 0.8,
+    minLevel: Int = 1500,
+): String? {
+    if (peakLevel < minLevel) return null
+    val spoken = words.filter { it.word != "[unk]" }
+    return names.firstOrNull { n ->
+        val target = normalize(n).split(' ').filter { it.isNotEmpty() }
+        target.isNotEmpty() && spoken.size == target.size &&
+            target.indices.all { spoken[it].word == target[it] && spoken[it].conf >= minConf }
+    }
+}
+
 /**
  * Fully offline engine: Vosk with a tiny grammar made of the wake names, so it only ever
  * has to decide "is this one of my names or something else". Needs a downloaded model.
@@ -104,23 +149,32 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 4
             )
             val model = Model(modelDir.absolutePath)
-            val grammar = JSONArray(names.map { normalize(it) } + "[unk]").toString()
+            val grammar = JSONArray(voskGrammar(names)).toString()
             val rec = Recognizer(model, sampleRate.toFloat(), grammar)
+            rec.setWords(true) // per-word confidence, used to reject noise
             val buf = ShortArray(2048)
+            var peak = 0
             try {
                 record.startRecording()
                 while (running) {
                     val n = record.read(buf, 0, buf.size)
                     if (n <= 0) continue
-                    val final = rec.acceptWaveForm(buf, n)
-                    val text = if (final) {
-                        JSONObject(rec.result).optString("text")
-                    } else {
-                        JSONObject(rec.partialResult).optString("partial")
-                    }
-                    matchName(text, names)?.let { hit ->
+                    for (i in 0 until n) peak = maxOf(peak, kotlin.math.abs(buf[i].toInt()))
+                    // Only a finished phrase counts. Partial results flip to the wake name on
+                    // any noise, which is what woke the overlay when nobody spoke.
+                    if (!rec.acceptWaveForm(buf, n)) continue
+                    val level = peak
+                    peak = 0
+                    val words = parseVoskWords(rec.result)
+                    val hit = voskAccept(words, names, level)
+                    if (hit != null) {
                         running = false
                         onWake(hit)
+                    } else if (words.any { it.word != "[unk]" }) {
+                        io.pixdroid.AppLog.add(
+                            "wake",
+                            "ignored: ${words.joinToString(" ") { "${it.word}:${"%.2f".format(it.conf)}" }} level=$level"
+                        )
                     }
                 }
             } finally {

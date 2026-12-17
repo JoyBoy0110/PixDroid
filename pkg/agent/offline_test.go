@@ -167,6 +167,12 @@ func TestParseOfflineReminders(t *testing.T) {
 		repeat interface{}
 	}{
 		{"remind me to call mom at 5 pm", "call mom", "time", "2026-12-17T17:00:00", nil},
+		{"remind me in 1 minutes", "Reminder", "in_minutes", 1, nil},
+		{"remind me in 1 minute", "Reminder", "in_minutes", 1, nil},
+		{"set a reminder to 5 minutes", "Reminder", "in_minutes", 5, nil},
+		{"set a reminder in 10 minutes to check the oven", "check the oven", "in_minutes", 10, nil},
+		{"can you set reminder for 3 pm to get ready for the movie", "get ready for the movie", "time", "2026-12-17T15:00:00", nil},
+		{"set a reminder for 5 pm", "Reminder", "time", "2026-12-17T17:00:00", nil},
 		{"remind me to take out the trash in 20 minutes", "take out the trash", "in_minutes", 20, nil},
 		{"remind me to call the bank tomorrow at 9", "call the bank", "time", "2026-12-18T09:00:00", nil},
 		{"remind me tomorrow morning to buy milk", "buy milk", "time", "2026-12-18T09:00:00", nil},

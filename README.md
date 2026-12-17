@@ -243,6 +243,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.9.1
+- **Wake word no longer fires on noise.** The silent offline engine now acts only on a finished phrase, needs every word of "hey pix" to be recognised with high confidence, and ignores sound that is too quiet to be speech. Its vocabulary also includes look-alike phrases, so background noise lands on those instead of on "hey pix". Rejected attempts are written to the log (`wake ignored: …`) so thresholds can be tuned.
+- **Reminders without a subject work.** "Remind me in 1 minute" and "set a reminder for 3 pm" were rejected because a reminder needed text. They now become a reminder called "Reminder", and "set a reminder for/in/to …" is understood like "remind me …" (also offline).
+
 ### 3.9.0
 - Reminders, like Siri and Bixby: "remind me to call mom at 5", "remind me in 20 minutes to take the food out", "remind me every day at 7:30 to feed the dog", "remind me every Friday at 4 to send the report" (English and Hebrew). A notification appears at the time with Done and Snooze 10 min; reminders survive a reboot. Ask "what are my reminders" or "delete the reminder about mom". They are listed (and can be deleted) in Preferences → Automations → Reminders, and also work with no model when you are out of tokens.
 - For exact timing Android needs "Alarms & reminders" allowed for PixDroid (a button in the Reminders card; the Self-test shows it). Location reminders ("when I get home") are not included yet.
