@@ -177,3 +177,40 @@ func TestPlanWeekdayEvents(t *testing.T) {
 		t.Errorf("eventKey %q", got)
 	}
 }
+
+func TestFixQueryRange(t *testing.T) {
+	thu := time.Date(2026, 12, 17, 17, 30, 0, 0, time.Local) // Thursday
+	q := func(a, b string) map[string]interface{} {
+		return map[string]interface{}{"action": "query_events", "start_time": a, "end_time": b}
+	}
+	// The bad rating: "next week" was asked as 18th to 25th, which pulled in today's events.
+	a := q("2026-12-18T00:00:00", "2026-12-25T00:00:00")
+	if !fixQueryRange("show me what I have next week", a, thu) || a["start_time"] != "2026-12-20T00:00:00" || a["end_time"] != "2026-12-27T00:00:00" {
+		t.Errorf("next week: %v", a)
+	}
+	// Already the right week: untouched.
+	if fixQueryRange("what do I have next week", q("2026-12-20T00:00:00", "2026-12-27T00:00:00"), thu) {
+		t.Error("correct range must not change")
+	}
+	// Weekdays named: exactly those days.
+	w := q("2026-12-21T00:00:00", "2026-12-28T00:00:00")
+	if !fixQueryRange("what do I have on Wednesday and Thursday next week", w, thu) || w["start_time"] != "2026-12-23T00:00:00" || w["end_time"] != "2026-12-25T00:00:00" {
+		t.Errorf("weekdays: %v", w)
+	}
+	// Hebrew; and no phrase means no change; sundays: next week from a Sunday starts a week later.
+	h := q("2026-12-18T00:00:00", "2026-12-25T00:00:00")
+	if !fixQueryRange("מה יש לי בשבוע הבא", h, thu) || h["start_time"] != "2026-12-20T00:00:00" {
+		t.Errorf("hebrew: %v", h)
+	}
+	if fixQueryRange("what do I have tomorrow", q("2026-12-18T00:00:00", "2026-12-19T00:00:00"), thu) {
+		t.Error("no week phrase")
+	}
+	sun := time.Date(2026, 12, 20, 9, 0, 0, 0, time.Local)
+	s := q("2026-12-21T00:00:00", "2026-12-28T00:00:00")
+	if !fixQueryRange("show next week", s, sun) || s["start_time"] != "2026-12-27T00:00:00" {
+		t.Errorf("from a sunday: %v", s)
+	}
+	if fixQueryRange("add vacation next week", map[string]interface{}{"action": "create_event"}, thu) {
+		t.Error("only lookups")
+	}
+}

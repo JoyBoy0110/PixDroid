@@ -237,18 +237,20 @@ class CalendarActionHandler : ActionHandler {
 
         return try {
             val cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, "${CalendarContract.Instances.BEGIN} ASC")
-            val events = buildString {
-                appendLine("Events found: ${cursor?.count ?: 0}")
-                cursor?.use {
-                    while (it.moveToNext()) {
-                        val eventId = it.getLong(0)
-                        val title = it.getString(1) ?: "(no title)"
-                        val begin = it.getLong(2)
-                        val end = it.getLong(3)
-                        val location = it.getString(4) ?: ""
-                        val description = it.getString(5) ?: ""
-                        val allDay = it.getInt(6) == 1
+            val blocks = mutableListOf<String>()
+            cursor?.use {
+                while (it.moveToNext()) {
+                    val eventId = it.getLong(0)
+                    val title = it.getString(1) ?: "(no title)"
+                    val begin = it.getLong(2)
+                    val end = it.getLong(3)
+                    val location = it.getString(4) ?: ""
+                    val description = it.getString(5) ?: ""
+                    val allDay = it.getInt(6) == 1
+                    // All-day events live in UTC; drop the ones that only touch the range by the time-zone offset.
+                    if (allDay && !AllDayTime.overlapsLocalDates(begin, end, startMillis, endMillis)) continue
 
+                    blocks += buildString {
                         appendLine("---")
                         appendLine("ID: $eventId")
                         appendLine("Title: $title")
@@ -263,6 +265,7 @@ class CalendarActionHandler : ActionHandler {
                     }
                 }
             }
+            val events = "Events found: ${blocks.size}\n" + blocks.joinToString("")
             ToolResponse(request.requestId, true, result = events)
         } catch (e: SecurityException) {
             ToolResponse(request.requestId, false, error = "Calendar permission not granted. Please grant READ_CALENDAR permission.")

@@ -39,4 +39,22 @@ class AllDayTimeTest {
         val (s2, e2) = AllDayTime.range(local("2026-12-23T00:00:00"), local("2026-12-22T00:00:00"), israel)
         assertEquals(24 * 3600_000L, e2 - s2)
     }
+
+    @Test
+    fun `an all-day event of yesterday does not leak into tomorrow's range`() {
+        // Thursday 17 Dec all-day = 17 00:00Z to 18 00:00Z. A range starting Friday 18 Dec 00:00 Israel (17 22:00Z) must not include it.
+        val begin = AllDayTime.utcMidnightOfLocalDate(local("2026-12-17T00:00:00"), israel)
+        val end = begin + 24 * 3600_000L
+        val fri = local("2026-12-18T00:00:00")
+        val nextThu = local("2026-12-25T00:00:00")
+        assertEquals(false, AllDayTime.overlapsLocalDates(begin, end, fri, nextThu, israel))
+        // Friday's own all-day event is inside, and so is Thursday 24th (the last day before the range ends).
+        val fb = AllDayTime.utcMidnightOfLocalDate(fri, israel)
+        assertEquals(true, AllDayTime.overlapsLocalDates(fb, fb + 24 * 3600_000L, fri, nextThu, israel))
+        val tb = AllDayTime.utcMidnightOfLocalDate(local("2026-12-24T00:00:00"), israel)
+        assertEquals(true, AllDayTime.overlapsLocalDates(tb, tb + 24 * 3600_000L, fri, nextThu, israel))
+        // The 25th starts exactly where the range ends.
+        val xb = AllDayTime.utcMidnightOfLocalDate(nextThu, israel)
+        assertEquals(false, AllDayTime.overlapsLocalDates(xb, xb + 24 * 3600_000L, fri, nextThu, israel))
+    }
 }

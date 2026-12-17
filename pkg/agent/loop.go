@@ -1022,6 +1022,13 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				"iteration": iteration,
 			})
 
+		// "Next week" and weekday names in the user's words decide a calendar lookup's range, not the model's guess.
+		for _, tc := range response.ToolCalls {
+			if tc.Name == "android" && fixQueryRange(opts.UserMessage, tc.Arguments, time.Now()) {
+				debuglog.Default.Addf("fix", "calendar lookup range follows what you asked: %v - %v", tc.Arguments["start_time"], tc.Arguments["end_time"])
+			}
+		}
+
 		// Build assistant message with tool calls
 		assistantMsg := providers.Message{
 			Role:    "assistant",

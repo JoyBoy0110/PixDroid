@@ -843,5 +843,23 @@
     "cause": "The 'reminders' check only looked at notifications and exact alarms.",
     "expect": "Self-test has a reminder_alert check for overlay permission, full-screen notifications, the alarm channel and the chosen song.",
     "selftest": "reminder_alert"
+  },
+  {
+    "id": "calendar-next-week-range",
+    "version": "3.12.3",
+    "type": "fix",
+    "title": "'Next week' view showed today's events",
+    "cause": "The model asked for 'next week' as the 7 days from tomorrow, and the calendar provider also returns an all-day event of the previous day when the phone is east of UTC, so today's all-day event appeared in next week.",
+    "expect": "A lookup for 'next week' covers Sunday to Saturday of next week; named weekdays give exactly those days; all-day events that only touch the range through the time-zone offset are dropped (AllDayTimeTest).",
+    "go_test": "TestFixQueryRange"
+  },
+  {
+    "id": "release-needs-version-bump",
+    "version": "3.12.3",
+    "type": "fix",
+    "title": "Fix pushed but never reached the phone",
+    "cause": "3.12.2 was pushed twice with the same VERSION; the release workflow only builds when VERSION changes, so the second push (separate events for 'Wednesday and Thursday') produced no APK.",
+    "expect": "Release check fails when code changed but VERSION equals the version already on origin/main.",
+    "go_test": "TestVersionBumpedWhenCodeChanged"
   }
 ]

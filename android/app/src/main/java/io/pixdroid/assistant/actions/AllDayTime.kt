@@ -26,5 +26,19 @@ object AllDayTime {
         return start to end
     }
 
+    /**
+     * Does an all-day event (stored as UTC dates) fall inside a range the user means in local dates?
+     * The calendar provider compares raw milliseconds, so for UTC+2 it also returns the all-day event of
+     * the day BEFORE the range (it ends at 00:00 UTC, which is after 22:00 UTC, the local start).
+     */
+    fun overlapsLocalDates(beginUtc: Long, endUtc: Long, rangeStartLocal: Long, rangeEndLocal: Long, zone: TimeZone = TimeZone.getDefault()): Boolean {
+        val qs = utcMidnightOfLocalDate(rangeStartLocal, zone)
+        var qe = utcMidnightOfLocalDate(rangeEndLocal, zone)
+        val endIsMidnight = Calendar.getInstance(zone).apply { timeInMillis = rangeEndLocal }
+            .let { it.get(Calendar.HOUR_OF_DAY) == 0 && it.get(Calendar.MINUTE) == 0 && it.get(Calendar.SECOND) == 0 }
+        if (!endIsMidnight) qe += DAY // the range ends during that day: the day is included
+        return beginUtc < qe && endUtc > qs
+    }
+
     private const val DAY = 24 * 3600_000L
 }

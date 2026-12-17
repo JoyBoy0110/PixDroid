@@ -73,6 +73,8 @@ func datesFor(text string, days []time.Weekday, now time.Time) []time.Time {
 	return out
 }
 
+func sameDay(a, b time.Time) bool { return a.Format("20060102") == b.Format("20060102") }
+
 // Words that join two weekdays into one stretch of time ("from Wednesday to Friday").
 var rangeConnectors = map[string]bool{
 	"to": true, "until": true, "till": true, "through": true, "thru": true, "between": true, "עד": true, "ועד": true,
@@ -196,4 +198,35 @@ func eventKey(args map[string]interface{}) string {
 		return strings.ToLower(strings.TrimSpace(title)) + "|" + st.Format("20060102")
 	}
 	return ""
+}
+
+// fixQueryRange makes a calendar lookup cover what the user asked for. Small models answer "next week" with
+// "the next 7 days from tomorrow", which shows today's events as next week's. Weeks start on Sunday.
+//   - weekdays named ("Wednesday and Thursday next week"): exactly those days
+//   - "next week": the whole week after this one, Sunday to Saturday
+//
+// It changes the arguments in place and reports whether it did.
+func fixQueryRange(userText string, args map[string]interface{}, now time.Time) bool {
+	if a, _ := args["action"].(string); a != "query_events" {
+		return false
+	}
+	const f = "2006-01-02T15:04:05"
+	var from, to time.Time
+	if days := weekdaysIn(userText); len(days) > 0 {
+		dates := datesFor(userText, days, now)
+		from, to = dates[0], dates[len(dates)-1].AddDate(0, 0, 1)
+	} else if reNextWeek.MatchString(userText) {
+		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		from = today.AddDate(0, 0, 7-int(today.Weekday()))
+		to = from.AddDate(0, 0, 7)
+	} else {
+		return false
+	}
+	curFrom, ok1 := parseEventArg(args["start_time"])
+	curTo, ok2 := parseEventArg(args["end_time"])
+	if ok1 && ok2 && sameDay(curFrom, from) && sameDay(curTo, to) {
+		return false
+	}
+	args["start_time"], args["end_time"] = from.Format(f), to.Format(f)
+	return true
 }
