@@ -50,6 +50,7 @@ object ReminderScheduler {
     fun cancel(context: Context, id: Long) {
         context.getSystemService(AlarmManager::class.java).cancel(pending(context, id))
         context.getSystemService(NotificationManager::class.java).cancel(notificationId(id))
+        ReminderOverlayService.dismiss(id)
         context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
     }
 
@@ -112,8 +113,10 @@ class ReminderReceiver : BroadcastReceiver() {
         when (intent.action) {
             ReminderScheduler.ACTION_FIRE -> {
                 r ?: return
-                AppLog.add("reminder", "fired #$id")
-                ReminderScheduler.show(context, r)
+                val overlay = ReminderOverlayService.canShow(context)
+                AppLog.add("reminder", "fired #$id overlay=$overlay exact=${ReminderScheduler.canScheduleExact(context)}")
+                // Unlocked: pop up over whatever is on screen. Locked (or refused): full-screen notification.
+                if (!(overlay && ReminderOverlayService.start(context, r.id, r.text))) ReminderScheduler.show(context, r)
                 val next = Reminders.nextTrigger(r.at, r.repeat, now)
                 if (next != null) {
                     val n = r.copy(at = next)
@@ -122,12 +125,15 @@ class ReminderReceiver : BroadcastReceiver() {
                 } else Reminders.remove(context, id)
             }
             ReminderScheduler.ACTION_DONE -> {
+                ReminderOverlayService.dismiss(id)
                 context.getSystemService(NotificationManager::class.java).cancel(ReminderScheduler.notificationId(id))
                 context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
             }
             ReminderScheduler.ACTION_SNOOZE -> {
+                ReminderOverlayService.dismiss(id)
                 context.getSystemService(NotificationManager::class.java).cancel(ReminderScheduler.notificationId(id))
                 context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
+                if (id < 0) return // the "Test the alert" preview
                 // A snooze is a one-off copy; a repeating reminder keeps its own schedule.
                 val once = Reminders.add(context, text ?: r?.text ?: "Reminder", now + ReminderScheduler.SNOOZE_MINUTES * 60_000L, "none")
                 ReminderScheduler.schedule(context, once)

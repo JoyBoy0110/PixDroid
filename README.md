@@ -243,6 +243,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.11.0
+- **Reminders pop up like an alarm.** When a reminder is due and the phone is unlocked, PixDroid draws a full-screen card over whatever you are doing (dimmed screen, big text, **Done** and **Snooze 10 min**), rings the alarm sound on a loop and vibrates, and wakes the screen. On the lock screen it still uses the full-screen alert from 3.10.0. If nobody answers for 2 minutes the noise stops and a quiet "Missed reminder" note stays. It needs the "Display over other apps" permission you already gave the assistant overlay.
+- **On time.** Reminders now hold Android's alarm-clock permission, so they fire at the exact minute without you having to allow "Alarms & reminders".
+- **Test the alert** button in Preferences → Reminders shows the pop-up right away so you can check it without waiting.
+
 ### 3.10.1
 - **Stop always works.** If an answer never arrived (for example the model stayed silent) the app kept showing "busy" and Stop did nothing, because the backend had nothing to stop. Stop now ends the waiting state in the app immediately, and the wait gives up after 2 minutes instead of 5.
 - **No more echoing yourself.** The long-press menu offered "Reuse" on the assistant's replies, which re-sent them as your own message. It now appears on your messages only.

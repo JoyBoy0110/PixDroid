@@ -780,5 +780,14 @@
     "cause": "The chat's Reuse menu item was on assistant bubbles, so a reply could be re-sent as a user message; the model answered NO_REPLY and the app stayed in the busy state for 5 minutes, while Stop only told a backend that had nothing running.",
     "expect": "Reuse is offered for your own messages only. Stop ends the waiting state locally at once (and a stopped message does not restart it). Unit test ChatViewModelTest 'Stop ends the waiting state'.",
     "selftest": "reminders"
+  },
+  {
+    "id": "reminder-overlay-popup",
+    "version": "3.11.0",
+    "type": "fix",
+    "title": "Reminder did not pop up like an alarm",
+    "cause": "Reminders relied on a notification (heads-up only while the phone was unlocked) and inexact alarms, so nothing appeared on screen and it could fire late.",
+    "expect": "Unlocked: a full-screen overlay with alarm sound, vibration and Done/Snooze; locked: full-screen alert; exact alarms via USE_EXACT_ALARM. 'Test the alert' button previews it.",
+    "selftest": "reminders"
   }
 ]
