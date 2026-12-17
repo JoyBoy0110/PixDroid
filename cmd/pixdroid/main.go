@@ -643,6 +643,9 @@ func gatewayCmd() {
 			if channel == "" || chatID == "" {
 				return "", fmt.Errorf("no app session to deliver the daily review to yet")
 			}
+			if !dailyreview.ReviewGate.Try(time.Now()) {
+				return "", nil // a review was just started another way
+			}
 			return agentLoop.ProcessHeartbeat(context.Background(), prompt, channel, reviewChat(chatID))
 		}
 		dailyReview.Send = func(text string) {

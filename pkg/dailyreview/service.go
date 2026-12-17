@@ -120,3 +120,27 @@ func (s *Service) Stop() {
 		s.stop = nil
 	}
 }
+
+// Gate lets one review run at a time: a scheduled run, "Send now" in the app and the widget's refresh button
+// could otherwise all fire together and post the report several times.
+type Gate struct {
+	mu   sync.Mutex
+	last time.Time
+}
+
+// Window is how long after a review started another one is refused.
+const Window = 90 * time.Second
+
+// Try returns true for the first caller; later callers inside the window get false.
+func (g *Gate) Try(now time.Time) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.last.IsZero() && now.Sub(g.last) < Window {
+		return false
+	}
+	g.last = now
+	return true
+}
+
+// ReviewGate is shared by every way of starting a review.
+var ReviewGate Gate

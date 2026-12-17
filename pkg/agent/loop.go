@@ -699,6 +699,9 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 	// 2. Build messages (skip history for heartbeat)
 	var history []providers.Message
 	var summary string
+	if isDailyReview(opts) {
+		opts.NoHistory = true // each report stands alone; old reports only bloat the request (413 on small plans)
+	}
 	if !opts.NoHistory {
 		history = al.sessions.GetHistory(opts.SessionKey)
 		summary = al.sessions.GetSummary(opts.SessionKey)
@@ -875,6 +878,15 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 		// Build tool definitions
 		providerToolDefs := al.tools.ToProviderDefs()
+		if isDailyReview(opts) {
+			// The briefing only reads calendar, notifications, location, music, weather and reminders. Offering
+			// all ~18 tools with the full phone schema made small plans answer 413 and the report came out empty.
+			if at, ok := al.androidTool(); ok {
+				at.SetFocus(dailyReviewCategories)
+			}
+			providerToolDefs = al.tools.ToProviderDefs()
+			providerToolDefs = keepTools(providerToolDefs, "android", "weather", "memory")
+		}
 		debuglog.Default.Addf("offer", "iter=%d model=%s msgs=%d tools=%s android=%s",
 			iteration, al.model, len(messages), toolDefNames(providerToolDefs), al.androidOffer())
 
@@ -1242,7 +1254,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 		// Every call was a simple device action that succeeded: answer with the results
 		// instead of paying for another model round trip.
-		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && opts.InputMode != "voice" {
+		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && opts.InputMode != "voice" && !isDailyReview(opts) {
 			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
 			break
@@ -1868,4 +1880,36 @@ func errLocale(m bus.InboundMessage) string {
 		return i18n.NormalizeLocale(l)
 	}
 	return "en"
+}
+
+// isDailyReview is the app's "Daily review" chat. Its answer is a briefing written by the model from
+// several tools, so the fast lane (reply straight from one tool result) must never answer it.
+func isDailyReview(opts processOptions) bool {
+	return strings.HasSuffix(opts.SessionKey, "#daily-review") || strings.HasSuffix(opts.ChatID, "#daily-review")
+}
+
+// dailyReviewCategories are the android action groups the daily review reads from.
+var dailyReviewCategories = []string{"calendar", "notifications", "navigation", "media", "alarm"}
+
+func keepTools(defs []providers.ToolDefinition, names ...string) []providers.ToolDefinition {
+	keep := map[string]bool{}
+	for _, n := range names {
+		keep[n] = true
+	}
+	var out []providers.ToolDefinition
+	for _, d := range defs {
+		if keep[d.Function.Name] {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func (al *AgentLoop) androidTool() (*tools.AndroidTool, bool) {
+	t, ok := al.tools.Get("android")
+	if !ok {
+		return nil, false
+	}
+	at, ok := t.(*tools.AndroidTool)
+	return at, ok
 }

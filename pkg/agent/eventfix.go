@@ -3,6 +3,7 @@ package agent
 import (
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,9 +22,10 @@ var weekdayWords = map[string]time.Weekday{
 }
 
 var (
-	reWordToken = regexp.MustCompile(`[\p{L}]+`)
-	reNextWeek  = regexp.MustCompile(`(?i)\bnext week\b|שבוע הבא|בשבוע הבא|שבוע הקרוב`)
-	reThisWeek  = regexp.MustCompile(`(?i)\bthis week\b|השבוע|שבוע זה`)
+	reWordToken  = regexp.MustCompile(`[\p{L}]+`)
+	reDayOfMonth = regexp.MustCompile(`(?i)\b(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+of\s+(this|the|next)\s+month\b|\bon\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b`)
+	reNextWeek   = regexp.MustCompile(`(?i)\bnext week\b|שבוע הבא|בשבוע הבא|שבוע הקרוב`)
+	reThisWeek   = regexp.MustCompile(`(?i)\bthis week\b|השבוע|שבוע זה`)
 )
 
 // weekdaysIn returns the weekdays the user named, in the order of the week (Sunday first).
@@ -215,6 +217,8 @@ func fixQueryRange(userText string, args map[string]interface{}, now time.Time) 
 	if days := weekdaysIn(userText); len(days) > 0 {
 		dates := datesFor(userText, days, now)
 		from, to = dates[0], dates[len(dates)-1].AddDate(0, 0, 1)
+	} else if d, ok := dayOfMonthIn(userText, now); ok {
+		from, to = d, d.AddDate(0, 0, 1)
 	} else if reNextWeek.MatchString(userText) {
 		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 		from = today.AddDate(0, 0, 7-int(today.Weekday()))
@@ -229,4 +233,35 @@ func fixQueryRange(userText string, args map[string]interface{}, now time.Time) 
 	}
 	args["start_time"], args["end_time"] = from.Format(f), to.Format(f)
 	return true
+}
+
+// dayOfMonthIn reads "the 31st of this month", "31 of next month", "on the 5th": the date, or false when
+// the month has no such day. A bare "on the 5th" means this month, or next if it already passed.
+func dayOfMonthIn(text string, now time.Time) (time.Time, bool) {
+	m := reDayOfMonth.FindStringSubmatch(text)
+	if m == nil {
+		return time.Time{}, false
+	}
+	n := m[1]
+	if n == "" {
+		n = m[3]
+	}
+	day, err := strconv.Atoi(n)
+	if err != nil || day < 1 || day > 31 {
+		return time.Time{}, false
+	}
+	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+	switch strings.ToLower(m[2]) {
+	case "next":
+		month = month.AddDate(0, 1, 0)
+	case "":
+		if day < now.Day() {
+			month = month.AddDate(0, 1, 0)
+		}
+	}
+	d := time.Date(month.Year(), month.Month(), day, 0, 0, 0, 0, now.Location())
+	if d.Month() != month.Month() {
+		return time.Time{}, false
+	}
+	return d, true
 }

@@ -51,6 +51,8 @@ fun CharacterCard(prefs: PixPrefs) {
         MascotStyleStore.current = s
         prefs.mascotPalette = s.paletteId
         prefs.mascotAccessory = s.accessory.id
+        io.pixdroid.widget.PixChatWidget.updateAll(context)
+        io.pixdroid.widget.PixDailyWidget.updateAll(context)
     }
 
     GlassCard("Pixel character") {

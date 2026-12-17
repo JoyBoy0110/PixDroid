@@ -87,7 +87,7 @@ object SelfTest {
                 !soundOk -> "the chosen reminder song can no longer be opened (the default alarm sound will play)"
                 else -> "pop-up allowed, lock-screen alert allowed, sound OK (${PixPrefs.from(context).reminderStyle})"
             },
-            "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Automations > Reminder alert > Test the alert"
+            "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Features > Reminder alert > Test the alert"
         )
 
         val mailOn = PixPrefs.from(context).mailEvents
@@ -101,7 +101,7 @@ object SelfTest {
                 !calWrite -> "calendar write permission is missing"
                 else -> "on; notification access and calendar permission OK (the mail app must show the message text in its notification)"
             },
-            "Preferences > Email to calendar (switch On, then Test); Settings > Notifications > Device & app notifications > PixDroid"
+            "Preferences > Features > Email to calendar (switch On, then Test); Settings > Notifications > Device & app notifications > PixDroid"
         )
 
         val lang = PixPrefs.from(context).wakeLanguage

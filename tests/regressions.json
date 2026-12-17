@@ -897,5 +897,50 @@
     "cause": "The chat calendar's week strip showed the week of the first event, Monday first, instead of the displayed days.",
     "expect": "Strip covers the week(s) of the displayed days, Sunday first (CalendarCardTest.the week strip follows the days shown).",
     "go_test": "TestRulesHebrewTomorrowAndNoDate"
+  },
+  {
+    "id": "prefs-menu-order",
+    "version": "3.13.1",
+    "type": "fix",
+    "title": "Preferences menu order",
+    "cause": "Preferences sections were grouped by implementation (abilities/automations/data), not by what the user looks for.",
+    "expect": "Menu order: Display, Chat, Assistant, Voice, Features, Defaults and storage, Accounts, Permissions, Developer options; self-test hints name the new places.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "widgets-added",
+    "version": "3.14.0",
+    "type": "fix",
+    "title": "Home screen widgets",
+    "cause": "No widgets existed; the daily report was only reachable inside the app.",
+    "expect": "Widgets render from the saved review (ReportTextTest) and open the assistant / the report chat; self-test unchanged.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "daily-review-not-fast-lane",
+    "version": "3.14.0",
+    "type": "fix",
+    "title": "daily-review-not-fast-lane",
+    "cause": "The daily report was only 'You have 3 events:' plus the calendar card: when every model was rate limited the fast lane answered straight from the calendar tool result, and the review chat kept old reports as history (413 on small plans).",
+    "expect": "The daily review session never uses the fast lane and always starts without history.",
+    "go_test": "TestDailyReviewIsNeverFastLane"
+  },
+  {
+    "id": "calendar-day-of-month",
+    "version": "3.14.0",
+    "type": "fix",
+    "title": "calendar-day-of-month",
+    "cause": "'show me what I have on the 31 of this month' listed today's events: the small fallback model asked for today.",
+    "expect": "'the 31 of this month' / 'on the 5th' query exactly that date.",
+    "go_test": "TestFixQueryRangeDayOfMonth"
+  },
+  {
+    "id": "daily-review-lean-and-once",
+    "version": "3.14.0",
+    "type": "fix",
+    "title": "Daily review: lean tools, runs once",
+    "cause": "The review offered ~18 tools with the full phone schema (413 on small plans, so only the calendar came out) and a scheduled run, Send now and the widget refresh could all post the report.",
+    "expect": "The review is offered only android (calendar, notifications, location, music, reminders), weather and memory; only one review starts per 90 s.",
+    "go_test": "TestKeepToolsAndGate"
   }
 ]

@@ -77,4 +77,6 @@
 
     <!-- Calendar Picker -->
     <string name="calendar_picker_title">カレンダーを選択</string>
+    <string name="widget_chat_desc">PixDroidに質問: ピクセルキャラとチャット欄</string>
+    <string name="widget_daily_desc">最新のデイリーレポートと更新ボタン</string>
 </resources>

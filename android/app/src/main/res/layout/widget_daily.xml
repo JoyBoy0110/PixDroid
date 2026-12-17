@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout
+        android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="40dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/widget_mascot" android:layout_width="32dp" android:layout_height="32dp"
+            android:contentDescription="PixDroid" android:scaleType="fitCenter" />
+        <LinearLayout
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true"
+                android:text="Daily report" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
+            <TextView
+                android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:singleLine="true" android:textColor="#99FFFFFF" android:textSize="11sp" />
+        </LinearLayout>
+        <ImageView
+            android:id="@+id/widget_refresh" android:layout_width="40dp" android:layout_height="40dp"
+            android:contentDescription="Refresh" android:padding="9dp"
+            android:src="@android:drawable/ic_popup_sync" android:tint="#FF22D3EE" tools:ignore="UseAppTint" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="6dp" android:layout_weight="1">
+        <ListView
+            android:id="@+id/widget_list" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="@null" android:dividerHeight="0dp" />
+        <TextView
+            android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:padding="16dp"
+            android:text="No daily report yet.\nTap ↻ to create today's."
+            android:textColor="#B3FFFFFF" android:textSize="14sp" />
+    </FrameLayout>
+</LinearLayout>

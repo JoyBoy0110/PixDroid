@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 func TestFastReplyFor(t *testing.T) {
@@ -212,5 +215,45 @@ func TestFixQueryRange(t *testing.T) {
 	}
 	if fixQueryRange("add vacation next week", map[string]interface{}{"action": "create_event"}, thu) {
 		t.Error("only lookups")
+	}
+}
+
+func TestFixQueryRangeDayOfMonth(t *testing.T) {
+	thu := time.Date(2026, 12, 17, 17, 30, 0, 0, time.Local)
+	// The bad rating: "the 31 of this month" listed today's events.
+	a := map[string]interface{}{"action": "query_events", "start_time": "2026-12-17T00:00:00", "end_time": "2026-12-18T00:00:00"}
+	if !fixQueryRange("show me what I have on the 31 of this month", a, thu) || a["start_time"] != "2026-12-31T00:00:00" || a["end_time"] != "2027-01-01T00:00:00" {
+		t.Errorf("31 of this month: %v", a)
+	}
+	b := map[string]interface{}{"action": "query_events", "start_time": "2026-12-17T00:00:00", "end_time": "2026-12-18T00:00:00"}
+	if !fixQueryRange("what's on the 5th", b, thu) || b["start_time"] != "2027-01-05T00:00:00" {
+		t.Errorf("past 5th means next month: %v", b)
+	}
+	if _, ok := dayOfMonthIn("the 31st of next month", thu); !ok {
+		t.Error("january has 31 days")
+	}
+	if _, ok := dayOfMonthIn("the 31st of next month", time.Date(2026, 3, 3, 0, 0, 0, 0, time.Local)); ok {
+		t.Error("april has no 31st")
+	}
+}
+
+func TestDailyReviewIsNeverFastLane(t *testing.T) {
+	if !isDailyReview(processOptions{SessionKey: "websocket:ws:abc#daily-review"}) ||
+		!isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc#daily-review"}) ||
+		isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc"}) {
+		t.Fatal("daily review session detection")
+	}
+}
+
+func TestKeepToolsAndGate(t *testing.T) {
+	defs := []providers.ToolDefinition{{Function: providers.ToolFunctionDefinition{Name: "android"}}, {Function: providers.ToolFunctionDefinition{Name: "web_search"}}, {Function: providers.ToolFunctionDefinition{Name: "weather"}}}
+	got := keepTools(defs, "android", "weather", "memory")
+	if len(got) != 2 || got[0].Function.Name != "android" || got[1].Function.Name != "weather" {
+		t.Fatalf("%v", got)
+	}
+	var g dailyreview.Gate
+	now := time.Now()
+	if !g.Try(now) || g.Try(now.Add(10*time.Second)) || !g.Try(now.Add(2*time.Minute)) {
+		t.Fatal("gate must allow one review per window")
 	}
 }

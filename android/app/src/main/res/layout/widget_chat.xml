@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:gravity="center_vertical"
+    android:orientation="horizontal" android:padding="8dp">
+    <ImageView
+        android:id="@+id/widget_mascot" android:layout_width="40dp" android:layout_height="40dp"
+        android:contentDescription="PixDroid" android:scaleType="fitCenter" />
+    <TextView
+        android:id="@+id/widget_line" android:layout_width="0dp" android:layout_height="40dp"
+        android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/widget_line_bg"
+        android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="8dp"
+        android:singleLine="true" android:text="Ask PixDroid…" android:textColor="#B3FFFFFF" android:textSize="15sp" />
+    <ImageView
+        android:id="@+id/widget_mic" android:layout_width="40dp" android:layout_height="40dp"
+        android:layout_marginStart="6dp" android:contentDescription="Talk" android:padding="9dp"
+        android:src="@android:drawable/ic_btn_speak_now" android:tint="#FF22D3EE" tools:ignore="UseAppTint" />
+</LinearLayout>

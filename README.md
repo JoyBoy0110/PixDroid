@@ -243,6 +243,18 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.14.0
+- **Two home screen widgets** (long-press the home screen → Widgets → PixDroid).
+  - **PixDroid chat (4×1):** the mini pixel character (in the colour and accessory you chose) and an "Ask PixDroid…" line. Tap the line or the character to type to the assistant, tap the mic to talk.
+  - **PixDroid daily report (4×4, resizable):** your latest daily review, cleaned up (headings, bullets), scrollable. The ↻ button asks for a new report now, and the widget refreshes by itself when one arrives. Tap the header or the text to open the report's chat.
+
+- **Daily report is a real report again.** When the AI providers were busy, the daily review was answered straight from the calendar lookup ("You have 3 events:" and nothing else). The review is now always written by the model from all its sources and starts fresh each time (old reports no longer pile up and trigger "request too large" on small plans).
+- **Daily report: weather and the rest, once.** The review sent the model every tool plus the whole phone schema, which small plans refuse (413), so only the calendar came out. It now offers only calendar, notifications, location, music, reminders and weather. Starting a report by schedule, "Send now" and the widget's refresh within 90 seconds of each other produce one report, not several.
+- **"The 31st of this month"** (or "on the 5th") now looks up exactly that date instead of today.
+
+### 3.13.1
+- **Preferences reordered.** Display (theme, character) → Chat (assistant overlay, read-aloud, ratings, review) → Assistant (models, personality, memory) → Voice and wake-up → Features (tools, translate, reminders, routines, email to calendar) → Defaults and storage (calendar, default apps, storage folder) → You and accounts → Permissions (setup, assistant button) → Developer options (app update, self-test, debug).
+
 ### 3.13.0
 - **Email to calendar works for plain mails.** A mail saying "come to a meeting with me tomorrow at 5 pm" was ignored because it had no word like ticket or booking. A day word plus a time of day now counts, and the notification text is read in full (including the lines of inbox-style notifications). If the AI model fails (rate limit, offline), an offline reader understands dates and times by itself, in English and Hebrew: "tomorrow at 5 pm", weekdays, 18/12/2026, "מחר בשעה 17:00", and cinema tickets (film, cinema, hall, row, seat, order number go into the event). All-day events from mail are stored correctly (no day-early shift).
 - **Notification when it lands in the calendar.** "Added to calendar: …" now opens the event when tapped, and also says when the calendar refused it.

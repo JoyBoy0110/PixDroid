@@ -165,50 +165,61 @@ fun PreferencesScreen(
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    PixScreen(title = when (section) { "accounts" -> "You and accounts"; "start" -> "Get started"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "abilities" -> "Abilities"; "automations" -> "Automations"; "defaults" -> "Defaults"; "look" -> "Look"; "data" -> "Data and help"; else -> "Preferences" }, onBack = onBack) {
+    PixScreen(title = when (section) { "display" -> "Display"; "chat" -> "Chat"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "features" -> "Features"; "defaults" -> "Defaults and storage"; "accounts" -> "You and accounts"; "permissions" -> "Permissions"; "developer" -> "Developer options"; else -> "Preferences" }, onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
-            MenuRow("You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
-            MenuRow("Get started", "Permissions, default assistant, assistant button") { onOpenSection("start") }
-            MenuRow("Assistant", "Models and personality") { onOpenSection("assistant") }
+            MenuRow("Display", "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
+            MenuRow("Chat", "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
+            MenuRow("Assistant", "Models, personality, memory") { onOpenSection("assistant") }
             MenuRow("Voice and wake-up", "Wake-up names, offline languages") { onOpenSection("voice") }
-            MenuRow("Abilities", "Tools and translate") { onOpenSection("abilities") }
-            MenuRow("Automations", "Routines, email to calendar, daily review") { onOpenSection("automations") }
-            MenuRow("Defaults", "Calendar and apps") { onOpenSection("defaults") }
-            MenuRow("Look", "Theme, colors and accent") { onOpenSection("look") }
-            MenuRow("Data and help", "Memory, ratings, storage, debug") { onOpenSection("data") }
+            MenuRow("Features", "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
+            MenuRow("Defaults and storage", "Calendar, default apps, storage folder") { onOpenSection("defaults") }
+            MenuRow("You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
+            MenuRow("Permissions", "What PixDroid may do, default assistant, assistant button") { onOpenSection("permissions") }
+            MenuRow("Developer options", "Self-test, debug log, app updates") { onOpenSection("developer") }
         }
 
-        if (section == "accounts") {
-            AccountCard()
-            ConnectedAccountsCard()
-            var ownServer by remember { mutableStateOf(false) }
-            if (ownServer) EmailCard() else GlassCard("Own mail server (optional)") {
-                Text("Email is sent through your linked Google or Microsoft account. Only use this if you want to send from your own SMTP server instead.", color = TextSecondary)
-                OutlinedButton(onClick = { ownServer = true }) { Text("Set up") }
-            }
+        if (section == "display") {
+        ThemeCard(prefs)
+        CharacterCard(prefs)
         }
 
-        if (section == "start") {
-        GlassCard("Permissions and setup") {
-            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
-            Button(onClick = onOpenPermissions) { Text("Open setup") }
-        }
-
-        GlassCard("Assistant button") {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            Text(
-                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
-                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
-                color = TextPrimary
-            )
-            Button(onClick = {
-                runCatching {
-                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (section == "chat") {
+        GlassCard("Assistant overlay") {
+            Text("Look", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("chat" to "Chat panel", "character" to "Pixel character").forEach { (k, label) ->
+                    FilterChip(selected = ovStyle == k, onClick = { ovStyle = k; prefs.overlayStyle = k }, label = { Text(label) })
                 }
-            }) { Text("Open assistant settings") }
+            }
+            Text("Microphone", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening").forEach { (k, label) ->
+                    FilterChip(selected = ovMic == k, onClick = { ovMic = k; prefs.overlayMic = k }, label = { Text(label) })
+                }
+            }
+            Text("Read answers aloud", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("voice" to "After I speak", "always" to "Always", "never" to "Never").forEach { (k, label) ->
+                    FilterChip(selected = ovSpeak == k, onClick = { ovSpeak = k; prefs.overlaySpeak = k }, label = { Text(label) })
+                }
+            }
+            Text(
+                "The chat panel has a text box and shows the whole answer; only the first sentences are read aloud. " +
+                    "Auto means the panel waits for a tap on the mic and the character keeps listening. " +
+                    "You can also open it without the wake word: hold the side key (if Pix is your default assistant) " +
+                    "or add the “Ask Pix” tile to Quick Settings.",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+            )
         }
+
+        GlassCard("Ratings") {
+            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
+            Button(onClick = onOpenRatings) { Text("Open ratings") }
+        }
+
+        ReviewCard(onShowReview = onShowReview)
         }
 
         if (section == "assistant") {
@@ -257,36 +268,13 @@ fun PreferencesScreen(
             }) { Text("Add personality") }
         }
 
+        GlassCard("Memory") {
+            Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
+            Button(onClick = onOpenMemory) { Text("Open memory") }
+        }
         }
 
         if (section == "voice") {
-        GlassCard("Assistant overlay") {
-            Text("Look", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("chat" to "Chat panel", "character" to "Pixel character").forEach { (k, label) ->
-                    FilterChip(selected = ovStyle == k, onClick = { ovStyle = k; prefs.overlayStyle = k }, label = { Text(label) })
-                }
-            }
-            Text("Microphone", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening").forEach { (k, label) ->
-                    FilterChip(selected = ovMic == k, onClick = { ovMic = k; prefs.overlayMic = k }, label = { Text(label) })
-                }
-            }
-            Text("Read answers aloud", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("voice" to "After I speak", "always" to "Always", "never" to "Never").forEach { (k, label) ->
-                    FilterChip(selected = ovSpeak == k, onClick = { ovSpeak = k; prefs.overlaySpeak = k }, label = { Text(label) })
-                }
-            }
-            Text(
-                "The chat panel has a text box and shows the whole answer; only the first sentences are read aloud. " +
-                    "Auto means the panel waits for a tap on the mic and the character keeps listening. " +
-                    "You can also open it without the wake word: hold the side key (if Pix is your default assistant) " +
-                    "or add the “Ask Pix” tile to Quick Settings.",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
-            )
-        }
         GlassCard("Wake-up names") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -398,7 +386,7 @@ fun PreferencesScreen(
         }
         }
 
-        if (section == "abilities") {
+        if (section == "features") {
         GlassCard("Tools") {
             Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
             Button(onClick = onOpenTools) { Text("Open tools") }
@@ -408,9 +396,7 @@ fun PreferencesScreen(
             Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
             Button(onClick = onOpenTranslate) { Text("Open translate") }
         }
-        }
 
-        if (section == "automations") {
         GlassCard("Reminders") {
             var items by remember { mutableStateOf(io.pixdroid.reminders.Reminders.all(context)) }
             Text("Say “remind me to call mom at 5”, “remind me in 20 minutes to take the food out” or “remind me every Friday at 4 to send the report”. A notification appears at the time, with Done and Snooze.", color = TextPrimary)
@@ -471,8 +457,6 @@ fun PreferencesScreen(
                 color = TextTertiary, style = MaterialTheme.typography.bodySmall
             )
         }
-
-        ReviewCard(onShowReview = onShowReview)
         }
 
         if (section == "defaults") {
@@ -521,24 +505,6 @@ fun PreferencesScreen(
             row("Notes", notesPkg, Intent(Intent.ACTION_SEND).setType("text/plain")) { notesPkg = it }
         }
 
-        }
-
-        if (section == "look") {
-        ThemeCard(prefs)
-        CharacterCard(prefs)
-        }
-
-        if (section == "data") {
-        GlassCard("Memory") {
-            Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
-            Button(onClick = onOpenMemory) { Text("Open memory") }
-        }
-
-        GlassCard("Ratings") {
-            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
-            Button(onClick = onOpenRatings) { Text("Open ratings") }
-        }
-
         GlassCard("Storage folder") {
             Text(folder, color = TextPrimary)
             Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
@@ -550,7 +516,40 @@ fun PreferencesScreen(
                 }) { Text("Reset") }
             }
         }
+        }
 
+        if (section == "accounts") {
+            AccountCard()
+            ConnectedAccountsCard()
+            var ownServer by remember { mutableStateOf(false) }
+            if (ownServer) EmailCard() else GlassCard("Own mail server (optional)") {
+                Text("Email is sent through your linked Google or Microsoft account. Only use this if you want to send from your own SMTP server instead.", color = TextSecondary)
+                OutlinedButton(onClick = { ownServer = true }) { Text("Set up") }
+            }
+        }
+
+        if (section == "permissions") {
+        GlassCard("Permissions and setup") {
+            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
+            Button(onClick = onOpenPermissions) { Text("Open setup") }
+        }
+
+        GlassCard("Assistant button") {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Text(
+                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
+                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
+                color = TextPrimary
+            )
+            Button(onClick = {
+                runCatching {
+                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) { Text("Open assistant settings") }
+        }
+        }
+
+        if (section == "developer") {
         UpdateCard()
 
         GlassCard("Debug") {
@@ -559,6 +558,7 @@ fun PreferencesScreen(
             OutlinedButton(onClick = onOpenDebug) { Text("Open debug (logs)") }
         }
         }
+
 
         Spacer(Modifier.height(24.dp))
     }

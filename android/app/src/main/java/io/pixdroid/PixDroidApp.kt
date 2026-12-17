@@ -46,6 +46,12 @@ class PixDroidApp : Application() {
         val configApiClient: ConfigApiClient = koin.get()
         val scope: CoroutineScope = koin.get()
         scope.launch { backendLifecycle.start() }
+        // Keep the home screen widgets in step: a new daily report redraws the report widget.
+        scope.launch {
+            koin.get<io.pixdroid.core.data.local.dao.MessageDao>()
+                .latestAgentMessage(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID)
+                .distinctUntilChanged().collect { io.pixdroid.widget.PixDailyWidget.updateAll(this@PixDroidApp) }
+        }
         scope.launch {
             // Wait for backend to be running before connecting WebSocket
             combine(

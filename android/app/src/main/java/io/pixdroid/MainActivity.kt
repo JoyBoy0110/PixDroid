@@ -1,5 +1,7 @@
 package io.pixdroid
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -36,9 +38,28 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* User choice recorded; no further action needed. */ }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openReviewIfAsked(intent)
+    }
+
+    /** The daily report widget opens the report's own chat. */
+    private fun openReviewIfAsked(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_REVIEW, false) != true) return
+        intent.removeExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_REVIEW)
+        lifecycleScope.launch {
+            runCatching {
+                org.koin.core.context.GlobalContext.get().get<io.pixdroid.core.domain.repository.ChatRepository>()
+                    .selectConversation(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
+        openReviewIfAsked(intent)
         enableEdgeToEdge()
         setContent {
             val themeChoice by io.pixdroid.core.ui.theme.ThemeSettings.choice.collectAsState()

@@ -9,10 +9,12 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/broadcast"
 	"github.com/JoyBoy0110/pixdroid/pkg/bus"
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
+	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
 	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
 	"github.com/JoyBoy0110/pixdroid/pkg/logger"
 	"github.com/JoyBoy0110/pixdroid/pkg/tools"
@@ -422,7 +424,7 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		conv := cleanConversation(incoming.Conversation)
 		if incoming.Type == "daily_review" {
 			// "Send now" from the app: run the review prompt inside the Daily review chat.
-			if c.ReviewPrompt == nil {
+			if c.ReviewPrompt == nil || !dailyreview.ReviewGate.Try(time.Now()) {
 				continue
 			}
 			content = c.ReviewPrompt()
