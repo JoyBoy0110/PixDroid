@@ -243,6 +243,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.7.7
+- Fixed the mic opening again and again: the wake engine setting "Google" is gone (an old saved "Google" now counts as Auto). The silent offline model is used whenever it is installed.
+
 ### 3.7.6
 - If a model runs out of tokens or is rate limited in the middle of a request, PixDroid now finishes from what the tools already did (for example "Email sent to ...") instead of saying the request failed.
 - A sent email is confirmed straight from the send result, with no second model call (saves tokens, faster).

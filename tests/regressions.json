@@ -535,5 +535,14 @@
     "cause": "After send_email succeeded the loop asked the model to rephrase 'Email sent to ...', costing tokens and failing when rate limited.",
     "expect": "A successful send_email is answered from its result.",
     "go_test": "TestFastReplyForSendEmail"
+  },
+  {
+    "id": "wake-google-engine-removed",
+    "version": "3.7.7",
+    "type": "fix",
+    "title": "Mic spam came back (wake engine set to 'google')",
+    "cause": "The wake engine setting was 'google', which forces the phone's speech recognizer even with the silent offline model installed; it reopens the mic in a loop on error 11.",
+    "expect": "A saved 'google' setting is read as 'auto'; the offline model is used whenever it is installed and the name is not Hebrew. Self-test and the log line 'engine choice' show Vosk.",
+    "selftest": "wake_model"
   }
 ]

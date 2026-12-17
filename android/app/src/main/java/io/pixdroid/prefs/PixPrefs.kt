@@ -113,9 +113,13 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getBoolean(KEY_WAKE_ON, false)
         set(v) = sp.edit { putBoolean(KEY_WAKE_ON, v) }
 
-    /** "auto" (offline model if present, else on-device/Google), "offline" or "google". */
+    /**
+     * "auto" or "offline": the silent offline model when it can be used, the phone recognizer only as a last resort.
+     * An old saved "google" is read as "auto": that engine reopens the microphone in a loop whenever Google's
+     * speech service drops the connection (error 11), which is the mic spam.
+     */
     var wakeEngine: String
-        get() = sp.getString(KEY_WAKE_ENGINE, "auto") ?: "auto"
+        get() = sp.getString(KEY_WAKE_ENGINE, "auto").let { if (it == "offline") "offline" else "auto" }
         set(v) = sp.edit { putString(KEY_WAKE_ENGINE, v) }
 
     var wakeNames: List<String>

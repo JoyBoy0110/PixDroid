@@ -43,7 +43,7 @@ class WakeWordService : Service() {
     private fun ensureOfflineModel(prefs: PixPrefs, names: List<String>) {
         val hebrew = names.any { n -> n.any { it in '\u0590'..'\u05FF' } }
         val lang = prefs.wakeLanguage
-        if (hebrew || prefs.wakeEngine != "auto" || downloading) return
+        if (hebrew || downloading) return
         if (VoskModelManager.isInstalled(this, lang)) return
         if (System.currentTimeMillis() - lastDownloadTry < 30 * 60_000L) return
         lastDownloadTry = System.currentTimeMillis()
@@ -144,10 +144,7 @@ class WakeWordService : Service() {
         val hebrew = names.any { n -> n.any { it in '\u0590'..'\u05FF' } }
         val offlineOk = !hebrew && VoskModelManager.isInstalled(this, lang)
         io.pixdroid.AppLog.add("wake", "engine choice: setting=${prefs.wakeEngine} language=$lang hebrewName=$hebrew offlineModelInstalled=$offlineOk")
-        return when (prefs.wakeEngine) {
-            "google" -> SpeechWakeEngine(this)
-            else -> if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this, lang)) else SpeechWakeEngine(this)
-        }
+        return if (offlineOk) VoskWakeEngine(VoskModelManager.modelDir(this, lang)) else SpeechWakeEngine(this)
     }
 
     private fun launchAssistant(heardName: String) {

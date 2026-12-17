@@ -298,14 +298,14 @@ fun PreferencesScreen(
             )
             Text("Engine", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Auto", "offline" to "Offline", "google" to "Google").forEach { (k, label) ->
+                listOf("auto" to "Auto", "offline" to "Offline").forEach { (k, label) ->
                     FilterChip(selected = engine == k, onClick = { engine = k; prefs.wakeEngine = k },
                         label = { Text(label) })
                 }
             }
             Text(
-                "Offline engine uses your downloaded language (below). Hebrew and other unsupported names use the " +
-                    "phone's speech recognizer, offline if its language pack is installed, otherwise Google.",
+                "Both use the silent offline model for your language (downloaded automatically, below). Hebrew and other " +
+                    "unsupported names have to use the phone's speech recognizer, which can open the microphone repeatedly.",
                 color = TextTertiary, style = MaterialTheme.typography.bodySmall,
             )
         }
