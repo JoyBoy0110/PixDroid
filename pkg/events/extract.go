@@ -23,6 +23,7 @@ type Event struct {
 	End      string `json:"end"`
 	Location string `json:"location"`
 	AllDay   bool   `json:"all_day"`
+	Details  string `json:"details,omitempty"`
 }
 
 // Prompt builds the instruction; now is the user's local time so relative dates resolve.
@@ -75,7 +76,17 @@ func Extract(ctx context.Context, p providers.LLMProvider, model, text string, n
 		{Role: "user", Content: text},
 	}, nil, model, map[string]interface{}{"temperature": 0})
 	if err != nil {
+		// Rate limits and outages must not cost the user the event: read the plain dates and times ourselves.
+		if ev := Rules(text, now); ev.IsEvent {
+			return ev, nil
+		}
 		return Event{}, err
 	}
-	return Parse(resp.Content)
+	ev, perr := Parse(resp.Content)
+	if perr != nil {
+		if r := Rules(text, now); r.IsEvent {
+			return r, nil
+		}
+	}
+	return ev, perr
 }

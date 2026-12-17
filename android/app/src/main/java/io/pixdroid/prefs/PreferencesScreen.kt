@@ -454,6 +454,22 @@ fun PreferencesScreen(
                 Switch(checked = mailOn, onCheckedChange = { mailOn = it; prefs.mailEvents = it })
                 Text(if (mailOn) "On" else "Off", color = TextPrimary)
             }
+            var mailResult by remember { mutableStateOf<String?>(null) }
+            var mailBusy by remember { mutableStateOf(false) }
+            val mailScope = rememberCoroutineScope()
+            OutlinedButton(enabled = !mailBusy, onClick = {
+                mailBusy = true; mailResult = null
+                mailScope.launch {
+                    mailResult = io.pixdroid.assistant.MailEvents.test(context)
+                    mailBusy = false
+                }
+            }) { Text(if (mailBusy) "Testing..." else "Test with a sample email") }
+            mailResult?.let { Text(it, color = TextTertiary, style = MaterialTheme.typography.bodySmall) }
+            Text(
+                "The test pretends an email says \"a meeting with me tomorrow at 5 pm\" and adds it to your calendar. " +
+                    "Also see Self-test > mail_events for notification access and permissions.",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall
+            )
         }
 
         ReviewCard(onShowReview = onShowReview)

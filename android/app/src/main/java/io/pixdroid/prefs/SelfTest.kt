@@ -90,6 +90,20 @@ object SelfTest {
             "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Automations > Reminder alert > Test the alert"
         )
 
+        val mailOn = PixPrefs.from(context).mailEvents
+        val mailListener = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+        val calWrite = ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+        out += Check(
+            "mail_events", mailOn && mailListener && calWrite,
+            when {
+                !mailOn -> "Email to calendar is OFF: mails never reach the calendar"
+                !mailListener -> "notification access is OFF: PixDroid cannot see your mail notifications"
+                !calWrite -> "calendar write permission is missing"
+                else -> "on; notification access and calendar permission OK (the mail app must show the message text in its notification)"
+            },
+            "Preferences > Email to calendar (switch On, then Test); Settings > Notifications > Device & app notifications > PixDroid"
+        )
+
         val lang = PixPrefs.from(context).wakeLanguage
         val model = VoskModelManager.isInstalled(context, lang)
         out += Check("wake_model", model, if (model) "offline model ($lang) installed: silent listening" else "offline model ($lang) NOT installed: the phone's recognizer is used (clicks, mic icon)")

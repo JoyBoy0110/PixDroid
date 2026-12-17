@@ -243,6 +243,12 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.13.0
+- **Email to calendar works for plain mails.** A mail saying "come to a meeting with me tomorrow at 5 pm" was ignored because it had no word like ticket or booking. A day word plus a time of day now counts, and the notification text is read in full (including the lines of inbox-style notifications). If the AI model fails (rate limit, offline), an offline reader understands dates and times by itself, in English and Hebrew: "tomorrow at 5 pm", weekdays, 18/12/2026, "מחר בשעה 17:00", and cinema tickets (film, cinema, hall, row, seat, order number go into the event). All-day events from mail are stored correctly (no day-early shift).
+- **Notification when it lands in the calendar.** "Added to calendar: …" now opens the event when tapped, and also says when the calendar refused it.
+- **Easy to check.** Preferences → Email to calendar has **Test with a sample email**, and the self-test has a `mail_events` check (switch, notification access, calendar permission).
+- **The mini week in calendar answers follows the days shown**: for next week it shows next week (Sunday to Saturday, or two or three weeks when the days span them).
+
 ### 3.12.3
 - **"Next week" shows next week.** Asking for next week's calendar showed today's events. Two causes: the model asked for "the next 7 days from tomorrow", and Android's calendar also returns an all-day event of the previous day for phones east of UTC. A lookup for "next week" now covers Sunday to Saturday of next week, named weekdays give exactly those days, and all-day events that only touch the range through the time-zone offset are dropped.
 - **Includes the "Wednesday and Thursday = two events" fix** from the previous push, which never reached the phone because the version number was not changed. The release check now fails if code changed under a version that is already out.

@@ -53,8 +53,11 @@ class PixDroidNotificationListener : NotificationListenerService() {
 
         val extras = n.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+        val main = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+        // Inbox-style mail notifications keep the message in the lines; the sub text is often the account.
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n") { it.toString() }.orEmpty()
+        val text = if (lines.isBlank() || main.contains(lines)) main else listOf(main, lines).filter { it.isNotBlank() }.joinToString("\n")
         if (title.isBlank() && text.isBlank()) return
 
         val label = try {

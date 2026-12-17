@@ -3,7 +3,7 @@
     "id": "tool-name-leak",
     "version": "3.5.1",
     "type": "fix",
-    "title": "Groq tool call failed with leaked <|channel|> markers",
+    "title": "Groq tool call failed with leaked \u003c|channel|\u003e markers",
     "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
     "expect": "The tool call is recovered from failed_generation and runs normally.",
     "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
@@ -240,7 +240,7 @@
     "type": "feature",
     "title": "Self-test and regression ledger",
     "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
-    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "expect": "Debug \u003e Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
     "selftest": "models_usable"
   },
   {
@@ -249,7 +249,7 @@
     "type": "fix",
     "title": "Accessibility cannot be turned on ('App was denied access')",
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
-    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
+    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu \u003e Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
   },
   {
@@ -672,7 +672,7 @@
     "type": "fix",
     "title": "Overlay woke up without the wake word (Vosk noise)",
     "cause": "VoskWakeEngine acted on partial results with fuzzy matching and a grammar of only the wake name plus [unk], so noise was mapped to 'hey pix' with no confidence or level check.",
-    "expect": "Only a final result with every wake word at confidence >= 0.8 and a peak level >= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
+    "expect": "Only a final result with every wake word at confidence \u003e= 0.8 and a peak level \u003e= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
     "selftest": "wake_model"
   },
   {
@@ -861,5 +861,41 @@
     "cause": "3.12.2 was pushed twice with the same VERSION; the release workflow only builds when VERSION changes, so the second push (separate events for 'Wednesday and Thursday') produced no APK.",
     "expect": "Release check fails when code changed but VERSION equals the version already on origin/main.",
     "go_test": "TestVersionBumpedWhenCodeChanged"
+  },
+  {
+    "id": "mail-self-meeting",
+    "version": "3.13.0",
+    "type": "fix",
+    "title": "mail-self-meeting",
+    "cause": "A self-sent mail 'meeting with me tomorrow at 5 pm' never reached the calendar: the notification filter needed a keyword like ticket/booking, and the model call can fail silently under rate limits.",
+    "expect": "A mail with a day word and a time becomes an event tomorrow 17:00 (1 h), even when every AI provider is rate limited.",
+    "go_test": "TestRulesSelfSentMeetingMail"
+  },
+  {
+    "id": "mail-hebrew-ticket",
+    "version": "3.13.0",
+    "type": "fix",
+    "title": "mail-hebrew-ticket",
+    "cause": "A Hebrew cinema e-ticket (date 18/12/2026, 21:00, hall/row/seat/order number) had no offline reading.",
+    "expect": "The ticket becomes an event on 18/12 at 21:00 with film title, cinema as location and hall/row/seat/order number in the details.",
+    "go_test": "TestRulesHebrewCinemaTicket"
+  },
+  {
+    "id": "mail-llm-failure-fallback",
+    "version": "3.13.0",
+    "type": "fix",
+    "title": "mail-llm-failure-fallback",
+    "cause": "When the model call failed (429), the email-to-calendar feature silently dropped the event.",
+    "expect": "The offline reader is used when the model fails, so the event is still added.",
+    "go_test": "TestExtractFallsBackToRulesWhenModelFails"
+  },
+  {
+    "id": "calendar-strip-follows-days",
+    "version": "3.13.0",
+    "type": "fix",
+    "title": "calendar-strip-follows-days",
+    "cause": "The chat calendar's week strip showed the week of the first event, Monday first, instead of the displayed days.",
+    "expect": "Strip covers the week(s) of the displayed days, Sunday first (CalendarCardTest.the week strip follows the days shown).",
+    "go_test": "TestRulesHebrewTomorrowAndNoDate"
   }
 ]

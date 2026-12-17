@@ -153,7 +153,7 @@ fun CalendarCard(events: List<CardEvent>, modifier: Modifier = Modifier) {
     val days = allDays.take(4)
     val colorOf = events.withIndex().associate { it.value to it.index }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (allDays.isNotEmpty() && allDays.last().toEpochDay() - allDays.first().toEpochDay() < 7) WeekStrip(allDays)
+        stripWeeks(allDays, java.time.temporal.WeekFields.of(Locale.getDefault()).firstDayOfWeek)?.let { WeekStrip(it, allDays) }
         days.forEach { day -> DayView(day, events.filter { onDay(it, day) }, colorOf) }
         if (allDays.size > days.size) {
             Text("+ ${allDays.size - days.size} more days", color = TextTertiary, fontSize = 12.sp)
@@ -161,34 +161,55 @@ fun CalendarCard(events: List<CardEvent>, modifier: Modifier = Modifier) {
     }
 }
 
-/** The Monday to Sunday week of the first day with events; days that have events are filled in. */
+/**
+ * The weeks to draw above the day list: from the week of the first busy day to the week of the last one,
+ * starting each week on [firstDay] (the phone's setting, Sunday in Israel). Null when the days span more than
+ * [maxWeeks] weeks, because then a strip stops being a quick overview.
+ */
+internal fun stripWeeks(busy: List<LocalDate>, firstDay: java.time.DayOfWeek, maxWeeks: Int = 3): List<List<LocalDate>>? {
+    if (busy.isEmpty()) return null
+    fun weekStart(d: LocalDate) = d.minusDays(((d.dayOfWeek.value - firstDay.value + 7) % 7).toLong())
+    val start = weekStart(busy.min())
+    val weeks = ((weekStart(busy.max()).toEpochDay() - start.toEpochDay()) / 7).toInt() + 1
+    if (weeks > maxWeeks) return null
+    return (0 until weeks).map { w -> (0..6).map { start.plusDays((w * 7 + it).toLong()) } }
+}
+
+/** The weeks the shown days fall in; days that have events are filled in, today is outlined. */
 @Composable
-private fun WeekStrip(busy: List<LocalDate>) {
-    val first = busy.first()
-    val monday = first.minusDays(((first.dayOfWeek.value + 6) % 7).toLong())
+private fun WeekStrip(weeks: List<List<LocalDate>>, busy: List<LocalDate>) {
     val textPrimary = TextPrimary
     val textTertiary = TextTertiary
     val accent = NeonCyan
     val onAccent = OnAccent
     val today = LocalDate.now()
-    Row(
+    Column(
         Modifier.fillMaxWidth().background(textPrimary.copy(alpha = 0.06f), RoundedCornerShape(18.dp)).padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        for (i in 0..6) {
-            val d = monday.plusDays(i.toLong())
-            val has = d in busy
-            Column(Modifier.width(38.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 11.sp, color = textTertiary)
-                Box(
-                    Modifier.size(30.dp)
-                        .background(if (has) accent else Color.Transparent, RoundedCornerShape(50)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "${d.dayOfMonth}", fontSize = 14.sp, fontWeight = if (has || d == today) FontWeight.Bold else FontWeight.Normal,
-                        color = if (has) onAccent else if (d == today) accent else textPrimary.copy(alpha = 0.75f),
-                    )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            weeks.first().forEach { d ->
+                Text(
+                    d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 11.sp, color = textTertiary,
+                    modifier = Modifier.width(38.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+        weeks.forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEach { d ->
+                    val has = d in busy
+                    Box(Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(30.dp).background(if (has) accent else Color.Transparent, RoundedCornerShape(50)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "${d.dayOfMonth}", fontSize = 14.sp, fontWeight = if (has || d == today) FontWeight.Bold else FontWeight.Normal,
+                                color = if (has) onAccent else if (d == today) accent else textPrimary.copy(alpha = 0.75f),
+                            )
+                        }
+                    }
                 }
             }
         }

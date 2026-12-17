@@ -57,4 +57,28 @@ class CalendarCardTest {
         val (_, events) = splitCalendarCard("""x<pixcal>[{"t":"Trip","s":"2026-12-17T00:00:00","e":"2026-12-19T00:00:00","ad":true}]</pixcal>""")
         assertEquals(listOf(LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 18)), daysOf(events))
     }
+
+    @Test
+    fun `the week strip follows the days shown, not the week before them`() {
+        // The bad rating: events on Sun 20, Wed 23 and Thu 24 Dec showed the strip 14-20 with only the 20th filled.
+        val busy = listOf(LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 24))
+        val sun = stripWeeks(busy, java.time.DayOfWeek.SUNDAY)!!
+        assertEquals(1, sun.size)
+        assertEquals(LocalDate.of(2026, 12, 20), sun[0].first())
+        assertEquals(LocalDate.of(2026, 12, 26), sun[0].last())
+        assert(busy.all { it in sun[0] })
+
+        // Monday-first phones need two weeks to show the 20th and the 23rd.
+        val mon = stripWeeks(busy, java.time.DayOfWeek.MONDAY)!!
+        assertEquals(2, mon.size)
+        assertEquals(LocalDate.of(2026, 12, 14), mon[0].first())
+        assertEquals(LocalDate.of(2026, 12, 27), mon[1].last())
+    }
+
+    @Test
+    fun `a strip is not drawn for a long span`() {
+        val far = listOf(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 29))
+        assertEquals(null, stripWeeks(far, java.time.DayOfWeek.SUNDAY))
+        assertEquals(null, stripWeeks(emptyList(), java.time.DayOfWeek.SUNDAY))
+    }
 }

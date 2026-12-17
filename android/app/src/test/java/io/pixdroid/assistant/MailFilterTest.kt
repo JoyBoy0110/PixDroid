@@ -22,4 +22,13 @@ class MailFilterTest {
         assertNull(MailFilter.parseLocal(""))
         assertEquals(MailFilter.parseLocal("2026-12-20T20:00"), MailFilter.parseLocal("2026-12-20T20:00:30"))
     }
+
+    @Test
+    fun dayAndTimeAloneIsACandidate() {
+        // The self-sent mail that never reached the calendar had no "ticket/booking" word.
+        assertTrue(MailFilter.isCandidate("com.google.android.gm", "Naor", "You need to come to a meeting with me tomorrow at 5 pm"))
+        assertTrue(MailFilter.isCandidate("com.google.android.gm", "Naor", "נפגשים מחר בשעה 17:00 במשרד"))
+        assertTrue(MailFilter.hasDayAndTime("friday 18/12/2026 21:00"))
+        assertFalse(MailFilter.hasDayAndTime("see you soon, thanks for the update"))
+    }
 }
