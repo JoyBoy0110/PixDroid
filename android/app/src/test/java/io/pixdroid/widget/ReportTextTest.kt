@@ -19,4 +19,14 @@ class ReportTextTest {
     fun emptyReportHasNoLines() {
         assertTrue(reportLines("  \n\n").isEmpty())
     }
+
+    @Test
+    fun nowBriefLayoutHasGreetingAndColouredCards() {
+        val lines = reportLines("Good morning, Naor!\nBusy day: 3 events.\n\n## ☀️ Weather\n- 18° and sunny\n## 📅 Today\n- 09:00 Standup\n## 🔔 Notifications\n- 2 from Mom")
+        assertTrue(lines.take(2).all { it.hero })
+        assertTrue(lines.drop(2).none { it.hero })
+        assertEquals(accentFor("☀️ Weather"), lines[3].accent) // item takes its card's colour
+        assertTrue(accentFor("📅 Today") != accentFor("🔔 Notifications"))
+        assertEquals(accentFor("☀️ Weather"), lines[2].accent)
+    }
 }

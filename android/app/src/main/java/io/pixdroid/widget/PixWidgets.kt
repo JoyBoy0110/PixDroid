@@ -156,16 +156,24 @@ class PixDailyWidgetService : RemoteViewsService() {
         override fun getCount() = lines.size
         override fun getViewAt(position: Int): RemoteViews {
             val l = lines.getOrNull(position) ?: return RemoteViews(context.packageName, R.layout.widget_daily_row)
-            val v = RemoteViews(context.packageName, R.layout.widget_daily_row)
-            val s = SpannableString(l.text)
-            if (l.heading) s.setSpan(StyleSpan(Typeface.BOLD), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            v.setTextViewText(R.id.widget_row_text, s)
-            v.setTextViewTextSize(R.id.widget_row_text, android.util.TypedValue.COMPLEX_UNIT_SP, if (l.heading) 15f else 13f)
-            v.setOnClickFillInIntent(R.id.widget_row_text, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_REVIEW, true))
+            val layout = when {
+                l.hero -> R.layout.widget_daily_hero
+                l.heading -> R.layout.widget_daily_head
+                else -> R.layout.widget_daily_row
+            }
+            val v = RemoteViews(context.packageName, layout)
+            val id = R.id.widget_row_text
+            v.setTextViewText(id, l.text)
+            if (l.heading && android.os.Build.VERSION.SDK_INT >= 31) {
+                // The card title takes the section colour (Now Brief style).
+                v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf((l.accent and 0x00FFFFFF) or (0x59 shl 24)))
+            }
+            if (!l.heading && !l.hero && l.accent != 0) v.setInt(R.id.widget_row_dot, "setBackgroundColor", l.accent)
+            v.setOnClickFillInIntent(id, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_REVIEW, true))
             return v
         }
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 1
+        override fun getViewTypeCount() = 3
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = true
     }

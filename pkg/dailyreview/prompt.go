@@ -72,6 +72,27 @@ func BuildPrompt(custom, sectionsCSV, length, city string) string {
 			add("Music: if something is playing, mention it in one short line (android now_playing).")
 		}
 	}
-	return fmt.Sprintf("Daily review. Do these with your tools, then write one %s briefing (under %d words):\n%s\nIf a source is unavailable, say so in one line and continue. Use the user's preferred language. Start with \"Good morning\".",
-		style, words, strings.Join(steps, "\n"))
+	return fmt.Sprintf("Daily review. Do these with your tools, then write one %s briefing (under %d words) laid out like a Samsung Now Brief:\n%s\n%s\nIf a source is unavailable, say so in one line and continue. Use the user's preferred language.",
+		style, words, strings.Join(steps, "\n"), briefLayout(ParseSections(sectionsCSV)))
+}
+
+// sectionHeadings are the card titles; the app and the home screen widget colour a card by these words.
+var sectionHeadings = map[string]string{
+	SectionWeather: "## ☀️ Weather", SectionCalendar: "## 📅 Today", SectionNotifications: "## 🔔 Notifications",
+	SectionMemory: "## ✅ Reminders", SectionNowPlaying: "## 🎵 Now playing",
+}
+
+// briefLayout is the shape the app and the widget turn into cards. Only the chosen sections are named.
+func briefLayout(sections []string) string {
+	var heads []string
+	for _, sec := range []string{SectionWeather, SectionCalendar, SectionNotifications, SectionMemory, SectionNowPlaying} {
+		for _, w := range sections {
+			if w == sec {
+				heads = append(heads, fmt.Sprintf("%q", sectionHeadings[sec]))
+			}
+		}
+	}
+	return "Layout: the first line is a short greeting that starts with \"Good morning\" (or the right time of day), followed by one sentence with the single most important thing today. " +
+		"Then one section per source, each starting with a heading line exactly like " + strings.Join(heads, ", ") + ", " +
+		"and under it 1 to 4 short lines starting with \"- \" (times like 09:00, temperatures like 18°, no tables, no bold)."
 }

@@ -243,6 +243,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.14.1
+- **Daily report in the style of Samsung's Now Brief.** The report now starts with a greeting and the one thing that matters today, then one card per source: ☀️ Weather, 📅 Today, 🔔 Notifications, ✅ Reminders, 🎵 Now playing (only the ones you switched on). On the home screen widget each card gets its own colour (blue, purple, amber, green, pink) with short lines under it; in the app chat it is the same text with headings.
+
 ### 3.14.0
 - **Two home screen widgets** (long-press the home screen → Widgets → PixDroid).
   - **PixDroid chat (4×1):** the mini pixel character (in the colour and accessory you chose) and an "Ask PixDroid…" line. Tap the line or the character to type to the assistant, tap the mic to talk.

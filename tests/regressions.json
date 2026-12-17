@@ -942,5 +942,14 @@
     "cause": "The review offered ~18 tools with the full phone schema (413 on small plans, so only the calendar came out) and a scheduled run, Send now and the widget refresh could all post the report.",
     "expect": "The review is offered only android (calendar, notifications, location, music, reminders), weather and memory; only one review starts per 90 s.",
     "go_test": "TestKeepToolsAndGate"
+  },
+  {
+    "id": "daily-review-now-brief",
+    "version": "3.14.1",
+    "type": "fix",
+    "title": "Daily review in Now Brief layout",
+    "cause": "The report was free text; the widget could not show it as cards.",
+    "expect": "The review prompt asks for a greeting, then headed sections only for the chosen sources (Weather, Today, Notifications, Reminders, Now playing).",
+    "go_test": "TestBuildPrompt_SectionsAndLength"
   }
 ]
