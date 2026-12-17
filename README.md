@@ -243,6 +243,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.12.2
+- **Weekdays you name are enforced in code.** When the busy model fell back to a small one, "two full days next week on Wednesday and Thursday" still came out as Monday the 21st. If the dates chosen for a new event fall on a different weekday than the one you said, PixDroid now recomputes them itself (weeks start on Sunday; "next week", "this week" or the next occurrence; Hebrew too) and logs a `fix` line. Two separate days (Monday and Wednesday) are left to the model.
+- **Self-test is easy to find.** Preferences → Data and help → Debug now has a **Run self-test** button that opens the Debug page straight on the Self-test tab (the plain log is still one tap away). It has a new `reminder_alert` check: it says whether "Display over other apps", full-screen notifications, the alarm notification channel and your chosen song are all in order.
+
 ### 3.12.1
 - **All-day events land on the right day.** An all-day event was saved at local midnight, but Android stores all-day events as midnight UTC, so for you (UTC+2) it showed up one day early: "Monday" appeared on Sunday. They are now saved the way the calendar expects.
 - **Dates are no longer guessed.** The model gets a list of the next 14 days with weekdays and was asked to use it ("next week Wednesday and Thursday" had been computed as Monday the 21st). All-day ranges are tidied up before saving: start at midnight of the first day, end at midnight after the last.

@@ -62,6 +62,11 @@ internal fun permissionReport(context: Context): String {
     }
 }
 
+/** Lets another screen open Debug straight on a tab (the "Run self-test" button). */
+object DebugNav {
+    @Volatile var startTab: String? = null
+}
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DebugScreen(onBack: () -> Unit) {
@@ -69,7 +74,8 @@ fun DebugScreen(onBack: () -> Unit) {
     val api: ConfigApiClient = koinInject()
     val controller: io.pixdroid.assistant.DeviceController = koinInject()
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("log") }
+    var tab by remember { mutableStateOf(DebugNav.startTab ?: "log") }
+    LaunchedEffect(Unit) { DebugNav.startTab = null }
     var text by remember { mutableStateOf("Loading…") }
     var tick by remember { mutableStateOf(0) }
     var logOn by remember { mutableStateOf(true) }

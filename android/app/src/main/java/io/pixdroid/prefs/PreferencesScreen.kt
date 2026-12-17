@@ -539,7 +539,8 @@ fun PreferencesScreen(
 
         GlassCard("Debug") {
             Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)
-            Button(onClick = onOpenDebug) { Text("Open debug") }
+            Button(onClick = { DebugNav.startTab = "selftest"; onOpenDebug() }) { Text("Run self-test") }
+            OutlinedButton(onClick = onOpenDebug) { Text("Open debug (logs)") }
         }
         }
 

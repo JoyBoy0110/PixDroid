@@ -1101,6 +1101,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				}
 			}
 
+			if tc.Name == "android" && fixEventWeekdays(opts.UserMessage, tc.Arguments, time.Now()) {
+				debuglog.Default.Addf("fix", "event dates did not match the weekdays you named; corrected to %v - %v",
+					tc.Arguments["start_time"], tc.Arguments["end_time"])
+			}
+
 			// Emit tool use status indicator
 			if !constants.IsInternalChannel(opts.Channel) {
 				if label := statusLabel(tc.Name, tc.Arguments, locale); label != "" {

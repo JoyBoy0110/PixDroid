@@ -761,7 +761,7 @@
     "title": "Reminder only showed a quiet notification",
     "cause": "Reminders used a normal notification channel (silent heads-up, no alarm sound, no full-screen screen).",
     "expect": "A reminder rings with the alarm sound and vibration, repeats until dismissed, and opens a full-screen Done/Snooze screen on the lock screen.",
-    "selftest": "reminders"
+    "selftest": "reminder_alert"
   },
   {
     "id": "reminder-done-snooze-oneoff",
@@ -788,7 +788,7 @@
     "title": "Reminder did not pop up like an alarm",
     "cause": "Reminders relied on a notification (heads-up only while the phone was unlocked) and inexact alarms, so nothing appeared on screen and it could fire late.",
     "expect": "Unlocked: a full-screen overlay with alarm sound, vibration and Done/Snooze; locked: full-screen alert; exact alarms via USE_EXACT_ALARM. 'Test the alert' button previews it.",
-    "selftest": "reminders"
+    "selftest": "reminder_alert"
   },
   {
     "id": "reminder-alert-custom",
@@ -797,7 +797,7 @@
     "title": "Reminder alert fixed look and sound",
     "cause": "The alert had one hard-coded look, size and the default alarm sound.",
     "expect": "Style (siri/static), colour and sound (alarm tone or own song) come from preferences; the layout follows screen size/orientation; a missing song falls back to the default alarm sound.",
-    "selftest": "reminders"
+    "selftest": "reminder_alert"
   },
   {
     "id": "allday-event-wrong-day",
@@ -825,5 +825,23 @@
     "cause": "Only today's date was in the prompt, so weak models did the weekday arithmetic themselves.",
     "expect": "The prompt carries the next 14 days with weekdays.",
     "go_test": "TestUpcomingDays"
+  },
+  {
+    "id": "event-weekday-guard",
+    "version": "3.12.2",
+    "type": "fix",
+    "title": "Still added the vacation to the wrong day (Mon 21 instead of Wed+Thu)",
+    "cause": "A rate-limited chat fell back to the smallest model, which ignored 'Wednesday and Thursday' and picked Monday; the prompt's date table did not help it.",
+    "expect": "When the user names weekdays and create_event's dates fall on other weekdays, the dates are recomputed in code (week starts Sunday; next week / this week / next occurrence), all-day end is the midnight after the last day; separate days are not guessed.",
+    "go_test": "TestFixEventWeekdays"
+  },
+  {
+    "id": "selftest-reminder-alert",
+    "version": "3.12.2",
+    "type": "fix",
+    "title": "Self-test could not tell why the reminder pop-up was missing",
+    "cause": "The 'reminders' check only looked at notifications and exact alarms.",
+    "expect": "Self-test has a reminder_alert check for overlay permission, full-screen notifications, the alarm channel and the chosen song.",
+    "selftest": "reminder_alert"
   }
 ]

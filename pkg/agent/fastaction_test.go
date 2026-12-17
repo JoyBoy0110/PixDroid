@@ -111,3 +111,43 @@ func TestUpcomingDays(t *testing.T) {
 		}
 	}
 }
+
+func TestFixEventWeekdays(t *testing.T) {
+	thu := time.Date(2026, 12, 17, 16, 0, 0, 0, time.Local) // Thursday
+	// The case from the bad rating: the model picked Monday 21st for "Wednesday and Thursday next week".
+	args := map[string]interface{}{"action": "create_event", "title": "Vacation", "all_day": true,
+		"start_time": "2026-12-21T00:00:00", "end_time": "2026-12-22T00:00:00"}
+	if !fixEventWeekdays("add two full days vacation next week on Wednesday and Thursday", args, thu) {
+		t.Fatal("expected a correction")
+	}
+	if args["start_time"] != "2026-12-23T00:00:00" || args["end_time"] != "2026-12-25T00:00:00" {
+		t.Errorf("got %v - %v", args["start_time"], args["end_time"])
+	}
+	// Already right: untouched.
+	ok := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-23T00:00:00", "end_time": "2026-12-25T00:00:00"}
+	if fixEventWeekdays("vacation next week Wednesday and Thursday", ok, thu) {
+		t.Error("correct dates must not change")
+	}
+	// No weekday in the sentence: untouched.
+	if fixEventWeekdays("add vacation on the 21st", map[string]interface{}{"action": "create_event", "start_time": "2026-12-21T00:00:00"}, thu) {
+		t.Error("no weekday named, nothing to check")
+	}
+	// A timed event keeps its time and length.
+	timed := map[string]interface{}{"action": "create_event", "title": "Dentist", "start_time": "2026-12-21T14:00:00", "end_time": "2026-12-21T15:30:00"}
+	if !fixEventWeekdays("dentist next Wednesday at 2", timed, thu) {
+		t.Fatal("expected a correction")
+	}
+	if timed["start_time"] != "2026-12-23T14:00:00" || timed["end_time"] != "2026-12-23T15:30:00" {
+		t.Errorf("timed: %v - %v", timed["start_time"], timed["end_time"])
+	}
+	// Hebrew.
+	he := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-21T00:00:00", "end_time": "2026-12-22T00:00:00"}
+	if !fixEventWeekdays("תוסיף חופשה בשבוע הבא ביום רביעי וחמישי", he, thu) || he["start_time"] != "2026-12-23T00:00:00" || he["end_time"] != "2026-12-25T00:00:00" {
+		t.Errorf("hebrew: %v", he)
+	}
+	// Separate days are not guessed.
+	gap := map[string]interface{}{"action": "create_event", "all_day": true, "start_time": "2026-12-22T00:00:00"}
+	if fixEventWeekdays("off next week on Monday and Wednesday", gap, thu) {
+		t.Error("non-contiguous days must not be merged")
+	}
+}

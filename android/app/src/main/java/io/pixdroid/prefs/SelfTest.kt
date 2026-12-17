@@ -67,6 +67,29 @@ object SelfTest {
             if (!notifs) "Settings > Apps > PixDroid > Notifications" else "Settings > Apps > PixDroid > Alarms & reminders"
         )
 
+        // The alert itself: the pop-up needs "display over other apps", the lock-screen version needs full-screen notifications.
+        val overlayOk = Settings.canDrawOverlays(context)
+        val fullScreen = android.os.Build.VERSION.SDK_INT < 34 ||
+            context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+        val chan = context.getSystemService(android.app.NotificationManager::class.java)
+            .getNotificationChannel(io.pixdroid.receiver.NotificationHelper.REMINDER_CHANNEL_ID)
+        val chanOk = chan != null && chan.importance >= android.app.NotificationManager.IMPORTANCE_HIGH
+        val sound = PixPrefs.from(context).reminderSound
+        val soundOk = sound.isEmpty() || runCatching {
+            context.contentResolver.openAssetFileDescriptor(android.net.Uri.parse(sound), "r")?.use { true } ?: false
+        }.getOrDefault(false)
+        out += Check(
+            "reminder_alert", overlayOk && fullScreen && chanOk && soundOk,
+            when {
+                !overlayOk -> "'Display over other apps' is OFF: the pop-up cannot appear"
+                !fullScreen -> "full-screen notifications are OFF: nothing shows on the lock screen"
+                !chanOk -> "the 'Reminders (alarm)' notification channel is muted or missing"
+                !soundOk -> "the chosen reminder song can no longer be opened (the default alarm sound will play)"
+                else -> "pop-up allowed, lock-screen alert allowed, sound OK (${PixPrefs.from(context).reminderStyle})"
+            },
+            "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Automations > Reminder alert > Test the alert"
+        )
+
         val lang = PixPrefs.from(context).wakeLanguage
         val model = VoskModelManager.isInstalled(context, lang)
         out += Check("wake_model", model, if (model) "offline model ($lang) installed: silent listening" else "offline model ($lang) NOT installed: the phone's recognizer is used (clicks, mic icon)")
