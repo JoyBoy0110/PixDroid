@@ -452,6 +452,9 @@ func offlineConfirm(p offlinePlan) string {
 	}
 	switch p.What {
 	case "set_reminder":
+		if p.Name == "Reminder" {
+			return "Reminder set."
+		}
 		return "Reminder set: " + p.Name + "."
 	case "set_timer":
 		return "Timer set for " + p.Name + "."
