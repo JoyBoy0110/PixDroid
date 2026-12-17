@@ -269,5 +269,61 @@
     "cause": "The trace showed the screen going launcher then PixDroid and never Gmail: Android refused to start the mail app while PixDroid was not on screen, so there was no Send button to press. The phone's mail app can only be driven while it is visible.",
     "expect": "The app asks once more after 3 s; if the mail app still does not appear the user is told plainly and pointed to the background route (own mail account with an app password), which needs no screen.",
     "selftest": "accessibility"
+  },
+  {
+    "id": "overlay-calendar-spoken",
+    "version": "3.7.4",
+    "type": "fix",
+    "title": "Overlay said 'You have 3 events' and nothing else",
+    "cause": "The fast calendar reply gave only a lead-in because the chat draws a day view next to it; the overlay and voice have no day view.",
+    "expect": "In assistant/voice mode the reply says each event with its time and duration (and place).",
+    "go_test": "TestSpokenCalendarForTheOverlay",
+    "scenario": {
+      "send": "what do I have today",
+      "mode": "assistant",
+      "mock": {
+        "tool_calls": [
+          {
+            "name": "android",
+            "args": {
+              "action": "query_events",
+              "start_time": "2026-12-17T00:00:00",
+              "end_time": "2026-12-17T23:59:59"
+            }
+          }
+        ],
+        "final": "x"
+      },
+      "phone": {
+        "query_events": "Events found: 2\n---\nID: 630\nTitle: Vacation\nStart: 2026-12-17T00:00:00\nEnd: 2026-12-18T00:00:00\nAll day: true\n---\nID: 655\nTitle: Movie Screening\nStart: 2026-12-17T17:30:00\nEnd: 2026-12-17T20:30:00\nLocation: Planet Rishon\n"
+      },
+      "expect": {
+        "reply_contains": [
+          "Movie Screening",
+          "5:30 PM",
+          "3 hours",
+          "Vacation, all day"
+        ],
+        "max_seconds": 20
+      }
+    }
+  },
+  {
+    "id": "empty-reply-swap",
+    "version": "3.7.4",
+    "type": "fix",
+    "title": "'I've completed processing but have no response to give'",
+    "cause": "The second model (Gemini) sometimes answers with no text and no tool call; that empty answer was accepted as the reply, so nothing was swapped or retried.",
+    "expect": "An empty reply from a model moves the turn to the next saved model; with only one model the empty reply is returned as before.",
+    "go_test": "TestEmptyReplyFallsThroughToTheNextModel"
+  },
+  {
+    "id": "overlay-open-chat",
+    "version": "3.7.4",
+    "type": "fix",
+    "title": "The overlay could not open the full chat",
+    "cause": "The overlay had no way to hand the conversation to the app.",
+    "expect": "Tapping the answer card, or the chat button in the controls, opens PixDroid's chat and closes the overlay.",
+    "selftest": "overlay"
   }
 ]

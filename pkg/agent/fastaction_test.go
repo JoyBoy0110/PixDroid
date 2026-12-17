@@ -29,19 +29,34 @@ func TestFastReplyFor(t *testing.T) {
 
 func TestFastCalendarReply(t *testing.T) {
 	ev := []cardEvent{{Title: "A", Start: "2026-12-17T10:00:00"}, {Title: "B", Start: "2026-12-17T11:00:00"}}
-	if txt, ok := fastCalendarReply("en", "websocket", ev, true); !ok || txt != "You have 2 events:" {
+	if txt, ok := fastCalendarReply("en", "websocket", "text", ev, true); !ok || txt != "You have 2 events:" {
 		t.Fatalf("got %q %v", txt, ok)
 	}
-	if txt, ok := fastCalendarReply("en", "websocket", ev[:1], true); !ok || txt != "You have 1 event:" {
+	if txt, ok := fastCalendarReply("en", "websocket", "text", ev[:1], true); !ok || txt != "You have 1 event:" {
 		t.Fatalf("got %q %v", txt, ok)
 	}
-	if _, ok := fastCalendarReply("en", "telegram", ev, true); ok {
+	if _, ok := fastCalendarReply("en", "telegram", "text", ev, true); ok {
 		t.Fatal("other channels must go through the model")
 	}
-	if _, ok := fastCalendarReply("en", "websocket", nil, true); ok {
+	if _, ok := fastCalendarReply("en", "websocket", "text", nil, true); ok {
 		t.Fatal("empty result must go back to the model")
 	}
-	if _, ok := fastCalendarReply("en", "websocket", ev, false); ok {
+	if _, ok := fastCalendarReply("en", "websocket", "text", ev, false); ok {
 		t.Fatal("not a calendar query")
+	}
+}
+
+func TestSpokenCalendarForTheOverlay(t *testing.T) {
+	ev := parseEventsResult("Events found: 2\n---\nID: 1\nTitle: Vacation\nStart: 2026-12-17T00:00:00\nEnd: 2026-12-18T00:00:00\nAll day: true\n---\nID: 2\nTitle: Movie Screening\nStart: 2026-12-17T17:30:00\nEnd: 2026-12-17T20:30:00\nLocation: Planet Rishon\n")
+	want := "You have 2 events. Vacation, all day. Movie Screening, at 5:30 PM, 3 hours, at Planet Rishon."
+	for _, mode := range []string{"assistant", "voice"} {
+		got, ok := fastCalendarReply("en", "websocket", mode, ev, true)
+		if !ok || got != want {
+			t.Fatalf("%s: got %q ok=%v", mode, got, ok)
+		}
+	}
+	// The chat keeps the short lead-in because the day view is drawn next to it.
+	if got, _ := fastCalendarReply("en", "websocket", "text", ev, true); got != "You have 2 events:" {
+		t.Fatalf("text mode: %q", got)
 	}
 }

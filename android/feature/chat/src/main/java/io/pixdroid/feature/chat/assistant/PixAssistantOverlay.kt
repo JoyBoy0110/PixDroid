@@ -105,6 +105,7 @@ fun PixAssistantOverlay(
     state: VoiceModeState,
     isAtTop: Boolean,
     onClose: () -> Unit,
+    onOpenChat: () -> Unit,
     onInterrupt: () -> Unit,
     onListeningPauseToggle: () -> Unit,
     onPositionChange: (Boolean) -> Unit,
@@ -138,6 +139,8 @@ fun PixAssistantOverlay(
                     .widthIn(max = 320.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(CardColor)
+                    // Tap the answer to continue in the full chat.
+                    .clickable(onClick = onOpenChat)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
@@ -174,6 +177,7 @@ fun PixAssistantOverlay(
                     if (isAtTop) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_up,
                     tint = TextSecondary, onClick = { onPositionChange(!isAtTop) },
                 )
+                CtrlIcon(LucideR.drawable.lucide_ic_message_square, tint = TextSecondary, onClick = onOpenChat)
                 CtrlIcon(LucideR.drawable.lucide_ic_x, tint = TextSecondary, onClick = onClose)
             }
         }

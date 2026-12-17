@@ -44,9 +44,13 @@ func fastReplyFor(toolName string, args map[string]interface{}, result string, i
 
 // fastCalendarReply answers a successful calendar lookup in the app with a short lead-in, because the
 // app shows the events as a day view next to it. Other channels and empty results go back to the model.
-func fastCalendarReply(locale, channel string, events []cardEvent, wasQuery bool) (string, bool) {
+func fastCalendarReply(locale, channel, inputMode string, events []cardEvent, wasQuery bool) (string, bool) {
 	if !wasQuery || channel != "websocket" || len(events) == 0 {
 		return "", false
+	}
+	// Voice and the overlay have no day view, so they get what/when/how long in words.
+	if inputMode == "voice" || inputMode == "assistant" {
+		return spokenEvents(locale, events), true
 	}
 	if len(events) == 1 {
 		return i18n.T(locale, "agent.events_one"), true

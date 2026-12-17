@@ -216,6 +216,9 @@ func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefi
 	list := m.order()
 	for i, e := range list {
 		resp, err := e.pick(messages).Chat(ctx, messages, tools, model, options)
+		if err == nil && isEmptyReply(resp) && i < len(list)-1 && ctx.Err() == nil {
+			err = errEmptyReply
+		}
 		if err == nil {
 			return resp, nil
 		}
@@ -268,6 +271,9 @@ func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []To
 				onDelta(resp.Content)
 			}
 		}
+		if err == nil && isEmptyReply(resp) && !gotOutput.Load() && i < len(list)-1 && ctx.Err() == nil {
+			err = errEmptyReply
+		}
 		if err == nil {
 			return resp, nil
 		}
@@ -285,6 +291,14 @@ func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []To
 	return nil, lastErr
 }
 
+// errEmptyReply marks a call that succeeded but produced neither text nor a tool call. Some models do this
+// (for example after a tool result); the user would see "no response", so the next model gets the turn.
+var errEmptyReply = errors.New("empty reply: the model returned no text and no tool call")
+
+func isEmptyReply(r *LLMResponse) bool {
+	return r != nil && strings.TrimSpace(r.Content) == "" && len(r.ToolCalls) == 0
+}
+
 // swappable reports whether trying a different model could fix err. Errors caused by the
 // request itself (for example a prompt that is too long) are returned as they are.
 func swappable(err error) bool {
@@ -292,6 +306,9 @@ func swappable(err error) bool {
 		return false
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	if errors.Is(err, errEmptyReply) {
 		return true
 	}
 	s := strings.ToLower(err.Error())

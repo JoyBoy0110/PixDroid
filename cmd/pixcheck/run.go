@@ -96,13 +96,13 @@ type wsMsg struct {
 
 // chat sends one message as the phone would, answers device tool requests like a phone, and returns
 // the final reply and the device actions that were requested.
-func chat(wsURL, text string, phone map[string]string, timeout time.Duration) (reply string, actions []string, err error) {
+func chat(wsURL, text, mode string, phone map[string]string, timeout time.Duration) (reply string, actions []string, err error) {
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
 		return "", nil, err
 	}
 	defer conn.Close()
-	out, _ := json.Marshal(map[string]interface{}{"content": text, "input_mode": "text", "conversation": "pixcheck"})
+	out, _ := json.Marshal(map[string]interface{}{"content": text, "input_mode": mode, "conversation": "pixcheck"})
 	if err := conn.WriteMessage(websocket.TextMessage, out); err != nil {
 		return "", nil, err
 	}
@@ -276,7 +276,7 @@ func cmdRun(args []string) error {
 		if sc.Live {
 			timeout = 120 * time.Second
 		}
-		reply, actions, cerr := chat(be.wsURL, sc.Send, sc.Phone, timeout)
+		reply, actions, cerr := chat(be.wsURL, sc.Send, modeOf(sc), sc.Phone, timeout)
 		took := time.Since(t0)
 		r := result{Entry: e, Kind: "scenario " + fmt.Sprintf("%q", sc.Send), Took: took}
 		if cerr != nil {
@@ -323,4 +323,11 @@ func printReport(results []result, path string) error {
 		return fmt.Errorf("%d regression(s) failed", fail)
 	}
 	return nil
+}
+
+func modeOf(sc *Scenario) string {
+	if sc.Mode == "" {
+		return "text"
+	}
+	return sc.Mode
 }

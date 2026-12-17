@@ -296,6 +296,20 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         }
     }
 
+    /** Opens the full chat app (so the answer can be continued there) and closes the overlay. */
+    private fun openChat() {
+        io.pixdroid.AppLog.add("overlay", "open chat requested")
+        try {
+            startActivity(
+                Intent(this, io.pixdroid.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            )
+        } catch (e: Exception) {
+            io.pixdroid.AppLog.error("overlay", e)
+        }
+        shutdown()
+    }
+
     private fun shutdown() {
         io.pixdroid.AppLog.add("overlay", "shutdown requested")
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -379,6 +393,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                             state = state,
                             isAtTop = overlayAtTop,
                             onClose = { shutdown() },
+                            onOpenChat = { openChat() },
                             onInterrupt = { assistantManager.interrupt() },
                             onListeningPauseToggle = { assistantManager.toggleListeningPause() },
                             onPositionChange = { top -> moveOverlayTo(top) },

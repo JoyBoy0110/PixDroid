@@ -12,12 +12,16 @@ type fakeLLM struct {
 	err   error
 	calls int
 	out   string
+	empty bool
 }
 
 func (f *fakeLLM) Chat(ctx context.Context, m []Message, t []ToolDefinition, model string, o map[string]interface{}) (*LLMResponse, error) {
 	f.calls++
 	if f.err != nil {
 		return nil, f.err
+	}
+	if f.empty {
+		return &LLMResponse{FinishReason: "stop"}, nil
 	}
 	return &LLMResponse{Content: f.name}, nil
 }
@@ -29,6 +33,9 @@ func (f *fakeLLM) ChatStream(ctx context.Context, m []Message, t []ToolDefinitio
 	}
 	if f.err != nil {
 		return nil, f.err
+	}
+	if f.empty {
+		return &LLMResponse{FinishReason: "stop"}, nil
 	}
 	onDelta(f.name)
 	return &LLMResponse{Content: f.name}, nil
@@ -118,5 +125,26 @@ func TestSwappableThoughtSignature(t *testing.T) {
 	err := errors.New("[gemini] provider_error: Error 400, Message: Function call is missing a thought_signature in functionCall parts")
 	if !swappable(err) {
 		t.Fatal("thought_signature errors should swap to the next model")
+	}
+}
+
+func TestEmptyReplyFallsThroughToTheNextModel(t *testing.T) {
+	a := &fakeLLM{name: "a", empty: true}
+	b := &fakeLLM{name: "b"}
+	m := newTestManager(true, a, b)
+	resp, err := m.Chat(context.Background(), nil, nil, "", nil)
+	if err != nil || resp.Content != "b" {
+		t.Fatalf("Chat: want b, got %v %v", resp, err)
+	}
+	a2, b2 := &fakeLLM{name: "a", empty: true}, &fakeLLM{name: "b"}
+	m2 := newTestManager(true, a2, b2)
+	resp, err = m2.ChatStream(context.Background(), nil, nil, "", nil, func(string) {})
+	if err != nil || resp.Content != "b" {
+		t.Fatalf("ChatStream: want b, got %v %v", resp, err)
+	}
+	// The last model's empty answer is returned as it is: there is nothing left to try.
+	only := newTestManager(true, &fakeLLM{name: "x", empty: true})
+	if resp, err = only.Chat(context.Background(), nil, nil, "", nil); err != nil || resp.Content != "" {
+		t.Fatalf("single model: %v %v", resp, err)
 	}
 }

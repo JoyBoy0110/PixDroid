@@ -25,6 +25,7 @@ type Entry struct {
 // Scenario sends one chat message to the backend and checks what happened.
 type Scenario struct {
 	Send   string            `json:"send"`
+	Mode   string            `json:"mode,omitempty"`  // input mode: text (default), assistant (overlay) or voice
 	Live   bool              `json:"live,omitempty"`  // needs a real model
 	Mock   *MockStep         `json:"mock,omitempty"`  // what the offline mock model does
 	Phone  map[string]string `json:"phone,omitempty"` // canned device-tool replies by action
