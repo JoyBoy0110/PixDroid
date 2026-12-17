@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -221,6 +222,19 @@ class ChatViewModelTest {
             viewModel.onEvent(ChatEvent.OnErrorDismissed)
 
             assertNull(viewModel.uiState.value.error)
+        }
+
+        @Test
+        fun `Stop ends the waiting state in the app even when nothing answers`() {
+            messagesFlow.value = listOf(ChatMessage("u1", "hi", MessageSender.USER, emptyList(), System.currentTimeMillis(), MessageStatus.SENT))
+            assertNotNull(viewModel.uiState.value.waitingMs)
+
+            viewModel.onEvent(ChatEvent.OnStopClick)
+            assertNull(viewModel.uiState.value.waitingMs)
+
+            // A later database update for the same message must not restart the wait.
+            messagesFlow.value = listOf(ChatMessage("u1", "hi", MessageSender.USER, emptyList(), System.currentTimeMillis(), MessageStatus.SENT))
+            assertNull(viewModel.uiState.value.waitingMs)
         }
 
         @Test

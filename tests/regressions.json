@@ -771,5 +771,14 @@
     "cause": "The receiver looked the reminder up by id, but a one-off reminder is deleted when it fires, so the buttons found nothing and returned.",
     "expect": "Done and Snooze work for one-off reminders: the text travels in the button intent, and Snooze re-arms a copy in 10 minutes.",
     "selftest": "reminders"
+  },
+  {
+    "id": "stop-button-stuck-reuse-echo",
+    "version": "3.10.1",
+    "type": "fix",
+    "title": "Stop did nothing when a reply never came; assistant text re-sent as user",
+    "cause": "The chat's Reuse menu item was on assistant bubbles, so a reply could be re-sent as a user message; the model answered NO_REPLY and the app stayed in the busy state for 5 minutes, while Stop only told a backend that had nothing running.",
+    "expect": "Reuse is offered for your own messages only. Stop ends the waiting state locally at once (and a stopped message does not restart it). Unit test ChatViewModelTest 'Stop ends the waiting state'.",
+    "selftest": "reminders"
   }
 ]

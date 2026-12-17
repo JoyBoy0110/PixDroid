@@ -88,6 +88,7 @@ class ChatViewModel(
     }
 
     private var timerJob: Job? = null
+    private var stoppedFor: Any? = null
 
     /**
      * Runs a stopwatch while the newest message is the user's (i.e. we are waiting for an
@@ -96,6 +97,8 @@ class ChatViewModel(
     private fun updateWaiting(messages: List<io.pixdroid.core.domain.model.ChatMessage>) {
         val latest = messages.firstOrNull()
         if (latest?.sender == MessageSender.USER) {
+            // Stop was pressed for this message: stay idle until the next message.
+            if (latest.id == stoppedFor) return
             if (timerJob?.isActive == true) return
             val start = latest.timestamp.takeIf { it > 0 } ?: System.currentTimeMillis()
             _uiState.update { it.copy(lastResponseMs = null) }
@@ -134,6 +137,11 @@ class ChatViewModel(
                 }
             }
             is ChatEvent.OnStopClick -> {
+                // Stop must always work in the app, even when the backend has nothing running
+                // (a reply that never came leaves the app waiting and the backend idle).
+                stoppedFor = _uiState.value.messages.firstOrNull()?.takeIf { it.sender == MessageSender.USER }?.id
+                timerJob?.cancel()
+                _uiState.update { it.copy(waitingMs = null, statusLabel = null, streamingText = "") }
                 viewModelScope.launch { runCatching { sendMessage.stop() } }
             }
             is ChatEvent.OnMessageEdit -> {
@@ -199,7 +207,7 @@ class ChatViewModel(
     }
 
     private companion object {
-        const val GIVE_UP_MS = 5 * 60_000L
+        const val GIVE_UP_MS = 2 * 60_000L
     }
 
     override fun onCleared() {

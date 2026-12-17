@@ -185,7 +185,8 @@ fun MessageBubble(
                     menuOpen = false
                 }
             )
-            DropdownMenuItem(
+            // Re-sending an assistant reply as if the user said it only makes the model echo itself.
+            if (isUser) DropdownMenuItem(
                 text = { Text(stringResource(R.string.message_reuse)) },
                 onClick = {
                     onReuse(stripCalendarCard(message.content))
