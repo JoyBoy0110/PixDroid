@@ -93,6 +93,17 @@ var allActions = []androidAction{
 		{Name: "duration_seconds", Type: "integer", Desc: "Timer length in seconds (1-86400)", Required: true},
 		{Name: "message", Type: "string", Desc: "Timer label"},
 	}},
+	{Name: "set_reminder", Category: "alarm", Desc: "Set a reminder that shows a notification at a time (requires text and either time or in_minutes). Use for 'remind me ...'; success means it is set", Params: []androidParam{
+		{Name: "text", Type: "string", Desc: "What to remind about, e.g. 'call mom'", Required: true},
+		{Name: "time", Type: "string", Desc: "Local date and time, ISO 8601 without zone, e.g. 2026-12-17T17:00:00 (from the current time in the prompt)"},
+		{Name: "in_minutes", Type: "integer", Desc: "Minutes from now, instead of time (e.g. 20)"},
+		{Name: "repeat", Type: "string", Desc: "Repeat the reminder", Enum: []string{"none", "daily", "weekly", "weekdays"}},
+	}},
+	{Name: "list_reminders", Category: "alarm", Desc: "List the pending reminders with their ids"},
+	{Name: "delete_reminder", Category: "alarm", Desc: "Delete a reminder by id or by words of its text", Params: []androidParam{
+		{Name: "id", Type: "string", Desc: "Reminder id from list_reminders"},
+		{Name: "match", Type: "string", Desc: "Words of the reminder text to delete (e.g. 'mom')"},
+	}},
 	{Name: "dismiss_alarm", Category: "alarm", Desc: "Dismiss a currently ringing alarm"},
 	{Name: "show_alarms", Category: "alarm", Desc: "Open the clock app on the alarm list. ONLY when the user explicitly asks to see or edit their alarms; never to confirm an alarm you set"},
 
@@ -326,6 +337,12 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Alarm.Actions.SetAlarm
 	case "set_timer":
 		return !cfg.Alarm.Actions.SetTimer
+	case "set_reminder":
+		return !cfg.Alarm.Actions.SetReminder
+	case "list_reminders":
+		return !cfg.Alarm.Actions.ListReminders
+	case "delete_reminder":
+		return !cfg.Alarm.Actions.DeleteReminder
 	case "dismiss_alarm":
 		return !cfg.Alarm.Actions.DismissAlarm
 	case "show_alarms":

@@ -1,10 +1,14 @@
 package tools
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 func init() {
 	registerCategoryValidator(validateAlarmParams,
-		"set_alarm", "set_timer", "dismiss_alarm", "show_alarms")
+		"set_alarm", "set_timer", "dismiss_alarm", "show_alarms",
+		"set_reminder", "list_reminders", "delete_reminder")
 }
 
 func validateAlarmParams(action string, args map[string]interface{}) (map[string]interface{}, error) {
@@ -40,6 +44,43 @@ func validateAlarmParams(action string, args map[string]interface{}) (map[string
 		params["duration_seconds"] = duration
 		if msg := toString(args["message"]); msg != "" {
 			params["message"] = msg
+		}
+
+	case "set_reminder":
+		text := strings.TrimSpace(toString(args["text"]))
+		if text == "" {
+			return nil, fmt.Errorf("set_reminder requires text")
+		}
+		params["text"] = text
+		if t := strings.TrimSpace(toString(args["time"])); t != "" {
+			params["time"] = t
+		} else if m, ok := toInt(args["in_minutes"]); ok && m >= 1 && m <= 60*24*365 {
+			params["in_minutes"] = m
+		} else {
+			return nil, fmt.Errorf("set_reminder requires time (ISO 8601 local) or in_minutes")
+		}
+		if r := toString(args["repeat"]); r != "" {
+			switch r {
+			case "none", "daily", "weekly", "weekdays":
+				params["repeat"] = r
+			default:
+				return nil, fmt.Errorf("set_reminder: repeat must be none, daily, weekly or weekdays")
+			}
+		}
+
+	case "list_reminders":
+		// No params needed
+
+	case "delete_reminder":
+		id, match := strings.TrimSpace(toString(args["id"])), strings.TrimSpace(toString(args["match"]))
+		if id == "" && match == "" {
+			return nil, fmt.Errorf("delete_reminder requires id or match")
+		}
+		if id != "" {
+			params["id"] = id
+		}
+		if match != "" {
+			params["match"] = match
 		}
 
 	case "dismiss_alarm":

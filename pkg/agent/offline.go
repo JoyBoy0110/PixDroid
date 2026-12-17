@@ -242,6 +242,12 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 		return offlinePlan{Kind: "date", He: he}, true
 	}
 
+	// Reminders ("remind me to call mom at 5 pm").
+	if rp, ok := parseReminder(t, now); ok {
+		rp.He = he
+		return rp, true
+	}
+
 	// Flashlight.
 	if containsAny(t, "flashlight", "flash light", "torch", "פנס", "פלאש") {
 		return android("flashlight", "", map[string]interface{}{"enabled": on})
@@ -402,6 +408,8 @@ var (
 func offlineConfirm(p offlinePlan) string {
 	if p.He {
 		switch p.What {
+		case "set_reminder":
+			return "תזכורת הוגדרה: " + p.Name + "."
 		case "set_timer":
 			return "טיימר הוגדר ל" + p.Name + "."
 		case "set_alarm":
@@ -443,6 +451,8 @@ func offlineConfirm(p offlinePlan) string {
 		return "בוצע."
 	}
 	switch p.What {
+	case "set_reminder":
+		return "Reminder set: " + p.Name + "."
 	case "set_timer":
 		return "Timer set for " + p.Name + "."
 	case "set_alarm":

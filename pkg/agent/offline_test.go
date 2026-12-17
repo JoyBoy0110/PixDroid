@@ -156,3 +156,42 @@ func TestIsModelFailure(t *testing.T) {
 type errString string
 
 func (e errString) Error() string { return string(e) }
+
+func TestParseOfflineReminders(t *testing.T) {
+	// offlineNow is Thursday 2026-12-17 11:41.
+	cases := []struct {
+		text   string
+		reText string
+		key    string
+		want   interface{}
+		repeat interface{}
+	}{
+		{"remind me to call mom at 5 pm", "call mom", "time", "2026-12-17T17:00:00", nil},
+		{"remind me to take out the trash in 20 minutes", "take out the trash", "in_minutes", 20, nil},
+		{"remind me to call the bank tomorrow at 9", "call the bank", "time", "2026-12-18T09:00:00", nil},
+		{"remind me tomorrow morning to buy milk", "buy milk", "time", "2026-12-18T09:00:00", nil},
+		{"remind me to feed the dog every day at 7:30 am", "feed the dog", "time", "2026-12-18T07:30:00", "daily"},
+		{"remind me to file my report every friday at 4 pm", "file my report", "time", "2026-12-18T16:00:00", "weekly"},
+		{"remind me to stretch at 9 am", "stretch", "time", "2026-12-18T09:00:00", nil},
+		{"תזכיר לי להתקשר לאמא בעוד 10 דקות", "להתקשר לאמא", "in_minutes", 10, nil},
+		{"תזכיר לי לקנות חלב מחר ב-8", "לקנות חלב", "time", "2026-12-18T08:00:00", nil},
+		{"תזכיר לי לשלם חשבון כל יום ב-9", "לשלם חשבון", "time", "2026-12-18T09:00:00", "daily"},
+	}
+	for _, c := range cases {
+		t.Run(c.text, func(t *testing.T) {
+			p, ok := parseOffline(c.text, offlineNow)
+			require.True(t, ok, "not understood: %q", c.text)
+			assert.Equal(t, "set_reminder", p.Args["action"])
+			assert.Equal(t, c.reText, p.Args["text"])
+			assert.EqualValues(t, c.want, p.Args[c.key])
+			assert.Equal(t, c.repeat, p.Args["repeat"])
+		})
+	}
+	// Without a time the model has to ask, so the offline engine stays out of it.
+	for _, text := range []string{"remind me to call mom", "remind me", "תזכיר לי לקנות חלב"} {
+		_, ok := parseOffline(text, offlineNow)
+		assert.False(t, ok, text)
+	}
+	p, _ := parseOffline("remind me to call mom at 5 pm", offlineNow)
+	assert.Equal(t, "Reminder set: call mom.", offlineConfirm(p))
+}

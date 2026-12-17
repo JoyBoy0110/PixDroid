@@ -411,6 +411,31 @@ fun PreferencesScreen(
         }
 
         if (section == "automations") {
+        GlassCard("Reminders") {
+            var items by remember { mutableStateOf(io.pixdroid.reminders.Reminders.all(context)) }
+            Text("Say “remind me to call mom at 5”, “remind me in 20 minutes to take the food out” or “remind me every Friday at 4 to send the report”. A notification appears at the time, with Done and Snooze.", color = TextPrimary)
+            if (items.isEmpty()) Text("No reminders waiting.", color = TextSecondary)
+            items.forEach { r ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(io.pixdroid.reminders.Reminders.describe(r), color = TextPrimary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        io.pixdroid.reminders.ReminderScheduler.cancel(context, r.id)
+                        io.pixdroid.reminders.Reminders.remove(context, r.id)
+                        items = io.pixdroid.reminders.Reminders.all(context)
+                    }) { Text("Delete") }
+                }
+            }
+            if (!io.pixdroid.reminders.ReminderScheduler.canScheduleExact(context)) {
+                Text("Android only lets PixDroid fire reminders at an approximate time until you allow “Alarms & reminders”.", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
+                if (android.os.Build.VERSION.SDK_INT >= 31) Button(onClick = {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + context.packageName))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text("Allow exact time") }
+            }
+        }
+
         GlassCard("Routines") {
             Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)
             Button(onClick = onOpenRoutines) { Text("Open routines") }

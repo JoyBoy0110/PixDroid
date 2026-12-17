@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 13
+const ConfigVersion = 14
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -25,6 +25,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV10ToV11,
 		migrateV11ToV12,
 		migrateV12ToV13,
+		migrateV13ToV14,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -248,4 +249,12 @@ func migrateV12ToV13(cfg *Config) {
 	// New remote actions follow the switch of their closest existing action.
 	cfg.Tools.Android.Communication.Actions.SendWhatsApp = cfg.Tools.Android.Communication.Actions.ComposeSMS
 	cfg.Tools.Android.Clipboard.Actions.AddNote = cfg.Tools.Android.Clipboard.Actions.ClipboardCopy
+}
+
+func migrateV13ToV14(cfg *Config) {
+	// Reminders follow the switch of alarms.
+	a := &cfg.Tools.Android.Alarm.Actions
+	a.SetReminder = a.SetAlarm
+	a.ListReminders = a.SetAlarm
+	a.DeleteReminder = a.SetAlarm
 }

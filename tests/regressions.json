@@ -580,5 +580,92 @@
     "cause": "No trigger that does not use the mic.",
     "expect": "The 'Ask Pix' Quick Settings tile opens the panel with the mic closed.",
     "selftest": "overlay"
+  },
+  {
+    "id": "reminder-set",
+    "version": "3.9.0",
+    "type": "feature",
+    "title": "Set a reminder by voice or text",
+    "cause": "The assistant had no stand-alone reminders (only a calendar-event alert), so 'remind me' became an alarm or a calendar event.",
+    "expect": "set_reminder is used for 'remind me', and its result is the reply with no second model call.",
+    "scenario": {
+      "send": "remind me to call mom in 20 minutes",
+      "mock": {
+        "tool_calls": [
+          {
+            "name": "android",
+            "args": {
+              "action": "set_reminder",
+              "text": "call mom",
+              "in_minutes": 20
+            }
+          }
+        ],
+        "final": "unused"
+      },
+      "phone": {
+        "set_reminder": "Reminder set: call mom, Thu 17 Dec 13:30"
+      },
+      "expect": {
+        "reply_contains": [
+          "Reminder set: call mom"
+        ],
+        "tools_include": [
+          "set_reminder"
+        ],
+        "tools_exclude": [
+          "set_alarm",
+          "create_event"
+        ],
+        "max_seconds": 20
+      }
+    }
+  },
+  {
+    "id": "reminder-offline",
+    "version": "3.9.0",
+    "type": "feature",
+    "title": "Reminders work with no model",
+    "cause": "Setting a reminder needed a model call.",
+    "expect": "With every model failing, 'remind me to call mom at 5 pm' still sets the reminder.",
+    "scenario": {
+      "send": "remind me to call mom at 5 pm",
+      "mock": {
+        "fail": 429
+      },
+      "phone": {
+        "set_reminder": "Reminder set: call mom, Fri 18 Dec 17:00"
+      },
+      "expect": {
+        "reply_contains": [
+          "Reminder set: call mom"
+        ],
+        "reply_not_contains": [
+          "Switch model"
+        ],
+        "tools_include": [
+          "set_reminder"
+        ],
+        "max_seconds": 30
+      }
+    }
+  },
+  {
+    "id": "reminder-parser",
+    "version": "3.9.0",
+    "type": "feature",
+    "title": "Offline reminder parser (English and Hebrew)",
+    "cause": "No reminder parsing existed.",
+    "expect": "Times, 'in N minutes', tomorrow, daily and weekly repeats parse in English and Hebrew; a reminder with no time is left to the model.",
+    "go_test": "TestParseOfflineReminders"
+  },
+  {
+    "id": "reminder-store",
+    "version": "3.9.0",
+    "type": "feature",
+    "title": "Reminders repeat correctly and survive reboots",
+    "cause": "New feature: next-trigger maths (daily, weekly, weekdays, daylight saving) and re-arming after a reboot.",
+    "expect": "Repeats keep the wall-clock time; the Self-test 'reminders' check shows notifications and exact-alarm state.",
+    "selftest": "reminders"
   }
 ]

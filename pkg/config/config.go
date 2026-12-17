@@ -273,6 +273,10 @@ type AlarmActions struct {
 	SetTimer     bool `json:"set_timer"      label:"Set Timer"`
 	DismissAlarm bool `json:"dismiss_alarm"  label:"Dismiss Alarm"`
 	ShowAlarms   bool `json:"show_alarms"    label:"Show Alarms"`
+
+	SetReminder    bool `json:"set_reminder"     label:"Set Reminder"`
+	ListReminders  bool `json:"list_reminders"   label:"List Reminders"`
+	DeleteReminder bool `json:"delete_reminder"  label:"Delete Reminder"`
 }
 
 type CalendarActions struct {
@@ -670,7 +674,7 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allApp := AppActions{SearchApps: true, AppInfo: true, LaunchApp: true}
 	allUI := UIActions{Screenshot: true, GetUITree: true, Tap: true, Swipe: true, Text: true, KeyEvent: true, ReadScreen: true}
 	allIntent := IntentActions{Broadcast: true, Intent: true}
-	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true}
+	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true, SetReminder: true, ListReminders: true, DeleteReminder: true}
 	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}
 	allContacts := ContactsActions{SearchContacts: true, GetContactDetail: true, AddContact: true}
 	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true, SendWhatsApp: true}

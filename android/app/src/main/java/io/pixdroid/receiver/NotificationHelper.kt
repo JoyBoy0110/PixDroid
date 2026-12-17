@@ -16,6 +16,8 @@ object NotificationHelper {
 
     const val GATEWAY_CHANNEL_ID = "pixdroid_gateway"
 
+    const val REMINDER_CHANNEL_ID = "pixdroid_reminders"
+
     fun createNotificationChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
 
@@ -37,6 +39,11 @@ object NotificationHelper {
             setShowBadge(false)
         }
         manager.createNotificationChannel(assistantChannel)
+
+        val reminderChannel = NotificationChannel(
+            REMINDER_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_HIGH
+        ).apply { description = "Reminders you ask PixDroid to set" }
+        manager.createNotificationChannel(reminderChannel)
 
         val gatewayChannel = NotificationChannel(
             GATEWAY_CHANNEL_ID,

@@ -10,7 +10,7 @@ import (
 // ("Alarm set for 07:00"). Waiting for the model to rephrase that costs a whole extra LLM
 // round trip (0.5s on a good day, 20s+ on a bad one), so the result is used as the reply.
 var fastActions = map[string]bool{
-	"set_alarm": true, "set_timer": true, "dismiss_alarm": true,
+	"set_alarm": true, "set_timer": true, "dismiss_alarm": true, "set_reminder": true, "delete_reminder": true,
 	"call": true, "dial": true,
 	"media_play_pause": true, "media_next": true, "media_previous": true,
 	"flashlight": true, "set_volume": true, "set_ringer_mode": true, "set_dnd": true, "set_brightness": true,

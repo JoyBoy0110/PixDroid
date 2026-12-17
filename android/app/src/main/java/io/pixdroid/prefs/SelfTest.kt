@@ -55,6 +55,18 @@ object SelfTest {
         val battery = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(context.packageName) == true
         out += Check("battery", battery, if (battery) "unrestricted" else "battery optimisation is on: the wake word may be killed", "Settings > Apps > PixDroid > Battery > Unrestricted")
 
+        val notifs = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val exact = io.pixdroid.reminders.ReminderScheduler.canScheduleExact(context)
+        out += Check(
+            "reminders", notifs && exact,
+            when {
+                !notifs -> "notifications are OFF: reminders cannot show"
+                !exact -> "exact alarms are not allowed: reminders may be a few minutes late"
+                else -> "notifications on, exact time allowed (${io.pixdroid.reminders.Reminders.all(context).size} pending)"
+            },
+            if (!notifs) "Settings > Apps > PixDroid > Notifications" else "Settings > Apps > PixDroid > Alarms & reminders"
+        )
+
         val lang = PixPrefs.from(context).wakeLanguage
         val model = VoskModelManager.isInstalled(context, lang)
         out += Check("wake_model", model, if (model) "offline model ($lang) installed: silent listening" else "offline model ($lang) NOT installed: the phone's recognizer is used (clicks, mic icon)")
