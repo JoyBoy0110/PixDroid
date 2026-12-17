@@ -789,5 +789,14 @@
     "cause": "Reminders relied on a notification (heads-up only while the phone was unlocked) and inexact alarms, so nothing appeared on screen and it could fire late.",
     "expect": "Unlocked: a full-screen overlay with alarm sound, vibration and Done/Snooze; locked: full-screen alert; exact alarms via USE_EXACT_ALARM. 'Test the alert' button previews it.",
     "selftest": "reminders"
+  },
+  {
+    "id": "reminder-alert-custom",
+    "version": "3.12.0",
+    "type": "fix",
+    "title": "Reminder alert fixed look and sound",
+    "cause": "The alert had one hard-coded look, size and the default alarm sound.",
+    "expect": "Style (siri/static), colour and sound (alarm tone or own song) come from preferences; the layout follows screen size/orientation; a missing song falls back to the default alarm sound.",
+    "selftest": "reminders"
   }
 ]

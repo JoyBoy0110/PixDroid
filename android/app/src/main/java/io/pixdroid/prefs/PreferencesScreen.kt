@@ -425,13 +425,6 @@ fun PreferencesScreen(
                     }) { Text("Delete") }
                 }
             }
-            Button(onClick = {
-                val shown = io.pixdroid.reminders.ReminderOverlayService.canShow(context) &&
-                    io.pixdroid.reminders.ReminderOverlayService.start(context, -1L, "This is how a reminder will look")
-                if (!shown) io.pixdroid.reminders.ReminderScheduler.show(
-                    context, io.pixdroid.reminders.Reminder(-1L, "This is how a reminder will look", System.currentTimeMillis(), "none")
-                )
-            }) { Text("Test the alert") }
             if (!io.pixdroid.reminders.ReminderScheduler.canScheduleExact(context)) {
                 Text("Android only lets PixDroid fire reminders at an approximate time until you allow “Alarms & reminders”.", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
                 if (android.os.Build.VERSION.SDK_INT >= 31) Button(onClick = {
@@ -442,6 +435,8 @@ fun PreferencesScreen(
                 }) { Text("Allow exact time") }
             }
         }
+
+        ReminderAlertCard(prefs)
 
         GlassCard("Routines") {
             Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)

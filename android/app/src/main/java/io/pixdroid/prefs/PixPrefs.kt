@@ -132,6 +132,25 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_OVERLAY_STYLE, "chat").let { if (it == "character") "character" else "chat" }
         set(v) = sp.edit { putString(KEY_OVERLAY_STYLE, v) }
 
+    /** How the reminder alert looks: "siri" (animated glowing edge) or "static" (one colour). */
+    var reminderStyle: String
+        get() = sp.getString(KEY_REMINDER_STYLE, "siri").let { if (it == "static") "static" else "siri" }
+        set(v) = sp.edit { putString(KEY_REMINDER_STYLE, v) }
+
+    /** Accent colour of the reminder alert (ARGB). Used as is for "static", as the button/title colour for "siri". */
+    var reminderColor: Int
+        get() = sp.getInt(KEY_REMINDER_COLOR, 0xFF4FD1E8.toInt())
+        set(v) = sp.edit { putInt(KEY_REMINDER_COLOR, v) }
+
+    /** Reminder alert sound: a content/media URI, or empty for the phone's default alarm sound. */
+    var reminderSound: String
+        get() = sp.getString(KEY_REMINDER_SOUND, "") ?: ""
+        set(v) = sp.edit { putString(KEY_REMINDER_SOUND, v) }
+
+    var reminderSoundName: String
+        get() = sp.getString(KEY_REMINDER_SOUND_NAME, "") ?: ""
+        set(v) = sp.edit { putString(KEY_REMINDER_SOUND_NAME, v) }
+
     /** "auto" (tap to talk in the chat panel, keep listening for the character), "tap" or "listen". */
     var overlayMic: String
         get() = sp.getString(KEY_OVERLAY_MIC, "auto").let { if (it == "tap" || it == "listen") it!! else "auto" }
@@ -219,6 +238,10 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         private const val KEY_WAKE_ENGINE = "wake_engine"
         private const val KEY_WAKE_WHEN = "wake_when"
         private const val KEY_OVERLAY_STYLE = "overlay_style"
+        private const val KEY_REMINDER_STYLE = "reminder_style"
+        private const val KEY_REMINDER_COLOR = "reminder_color"
+        private const val KEY_REMINDER_SOUND = "reminder_sound"
+        private const val KEY_REMINDER_SOUND_NAME = "reminder_sound_name"
         private const val KEY_OVERLAY_MIC = "overlay_mic"
         private const val KEY_OVERLAY_SPEAK = "overlay_speak"
         private const val KEY_WAKE_NAMES = "wake_names"

@@ -31,6 +31,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import io.pixdroid.AppLog
+import io.pixdroid.prefs.PixPrefs
+import android.content.res.Configuration
+import android.net.Uri
+import android.widget.FrameLayout
 import java.text.DateFormat
 import java.util.Date
 
@@ -93,56 +97,99 @@ class ReminderOverlayService : Service() {
         stopSelf()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (items.isNotEmpty()) render() // rotation / fold / split screen: lay out again for the new size
+    }
+
     private fun render() {
         val wm = getSystemService(WindowManager::class.java)
         view?.let { runCatching { wm.removeView(it) } }
+        val prefs = PixPrefs.from(this)
+        val accent = prefs.reminderColor
+        val siri = prefs.reminderStyle == "siri"
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
+
+        // Everything scales with the screen: a phone portrait, a landscape phone, a fold or a tablet.
+        val cfg = resources.configuration
+        val wDp = cfg.screenWidthDp.coerceAtLeast(240)
+        val hDp = cfg.screenHeightDp.coerceAtLeast(240)
+        val landscape = wDp > hDp
+        val cardWidthDp = if (landscape) minOf(wDp - 48, 560) else minOf(wDp - 40, 520)
+        val scale = (minOf(wDp, hDp) / 360f).coerceIn(0.8f, 1.6f)
+        val textSp = (if (landscape) 24f else 28f) * scale
+        val fg = if (Color.luminance(accent) > 0.6f) Color.BLACK else Color.WHITE
 
         val first = items.first()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(28), dp(24), dp(20))
+            setPadding(dp(24), dp(24), dp(24), dp(20))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#F2101A2B")); cornerRadius = dp(28).toFloat()
-                setStroke(dp(2), Color.parseColor("#4FD1E8"))
+                setStroke(dp(2), accent)
             }
         }
         card.addView(TextView(this).apply {
-            text = first.title.uppercase(); textSize = 14f; letterSpacing = 0.2f
-            setTextColor(Color.parseColor("#4FD1E8")); gravity = Gravity.CENTER
+            text = first.title.uppercase(); textSize = 13f * scale; letterSpacing = 0.2f
+            setTextColor(accent); gravity = Gravity.CENTER
         })
         card.addView(TextView(this).apply {
-            text = first.text; textSize = 28f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(8))
+            text = first.text; textSize = textSp; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            maxLines = if (landscape) 3 else 6; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(14), 0, dp(8))
         })
         card.addView(TextView(this).apply {
             text = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) +
                 if (items.size > 1) "  ·  +${items.size - 1} more" else ""
-            textSize = 14f; setTextColor(Color.parseColor("#9AA7BC")); gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(20))
+            textSize = 14f * scale; setTextColor(Color.parseColor("#9AA7BC")); gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(16))
         })
-        card.addView(Button(this).apply {
-            text = "Done"; textSize = 18f
-            setOnClickListener { act(ReminderScheduler.ACTION_DONE, first) }
-        }, LinearLayout.LayoutParams(-1, dp(52)))
-        card.addView(Button(this).apply {
-            text = "Snooze ${ReminderScheduler.SNOOZE_MINUTES} min"; textSize = 16f
-            setOnClickListener { act(ReminderScheduler.ACTION_SNOOZE, first) }
-        }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
+        fun accentButton(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+            text = label; textSize = (if (filled) 18f else 16f) * scale; isAllCaps = false
+            setTextColor(if (filled) fg else Color.WHITE)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(26).toFloat()
+                if (filled) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(dp(2), accent) }
+            }
+            setOnClickListener { onClick() }
+        }
+        val done = accentButton("Done", true) { act(ReminderScheduler.ACTION_DONE, first) }
+        val snooze = accentButton("Snooze ${ReminderScheduler.SNOOZE_MINUTES} min", false) { act(ReminderScheduler.ACTION_SNOOZE, first) }
+        val btnH = dp((52 * scale).toInt())
+        if (landscape) { // side by side, so the card stays short
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(snooze, LinearLayout.LayoutParams(0, btnH, 1f).apply { marginEnd = dp(8) })
+                addView(done, LinearLayout.LayoutParams(0, btnH, 1f).apply { marginStart = dp(8) })
+            }, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            card.addView(done, LinearLayout.LayoutParams(-1, btnH))
+            card.addView(snooze, LinearLayout.LayoutParams(-1, btnH).apply { topMargin = dp(10) })
+        }
 
-        val root = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
+        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#B3000000"))
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            addView(card, LinearLayout.LayoutParams(-1, -2))
+            addView(ReminderGlowView(this@ReminderOverlayService, animated = siri, accent = accent),
+                FrameLayout.LayoutParams(-1, -1))
+            addView(card, FrameLayout.LayoutParams(dp(cardWidthDp), -2, Gravity.CENTER))
+            // Keep the card clear of the status bar, navigation bar and camera cut-out.
+            setOnApplyWindowInsetsListener { v, ins ->
+                @Suppress("DEPRECATION")
+                v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+                ins
+            }
         }
         val lp = WindowManager.LayoutParams(
             -1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
+        if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         try {
             wm.addView(root, lp)
             view = root
@@ -172,19 +219,27 @@ class ReminderOverlayService : Service() {
     }
 
     private fun startAlarm() {
-        runCatching {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-                )
-                setDataSource(this@ReminderOverlayService, uri)
-                isLooping = true
-                prepare(); start()
-            }
-        }.onFailure { AppLog.error("reminder", it) }
+        val chosen = PixPrefs.from(this).reminderSound
+        val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        // The song you picked first; if it is gone or unreadable, the phone's alarm sound.
+        for (uri in listOfNotNull(chosen.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) }, fallback)) {
+            val ok = runCatching {
+                player = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+                    )
+                    setDataSource(this@ReminderOverlayService, uri)
+                    isLooping = true
+                    prepare(); start()
+                }
+            }.onFailure {
+                AppLog.add("reminder", "sound $uri failed: ${it.message}")
+                runCatching { player?.release() }; player = null
+            }.isSuccess
+            if (ok) break
+        }
         runCatching {
             @Suppress("DEPRECATION")
             val vib = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator

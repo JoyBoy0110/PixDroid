@@ -243,6 +243,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.12.0
+- **Customisable reminder alert.** Preferences → Automations → "Reminder alert": choose **Siri glow** (an animated rainbow edge that rotates around the screen) or a **static colour** (seven colours), and choose the sound: any of the phone's **alarm sounds** (same list as the Clock app) or **a song from your phone**. It loops at alarm volume until Done / Snooze, and falls back to the default alarm sound if the song is gone. **Test the alert** previews it.
+- **Fits any screen.** The alert's card, text, buttons and glow scale with the screen and rotation: on a landscape phone the buttons sit side by side, on a tablet or foldable the card stays a comfortable width, and it keeps clear of the camera cut-out and system bars. It re-lays-out when you rotate or unfold.
+
 ### 3.11.0
 - **Reminders pop up like an alarm.** When a reminder is due and the phone is unlocked, PixDroid draws a full-screen card over whatever you are doing (dimmed screen, big text, **Done** and **Snooze 10 min**), rings the alarm sound on a loop and vibrates, and wakes the screen. On the lock screen it still uses the full-screen alert from 3.10.0. If nobody answers for 2 minutes the noise stops and a quiet "Missed reminder" note stays. It needs the "Display over other apps" permission you already gave the assistant overlay.
 - **On time.** Reminders now hold Android's alarm-clock permission, so they fire at the exact minute without you having to allow "Alarms & reminders".
