@@ -563,6 +563,14 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		}
 	}
 
+	// Simple commands never need a model: answer them instantly.
+	if msg.Channel == "websocket" && len(msg.Media) == 0 && userMessage == msg.Content {
+		if reply, ok := al.fastLane(ctx, msg); ok {
+			al.recordFast(msg, reply)
+			return reply, nil
+		}
+	}
+
 	// Process as user message
 	reply, err := al.runAgentLoop(ctx, processOptions{
 		SessionKey:      msg.SessionKey,
@@ -585,6 +593,16 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		}
 	}
 	return reply, err
+}
+
+// recordFast keeps a fast-lane exchange in the session so follow-ups ("cancel that") have context.
+func (al *AgentLoop) recordFast(msg bus.InboundMessage, reply string) {
+	if al.sessions == nil || msg.SessionKey == "" {
+		return
+	}
+	al.sessions.AddMessage(msg.SessionKey, "user", msg.Content)
+	al.sessions.AddMessage(msg.SessionKey, "assistant", reply)
+	_ = al.sessions.Save(msg.SessionKey)
 }
 
 func (al *AgentLoop) processSystemMessage(ctx context.Context, msg bus.InboundMessage) (string, error) {

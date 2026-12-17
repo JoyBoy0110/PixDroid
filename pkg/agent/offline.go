@@ -16,7 +16,7 @@ import (
 // It is only used after every model has failed, never instead of one.
 
 type offlinePlan struct {
-	Kind string                 // time, date, android, call, app, calendar
+	Kind string                 // time, date, math, android, call, app, calendar
 	Args map[string]interface{} // android tool arguments
 	Alt  map[string]interface{} // second try (call by the other spelling of the name)
 	What string                 // action label for the confirmation
@@ -242,6 +242,11 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 		return offlinePlan{Kind: "date", He: he}, true
 	}
 
+	// Arithmetic is computed here.
+	if ans, ok := parseMath(t); ok {
+		return offlinePlan{Kind: "math", Name: ans, He: he}, true
+	}
+
 	// Reminders ("remind me to call mom at 5 pm").
 	if rp, ok := parseReminder(t, now); ok {
 		rp.He = he
@@ -406,6 +411,12 @@ var (
 
 // offlineConfirm is the sentence shown after a command worked.
 func offlineConfirm(p offlinePlan) string {
+	if p.Kind == "math" {
+		if p.He {
+			return "התוצאה היא " + p.Name + "."
+		}
+		return "The answer is " + p.Name + "."
+	}
 	if p.He {
 		switch p.What {
 		case "set_reminder":

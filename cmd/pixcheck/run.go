@@ -55,6 +55,7 @@ func startBackend(binary, baseURL, model, apiKey string) (*backend, error) {
 	cfg.Channels.WebSocket.Enabled = true
 	cfg.Channels.WebSocket.Host, cfg.Channels.WebSocket.Port, cfg.Channels.WebSocket.Path = "127.0.0.1", wsPort, "/ws"
 	cfg.Gateway.Port = gwPort
+	cfg.RateLimits.MaxRequestsPerMinute = 0 // scenarios send many messages quickly
 	// The app switches these on as permissions are granted; the pretend phone has them all.
 	cfg.Tools.Android.Contacts.Enabled = true
 	cfg.Tools.Android.Communication.Enabled = true

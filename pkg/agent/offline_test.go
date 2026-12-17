@@ -201,3 +201,58 @@ func TestParseOfflineReminders(t *testing.T) {
 	p, _ := parseOffline("remind me to call mom at 5 pm", offlineNow)
 	assert.Equal(t, "Reminder set: call mom.", offlineConfirm(p))
 }
+
+func TestParseMath(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+		ok   bool
+	}{
+		{"what is 15% of 240", "36", true},
+		{"what's 12 times 7", "84", true},
+		{"calculate 5 plus 3", "8", true},
+		{"how much is 100 divided by 4", "25", true},
+		{"12*7", "84", true},
+		{"2 + 3 * 4", "14", true},
+		{"(2 + 3) * 4", "20", true},
+		{"square root of 144", "12", true},
+		{"what is 9 squared", "81", true},
+		{"what is 10 / 3", "3.33333333", true},
+		{"כמה זה 5 ועוד 3", "8", true},
+		{"כמה זה 20 אחוז מ 300", "60", true},
+		{"what is 5 divided by 0", "", false},
+		{"what is 5", "", false},
+		{"what is the capital of france", "", false},
+		{"call mom 5 plus 3", "", false},
+		{"remind me in 5 minutes", "", false},
+	}
+	for _, c := range cases {
+		got, ok := parseMath(offlineNorm(c.in))
+		if ok != c.ok || got != c.want {
+			t.Errorf("parseMath(%q) = %q,%v want %q,%v", c.in, got, ok, c.want, c.ok)
+		}
+	}
+	p, ok := parseOffline("what is 6 times 7", offlineNow)
+	if !ok || p.Kind != "math" || offlineConfirm(p) != "The answer is 42." {
+		t.Errorf("math plan: %+v ok=%v", p, ok)
+	}
+}
+
+func TestFastAllowed(t *testing.T) {
+	for in, want := range map[string]bool{
+		"what is 2 plus 2":           true,
+		"remind me in 5 minutes":     true,
+		"set a timer for 10 minutes": true,
+		"turn on the flashlight":     true,
+		"open instagram":             true,
+		"call mom":                   false,
+		"navigate to tel aviv":       false,
+		"what do i have today":       false,
+		"play some jazz":             false,
+	} {
+		p, ok := parseOffline(in, offlineNow)
+		if got := ok && fastAllowed(p); got != want {
+			t.Errorf("fastAllowed(%q) = %v want %v (plan %+v ok=%v)", in, got, want, p, ok)
+		}
+	}
+}

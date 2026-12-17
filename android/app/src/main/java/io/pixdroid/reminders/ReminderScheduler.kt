@@ -17,16 +17,19 @@ object ReminderScheduler {
     const val ACTION_DONE = "io.pixdroid.reminder.DONE"
     const val ACTION_SNOOZE = "io.pixdroid.reminder.SNOOZE"
     const val EXTRA_ID = "id"
+    const val EXTRA_TEXT = "text"
     const val SNOOZE_MINUTES = 10
 
     fun canScheduleExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
-    private fun pending(context: Context, id: Long, action: String = ACTION_FIRE) = PendingIntent.getBroadcast(
-        context, id.toInt(),
-        Intent(context, ReminderReceiver::class.java).setAction(action).putExtra(EXTRA_ID, id),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-    )
+    // The text travels with the buttons: a one-off reminder is already deleted when you press Done or Snooze.
+    private fun pending(context: Context, id: Long, action: String = ACTION_FIRE, text: String? = null) =
+        PendingIntent.getBroadcast(
+            context, id.toInt() * 4 + when (action) { ACTION_DONE -> 1; ACTION_SNOOZE -> 2; else -> 0 },
+            Intent(context, ReminderReceiver::class.java).setAction(action).putExtra(EXTRA_ID, id).putExtra(EXTRA_TEXT, text),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
 
     /** Arms the alarm. Returns false when Android only allows an approximate time (the user can allow exact ones). */
     fun schedule(context: Context, r: Reminder): Boolean {
@@ -47,6 +50,7 @@ object ReminderScheduler {
     fun cancel(context: Context, id: Long) {
         context.getSystemService(AlarmManager::class.java).cancel(pending(context, id))
         context.getSystemService(NotificationManager::class.java).cancel(notificationId(id))
+        context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
     }
 
     /** After a reboot, an app update or a time zone change: re-arm everything, and show what was missed. */
@@ -65,22 +69,30 @@ object ReminderScheduler {
 
     fun show(context: Context, r: Reminder, missed: Boolean = false) {
         NotificationHelper.createNotificationChannel(context)
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE
+        val title = if (missed) "Missed reminder" else "Reminder"
+        val alert = PendingIntent.getActivity(
+            context, r.id.toInt() * 4 + 3,
+            Intent(context, ReminderAlertActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_ID, r.id).putExtra(EXTRA_TEXT, r.text).putExtra("title", title),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(context, NotificationHelper.REMINDER_CHANNEL_ID)
             .setSmallIcon(io.pixdroid.backend.api.R.drawable.ic_notification)
-            .setContentTitle(if (missed) "Missed reminder" else "Reminder")
+            .setContentTitle(title)
             .setContentText(r.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(r.text))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .addAction(0, "Done", pending(context, r.id, ACTION_DONE))
-            .addAction(0, "Snooze $SNOOZE_MINUTES min", pending(context, r.id, ACTION_SNOOZE))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(alert)
+            .setFullScreenIntent(alert, true)
+            .setOngoing(true) // stays (and keeps ringing) until Done or Snooze, like an alarm
+            .setTimeoutAfter(3 * 60_000L)
+            .addAction(0, "Done", pending(context, r.id, ACTION_DONE, r.text))
+            .addAction(0, "Snooze $SNOOZE_MINUTES min", pending(context, r.id, ACTION_SNOOZE, r.text))
             .build()
+        n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // repeat the alarm sound until dismissed
         try {
             context.getSystemService(NotificationManager::class.java).notify(notificationId(r.id), n)
         } catch (e: SecurityException) {
@@ -93,10 +105,13 @@ object ReminderScheduler {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getLongExtra(ReminderScheduler.EXTRA_ID, -1L)
-        val r = Reminders.get(context, id) ?: return
         val now = System.currentTimeMillis()
+        val text = intent.getStringExtra(ReminderScheduler.EXTRA_TEXT)
+        val r = Reminders.get(context, id)
+        if (r == null && intent.action == ReminderScheduler.ACTION_FIRE) return
         when (intent.action) {
             ReminderScheduler.ACTION_FIRE -> {
+                r ?: return
                 AppLog.add("reminder", "fired #$id")
                 ReminderScheduler.show(context, r)
                 val next = Reminders.nextTrigger(r.at, r.repeat, now)
@@ -106,12 +121,15 @@ class ReminderReceiver : BroadcastReceiver() {
                     ReminderScheduler.schedule(context, n)
                 } else Reminders.remove(context, id)
             }
-            ReminderScheduler.ACTION_DONE ->
+            ReminderScheduler.ACTION_DONE -> {
                 context.getSystemService(NotificationManager::class.java).cancel(ReminderScheduler.notificationId(id))
+                context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
+            }
             ReminderScheduler.ACTION_SNOOZE -> {
                 context.getSystemService(NotificationManager::class.java).cancel(ReminderScheduler.notificationId(id))
+                context.sendBroadcast(Intent(ReminderAlertActivity.ACTION_CLOSE).setPackage(context.packageName))
                 // A snooze is a one-off copy; a repeating reminder keeps its own schedule.
-                val once = Reminders.add(context, r.text, now + ReminderScheduler.SNOOZE_MINUTES * 60_000L, "none")
+                val once = Reminders.add(context, text ?: r?.text ?: "Reminder", now + ReminderScheduler.SNOOZE_MINUTES * 60_000L, "none")
                 ReminderScheduler.schedule(context, once)
             }
         }

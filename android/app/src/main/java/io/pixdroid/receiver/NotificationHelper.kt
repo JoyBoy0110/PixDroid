@@ -16,7 +16,9 @@ object NotificationHelper {
 
     const val GATEWAY_CHANNEL_ID = "pixdroid_gateway"
 
-    const val REMINDER_CHANNEL_ID = "pixdroid_reminders"
+    /** Reminders ring like a clock alarm: alarm sound, vibration, full-screen on the lock screen. */
+    const val REMINDER_CHANNEL_ID = "pixdroid_reminder_alarm"
+    private const val OLD_REMINDER_CHANNEL_ID = "pixdroid_reminders"
 
     fun createNotificationChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -40,9 +42,25 @@ object NotificationHelper {
         }
         manager.createNotificationChannel(assistantChannel)
 
+        manager.deleteNotificationChannel(OLD_REMINDER_CHANNEL_ID) // was a silent text notification
+        val alarmSound = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+            ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
         val reminderChannel = NotificationChannel(
-            REMINDER_CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "Reminders you ask PixDroid to set" }
+            REMINDER_CHANNEL_ID, "Reminders (alarm)", NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Reminders you ask PixDroid to set. They ring like an alarm."
+            setSound(
+                alarmSound,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            setBypassDnd(true) // only takes effect if the user allows it in Android settings
+        }
         manager.createNotificationChannel(reminderChannel)
 
         val gatewayChannel = NotificationChannel(

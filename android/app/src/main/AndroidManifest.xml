@@ -27,6 +27,7 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -201,6 +202,14 @@
                 <action android:name="io.pixdroid.AGENT_MESSAGE" />
             </intent-filter>
         </receiver>
+
+        <activity
+            android:name=".reminders.ReminderAlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <receiver
             android:name=".reminders.ReminderReceiver"

@@ -243,6 +243,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.10.0
+- **Simple commands are instant.** Calculations ("what is 15% of 240", "12 times 7", "square root of 144", also in Hebrew), reminders, timers, alarms, the time and date, flashlight, do-not-disturb, ringer mode and opening an app are now handled by the app itself with no model call, so they answer in milliseconds instead of 5-12 seconds, and use no tokens. Anything unclear, or anything that fails, still goes to the model. Calls, navigation, calendar and "play X" are unchanged. Fast-lane commands are logged as `fast … handled without the model`.
+- **Reminders ring like an alarm.** A reminder now uses the alarm sound and vibration, repeats until you press Done or Snooze, and opens a full-screen screen over the lock screen with big Done / Snooze 10 min buttons (like the Clock app). On Android 14+ allow "Full-screen notifications" for PixDroid if the screen does not pop up on its own. With no subject the reminder is simply called "Reminder".
+- **Fixed:** Done and Snooze did nothing on a one-off reminder.
+
 ### 3.9.1
 - **Wake word no longer fires on noise.** The silent offline engine now acts only on a finished phrase, needs every word of "hey pix" to be recognised with high confidence, and ignores sound that is too quiet to be speech. Its vocabulary also includes look-alike phrases, so background noise lands on those instead of on "hey pix". Rejected attempts are written to the log (`wake ignored: …`) so thresholds can be tuned.
 - **Reminders without a subject work.** "Remind me in 1 minute" and "set a reminder for 3 pm" were rejected because a reminder needed text. They now become a reminder called "Reminder", and "set a reminder for/in/to …" is understood like "remind me …" (also offline).

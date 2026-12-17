@@ -683,5 +683,93 @@
     "cause": "set_reminder required a text; a reminder with only a time ('remind me in 1 minutes', 'set a reminder for 3 pm') was rejected by the offline parser, the Go validator and the Android handler, and 'set a reminder ...' phrasing was not recognised.",
     "expect": "Reminders without a subject are created with the text 'Reminder'; 'set a reminder for/in/to ...' is parsed like 'remind me ...'.",
     "go_test": "TestParseOfflineReminders"
+  },
+  {
+    "id": "fast-lane-math",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Simple calculations took seconds",
+    "cause": "Every request went through a model round trip, even 'what is 15% of 240'.",
+    "expect": "Arithmetic is answered by the app: no model call, instant reply.",
+    "scenario": {
+      "send": "what is 15% of 240",
+      "expect": {
+        "reply_contains": [
+          "36"
+        ],
+        "no_llm_call": true
+      }
+    }
+  },
+  {
+    "id": "fast-lane-reminder",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Setting a reminder took 10+ seconds",
+    "cause": "Reminder commands waited for the model even when the sentence was unambiguous.",
+    "expect": "'remind me in 1 minute' sets the reminder with no model call.",
+    "scenario": {
+      "send": "remind me in 1 minute",
+      "expect": {
+        "reply_contains": [
+          "Reminder set"
+        ],
+        "tools_include": [
+          "set_reminder"
+        ],
+        "no_llm_call": true
+      }
+    }
+  },
+  {
+    "id": "fast-lane-timer",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Timers waited for the model",
+    "cause": "Same as reminders: a plain 'set a timer for 10 minutes' used a model round trip.",
+    "expect": "Timer is set with no model call.",
+    "scenario": {
+      "send": "set a timer for 10 minutes",
+      "expect": {
+        "tools_include": [
+          "set_timer"
+        ],
+        "no_llm_call": true
+      }
+    }
+  },
+  {
+    "id": "fast-lane-chat-goes-to-model",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Fast lane must not swallow conversation",
+    "cause": "A greedy rule engine could answer chat or questions wrongly.",
+    "expect": "'what is the capital of france' and 'call mom' reach the model/tools instead of the fast lane.",
+    "scenario": {
+      "send": "what is the capital of france",
+      "expect": {
+        "reply_not_contains": [
+          "The answer is"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reminder-rings-like-alarm",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Reminder only showed a quiet notification",
+    "cause": "Reminders used a normal notification channel (silent heads-up, no alarm sound, no full-screen screen).",
+    "expect": "A reminder rings with the alarm sound and vibration, repeats until dismissed, and opens a full-screen Done/Snooze screen on the lock screen.",
+    "selftest": "reminders"
+  },
+  {
+    "id": "reminder-done-snooze-oneoff",
+    "version": "3.10.0",
+    "type": "fix",
+    "title": "Done / Snooze did nothing on a one-off reminder",
+    "cause": "The receiver looked the reminder up by id, but a one-off reminder is deleted when it fires, so the buttons found nothing and returned.",
+    "expect": "Done and Snooze work for one-off reminders: the text travels in the button intent, and Snooze re-arms a copy in 10 minutes.",
+    "selftest": "reminders"
   }
 ]
