@@ -52,6 +52,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -73,6 +74,8 @@ android {
 
     packaging {
         jniLibs.useLegacyPackaging = true
+        // Phones are arm64; x86/armv7 voice libs only add download size.
+        jniLibs.excludes += setOf("lib/x86/**", "lib/x86_64/**", "lib/armeabi-v7a/**")
     }
 
     splits {

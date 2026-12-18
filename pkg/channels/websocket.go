@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -422,6 +423,10 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		}
 		targetChat := chatID
 		conv := cleanConversation(incoming.Conversation)
+		// Typing "show me my daily brief" in the Daily review chat asks for the real review, not an improvised summary.
+		if incoming.Type == "" && conv == DailyReviewConversation && asksForDailyBrief(content) {
+			incoming.Type = "daily_review"
+		}
 		if incoming.Type == "daily_review" {
 			// "Send now" from the app: run the review prompt inside the Daily review chat.
 			if c.ReviewPrompt == nil || !dailyreview.ReviewGate.Try(time.Now()) {
@@ -438,4 +443,13 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		}
 		c.HandleMessage(senderID, targetChat, content, media, metadata)
 	}
+}
+
+// asksForDailyBrief is true for short requests like "show me my daily brief" or "daily recap".
+func asksForDailyBrief(text string) bool {
+	t := strings.TrimSpace(text)
+	if len(t) > 80 {
+		return false
+	}
+	return regexp.MustCompile(`(?i)\bdaily\s+(brief|briefing|review|report|recap)\b|\bmy\s+(brief|briefing)\b|\bbrief\s+me\b`).MatchString(t)
 }

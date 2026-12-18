@@ -89,11 +89,11 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         Text(subtitleFor(b.part), color = TextPrimary, fontSize = 20.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
 
         // Weather
-        if (b.weather != null) {
+        if ("weather" in b.cards && b.weather != null) {
             Intro("Here's your weather forecast.")
             WeatherCard(b.weather)
         }
-        b.weatherNote?.let { note ->
+        if ("weather" in b.cards) b.weatherNote?.let { note ->
             Intro(if (b.weather == null) "Weather needs a little help." else "A note on the weather.")
             GlassCard {
                 Text(note, color = TextPrimary)
@@ -106,6 +106,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         }
 
         // Schedule
+        if ("schedule" in b.cards) {
         Intro(if (b.events.isEmpty() && b.calendarAllowed) "Your calendar is clear ${b.scheduleTitle.lowercase()}." else "Here's what's on your calendar.")
         GlassCard(b.scheduleTitle) {
             when {
@@ -123,9 +124,10 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
             }
             Source("Calendar")
         }
+        }
 
         // Alarm and reminders
-        b.alarm?.let { (time, day) ->
+        if ("alarm" in b.cards) b.alarm?.let { (time, day) ->
             Intro(if (b.part == Part.NIGHT || b.part == Part.EVENING) "You've set an alarm for the morning." else "Your next alarm.")
             GlassCard("Next alarm") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -135,7 +137,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                 Source("Clock")
             }
         }
-        if (b.reminders.isNotEmpty()) {
+        if ("reminders" in b.cards && b.reminders.isNotEmpty()) {
             Intro("A few reminders are coming up.")
             GlassCard("Reminders") {
                 b.reminders.forEach { (text, whenText) ->
@@ -149,7 +151,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         }
 
         // Notifications
-        if (b.notificationCount > 0) {
+        if ("notifications" in b.cards && b.notificationCount > 0) {
             Intro("Here's what you may have missed.")
             GlassCard("Notifications") {
                 Text("${b.notificationCount} in the last 12 hours", color = TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -159,6 +161,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         }
 
         // Quick actions
+        if ("quick" in b.cards) {
         Intro("Do something quick.")
         QuickTiles(
             listOf(
@@ -175,8 +178,10 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                 },
             )
         )
+        }
 
         // The AI recap, written by the daily review
+        if ("recap" in b.cards) {
         Intro("Here's PixDroid's recap.")
         GlassCard("Recap") {
             val lines = b.recap?.let { reportLines(it) }.orEmpty()
@@ -201,6 +206,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                 }) { Text("New recap") }
             }
             status?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
+        }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {

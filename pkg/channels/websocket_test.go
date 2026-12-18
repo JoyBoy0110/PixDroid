@@ -15,3 +15,16 @@ func TestSplitChatIDAndCleanConversation(t *testing.T) {
 		t.Fatalf("cleanConversation = %q", got)
 	}
 }
+
+func TestAsksForDailyBrief(t *testing.T) {
+	for _, s := range []string{"sh me my daily brief", "show me my daily brief", "Daily recap please", "brief me", "my briefing"} {
+		if !asksForDailyBrief(s) {
+			t.Errorf("%q should match", s)
+		}
+	}
+	for _, s := range []string{"what is the weather", "write a report about whales for my class, it should be about 500 words long and cover migration", "hello"} {
+		if asksForDailyBrief(s) {
+			t.Errorf("%q should not match", s)
+		}
+	}
+}

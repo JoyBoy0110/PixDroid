@@ -104,6 +104,25 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString("design_style", "classic") ?: "classic"
         set(v) { sp.edit { putString("design_style", v) }; applyTheme() }
 
+    /** Which cards the Brief page, the widget and the pop-up show. */
+    var briefCards: Set<String>
+        get() = sp.getString("brief_cards", null)?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: io.pixdroid.brief.BRIEF_CARDS.map { it.first }.toSet()
+        set(v) = sp.edit { putString("brief_cards", v.joinToString(",")) }
+
+    /** Show the brief once a day, over whatever is open, when the phone is unlocked after [briefPopupTime]. */
+    var briefPopupOn: Boolean
+        get() = sp.getBoolean("brief_popup_on", false)
+        set(v) = sp.edit { putBoolean("brief_popup_on", v) }
+
+    var briefPopupTime: String
+        get() = sp.getString("brief_popup_time", "08:00") ?: "08:00"
+        set(v) = sp.edit { putString("brief_popup_time", v) }
+
+    /** yyyy-MM-dd of the last pop-up, so it shows once per day. */
+    var briefPopupDay: String
+        get() = sp.getString("brief_popup_day", "") ?: ""
+        set(v) = sp.edit { putString("brief_popup_day", v) }
+
     /** Pushes the saved theme to the live theme holder. */
     fun applyTheme() {
         val mode = when (themeMode) {

@@ -39,6 +39,7 @@ class PixDroidApp : Application() {
         io.pixdroid.core.data.remote.PersonalitySource.provider =
             { io.pixdroid.prefs.PixPrefs.from(this).activePersonalityText() }
 
+        io.pixdroid.brief.BriefPopup.register(this)
         val koin = koinApp.koin
         val backendLifecycle: BackendLifecycle = koin.get()
         val settingsStore: GatewaySettingsStore = koin.get()

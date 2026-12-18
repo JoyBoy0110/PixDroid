@@ -396,6 +396,7 @@ fun PreferencesScreen(
         }
 
         if (section == "features") {
+        BriefCard(prefs)
         GlassCard("Tools") {
             Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
             Button(onClick = onOpenTools) { Text("Open tools") }
@@ -560,6 +561,11 @@ fun PreferencesScreen(
 
         if (section == "developer") {
         UpdateCard()
+
+        GlassCard("Daily brief pop-up") {
+            Text("Shows the brief over the screen right now, the way it appears once a day. This test does not use up today's pop-up.", color = TextPrimary)
+            Button(onClick = { io.pixdroid.brief.BriefPopup.show(context, force = true) }) { Text("Test daily brief overlay") }
+        }
 
         GlassCard("Debug") {
             Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)

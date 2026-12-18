@@ -43,6 +43,13 @@ data class Brief(
     val notificationCount: Int,
     val recap: String?,
     val recapAt: Long?,
+    val cards: Set<String> = BRIEF_CARDS.map { it.first }.toSet(),
+)
+
+/** The cards a person can switch on or off, in page order. */
+val BRIEF_CARDS = listOf(
+    "weather" to "Weather", "schedule" to "Schedule", "alarm" to "Next alarm", "reminders" to "Reminders",
+    "notifications" to "Notifications", "quick" to "Quick actions", "recap" to "Recap",
 )
 
 object BriefRepository {
@@ -74,6 +81,7 @@ object BriefRepository {
         Brief(
             now, part, weather, note, if (tomorrow) "Tomorrow" else "Today", events, calOk, alarm, reminders,
             notificationSummary(counts), recent.size, msg?.content, msg?.timestamp,
+            io.pixdroid.prefs.PixPrefs.from(app).briefCards,
         )
     }
 

@@ -1885,7 +1885,9 @@ func errLocale(m bus.InboundMessage) string {
 // isDailyReview is the app's "Daily review" chat. Its answer is a briefing written by the model from
 // several tools, so the fast lane (reply straight from one tool result) must never answer it.
 func isDailyReview(opts processOptions) bool {
-	return strings.HasSuffix(opts.SessionKey, "#daily-review") || strings.HasSuffix(opts.ChatID, "#daily-review")
+	// Only the review prompt itself: anything else typed in that chat is ordinary conversation with every tool.
+	return strings.HasPrefix(opts.UserMessage, "Daily review.") &&
+		(strings.HasSuffix(opts.SessionKey, "#daily-review") || strings.HasSuffix(opts.ChatID, "#daily-review"))
 }
 
 // dailyReviewCategories are the android action groups the daily review reads from.

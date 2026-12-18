@@ -238,9 +238,10 @@ func TestFixQueryRangeDayOfMonth(t *testing.T) {
 }
 
 func TestDailyReviewIsNeverFastLane(t *testing.T) {
-	if !isDailyReview(processOptions{SessionKey: "websocket:ws:abc#daily-review"}) ||
-		!isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc#daily-review"}) ||
-		isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc"}) {
+	if !isDailyReview(processOptions{SessionKey: "websocket:ws:abc#daily-review", UserMessage: "Daily review. Do these"}) ||
+		!isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc#daily-review", UserMessage: "Daily review. x"}) ||
+		isDailyReview(processOptions{SessionKey: "heartbeat", ChatID: "ws:abc", UserMessage: "Daily review. x"}) ||
+		isDailyReview(processOptions{SessionKey: "websocket:ws:abc#daily-review", UserMessage: "what is the capital of France"}) {
 		t.Fatal("daily review session detection")
 	}
 }

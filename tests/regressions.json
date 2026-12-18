@@ -3,7 +3,7 @@
     "id": "tool-name-leak",
     "version": "3.5.1",
     "type": "fix",
-    "title": "Groq tool call failed with leaked \u003c|channel|\u003e markers",
+    "title": "Groq tool call failed with leaked <|channel|> markers",
     "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
     "expect": "The tool call is recovered from failed_generation and runs normally.",
     "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
@@ -240,7 +240,7 @@
     "type": "feature",
     "title": "Self-test and regression ledger",
     "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
-    "expect": "Debug \u003e Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
     "selftest": "models_usable"
   },
   {
@@ -249,7 +249,7 @@
     "type": "fix",
     "title": "Accessibility cannot be turned on ('App was denied access')",
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
-    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu \u003e Allow restricted settings; Self-test names the cause.",
+    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
   },
   {
@@ -672,7 +672,7 @@
     "type": "fix",
     "title": "Overlay woke up without the wake word (Vosk noise)",
     "cause": "VoskWakeEngine acted on partial results with fuzzy matching and a grammar of only the wake name plus [unk], so noise was mapped to 'hey pix' with no confidence or level check.",
-    "expect": "Only a final result with every wake word at confidence \u003e= 0.8 and a peak level \u003e= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
+    "expect": "Only a final result with every wake word at confidence >= 0.8 and a peak level >= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
     "selftest": "wake_model"
   },
   {
@@ -968,6 +968,33 @@
     "title": "Brief page; widgets and overlay follow the design",
     "cause": "Widgets and the assistant overlay used fixed dark colours, and the daily report was only text.",
     "expect": "Brief data parses (BriefModelTest); widgets, overlay and reminder alert take the design style, mode and accent.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "message-timestamps",
+    "version": "3.16.1",
+    "type": "fix",
+    "title": "Message timestamps",
+    "cause": "Chat bubbles showed no time, so the user could not tell when a request was sent or a reply arrived.",
+    "expect": "Each bubble shows a small time in its bottom corner (MessageTimeTest).",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "daily-brief-typed-request",
+    "version": "3.17.0",
+    "type": "fix",
+    "title": "Typing \"show me my daily brief\" runs the real review",
+    "cause": "Anything typed in the Daily review chat ran with the lean review tools and no history, so the model improvised a short summary instead of the configured brief.",
+    "expect": "A short daily brief/review/report/recap request in that chat runs the real review prompt; other messages there get every tool.",
+    "go_test": "TestAsksForDailyBrief"
+  },
+  {
+    "id": "brief-popup-and-cards",
+    "version": "3.17.0",
+    "type": "feature",
+    "title": "Brief card choices, unlock pop-up, smaller update",
+    "cause": "Brief cards could not be switched off, there was no once-a-day pop-up, and the published APK was the 117 MB debug build.",
+    "expect": "Cards follow the toggles; the pop-up is due once per day after the chosen hour (BriefPopupTest); the published APK is the minified arm64 release build.",
     "selftest": "mail_events"
   }
 ]

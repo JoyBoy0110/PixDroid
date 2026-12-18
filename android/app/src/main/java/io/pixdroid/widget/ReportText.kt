@@ -54,7 +54,7 @@ fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
         out += ReportLine(title, true, accent = a)
         items.forEach { out += ReportLine(it, false, accent = a) }
     }
-    b.weather?.let { w ->
+    if ("weather" in b.cards) b.weather?.let { w ->
         val sky = io.pixdroid.brief.skyFor(w.code, w.day)
         block(
             "${sky.emoji} Weather",
@@ -66,13 +66,13 @@ fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
             ).filter { it.isNotBlank() && !it.endsWith(": ") },
         )
     }
-    if (b.calendarAllowed) {
+    if ("schedule" in b.cards) if (b.calendarAllowed) {
         block("📅 ${b.scheduleTitle}", if (b.events.isEmpty()) listOf("Nothing planned") else b.events.map { "${it.time}  ${it.title}" })
     } else block("📅 ${b.scheduleTitle}", listOf("Allow calendar access in PixDroid"))
-    b.alarm?.let { (t, d) -> block("⏰ Next alarm", listOf("$t · $d")) }
-    block("✅ Reminders", b.reminders.map { (t, w) -> "$t · $w" })
-    if (b.notificationCount > 0) block("🔔 Notifications", listOf("${b.notificationCount} in 12 h", b.notifications))
-    val recap = b.recap?.let { reportLines(it) }.orEmpty().filter { !it.hero }
+    if ("alarm" in b.cards) b.alarm?.let { (t, d) -> block("⏰ Next alarm", listOf("$t · $d")) }
+    if ("reminders" in b.cards) block("✅ Reminders", b.reminders.map { (t, w) -> "$t · $w" })
+    if ("notifications" in b.cards && b.notificationCount > 0) block("🔔 Notifications", listOf("${b.notificationCount} in 12 h", b.notifications))
+    val recap = if ("recap" in b.cards) b.recap?.let { reportLines(it) }.orEmpty().filter { !it.hero } else emptyList()
     if (recap.isNotEmpty()) {
         out += ReportLine("✨ Recap", true, accent = accentFor("recap"))
         recap.take(8).forEach { out += ReportLine(it.text, false, accent = accentFor("recap")) }

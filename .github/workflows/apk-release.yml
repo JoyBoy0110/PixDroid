@@ -69,7 +69,7 @@ jobs:
 
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleEmbeddedDebug
+        run: ./gradlew assembleEmbeddedRelease
 
       - name: Create version tag
         env:
@@ -91,7 +91,7 @@ jobs:
           STABLE: ${{ steps.sign.outputs.stable }}
         run: |
           APK="PixDroid-${VERSION}-arm64.apk"
-          cp android/app/build/outputs/apk/embedded/debug/app-embedded-debug.apk "$APK"
+          cp android/app/build/outputs/apk/embedded/release/app-embedded-release.apk "$APK"
           NOTES="PixDroid ${VERSION} (arm64). Download the APK below and install it."
           if [ "$STABLE" != "true" ]; then
             NOTES="$NOTES Signed with a temporary CI key: uninstall the previous PixDroid first, or add the signing secrets to the repo so updates install over it."

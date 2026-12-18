@@ -243,6 +243,15 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.17.0
+- **Much smaller updates.** The published APK is now the optimised release build, arm64 only, with the backend stripped: about 117 MB before, roughly a quarter of that now. It is signed with the same key, so it installs over the previous version.
+- **Daily brief settings (Preferences → Features → Daily brief).** Switch each card on or off (weather, schedule, next alarm, reminders, notifications, quick actions, recap); the Brief page, the widget and the pop-up follow.
+- **Daily brief pop-up.** Optionally, the first time you unlock your phone after the hour you pick, the brief appears over the screen once for the day. Afterwards it lives in the app and the widget. Developer options has "Test daily brief overlay".
+- **"Show me my daily brief" now gives the real brief.** Typing that (or daily review / report / recap) in the Daily review chat runs the real review instead of an improvised summary; other messages there use every tool.
+
+### 3.16.1
+- **Timestamps on every message.** A small time sits in the bottom corner of each bubble: yours at the bottom right, the assistant's at the bottom left. Today shows "11:34", yesterday "Yesterday 23:59", this week "Mon 08:00", older "1 Dec 20:15".
+
 ### 3.16.0
 - **Daily brief, in the spirit of Samsung's Now Brief.** A new page (Preferences → Daily brief, or tap the daily widget) with a big title that follows the time of day ("Good morning" … "Late night recap") and a cards-with-a-sentence layout: a **weather card** (current temperature, place, high/low, tomorrow's outlook, the rain chance for the next hours, and a 7-day forecast, blue by day and violet at night), your **schedule** (tomorrow's after 21:00), the **next alarm**, upcoming **reminders**, a **notifications digest**, **quick-action tiles** (Ask PixDroid, Set an alarm, Open calendar) and **PixDroid's recap** with a "New recap" button. Weather comes from Open-Meteo using your phone's last location; each card names its source. Without location or calendar permission the page offers an "Allow" button.
 - **Widgets and the assistant overlay follow your design.** Both home screen widgets, the assistant's answer card and control row, and the reminder alert now use the chosen design (Classic, Refined, Liquid glass, Minimal), light or dark mode and accent colour, and update the moment you change them.

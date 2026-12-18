@@ -142,6 +142,7 @@ fun MessageBubble(
                 if (cardEvents.isNotEmpty()) {
                     CalendarCard(cardEvents, Modifier.padding(top = if (shownText.isNotEmpty()) 8.dp else 0.dp))
                 }
+                val stamp = messageTimeLabel(message.timestamp)
                 if (!isUser && showMenu && message.content.isNotEmpty()) {
                     androidx.compose.foundation.layout.Row(
                         modifier = Modifier.padding(top = 6.dp),
@@ -165,6 +166,13 @@ fun MessageBubble(
                         )
                     }
                 }
+                // Small timestamp in the bottom corner: yours on the right, the assistant's on the left.
+                if (stamp.isNotEmpty()) Text(
+                    stamp,
+                    fontSize = 10.sp,
+                    color = TextPrimary.copy(alpha = 0.45f),
+                    modifier = Modifier.align(if (isUser) Alignment.End else Alignment.Start).padding(top = 4.dp),
+                )
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
