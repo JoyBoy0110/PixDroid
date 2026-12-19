@@ -90,3 +90,25 @@ func Extract(ctx context.Context, p providers.LLMProvider, model, text string, n
 	}
 	return ev, perr
 }
+
+// ExtractImage reads a picture (a ticket, a booking screenshot, a flyer, an invitation) with a vision-capable model.
+// image is a data URL ("data:image/jpeg;base64,..."); note is any text the person sent with it.
+func ExtractImage(ctx context.Context, p providers.LLMProvider, model, image, note string, now time.Time) (Event, error) {
+	if !strings.HasPrefix(image, "data:image/") {
+		return Event{}, errors.New("not an image")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	ask := "Read this picture and extract the calendar event it shows."
+	if n := strings.TrimSpace(note); n != "" {
+		ask += " The person says: " + n
+	}
+	resp, err := p.Chat(ctx, []providers.Message{
+		{Role: "system", Content: Prompt(now) + " The message is a picture: read the text in it (any language; titles may be in Hebrew). Put seat, hall, order number and similar details in details."},
+		{Role: "user", Content: ask, Media: []string{image}},
+	}, nil, model, map[string]interface{}{"temperature": 0})
+	if err != nil {
+		return Event{}, err
+	}
+	return Parse(resp.Content)
+}

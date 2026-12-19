@@ -106,10 +106,16 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
     }
 
     /** Asks the backend whether [text] describes an event. Returns null when it does not. */
-    suspend fun extractEvent(text: String, nowLocal: String): JsonObject? {
+    suspend fun extractEvent(text: String, nowLocal: String, imageDataUrl: String? = null, fileBase64: String? = null, fileName: String = "", fileMime: String = ""): JsonObject? {
         val body = kotlinx.serialization.json.buildJsonObject {
             put("text", kotlinx.serialization.json.JsonPrimitive(text))
             put("now", kotlinx.serialization.json.JsonPrimitive(nowLocal))
+            if (imageDataUrl != null) put("image", kotlinx.serialization.json.JsonPrimitive(imageDataUrl))
+            if (fileBase64 != null) {
+                put("file", kotlinx.serialization.json.JsonPrimitive(fileBase64))
+                put("file_name", kotlinx.serialization.json.JsonPrimitive(fileName))
+                put("file_mime", kotlinx.serialization.json.JsonPrimitive(fileMime))
+            }
         }
         val resp: JsonObject = client.post("$baseUrl/api/events/extract") {
             contentType(ContentType.Application.Json)
@@ -161,6 +167,19 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
     }
 
     /** The saved mail account: {host,port,username,from,configured}. The password is never returned. */
+    /** Opens every new mail of the saved account in full and returns the events in them (see /api/mail/scan). */
+    suspend fun scanMail(sinceUid: Int, nowLocal: String): JsonObject {
+        val body = JsonObject(mapOf(
+            "since_uid" to kotlinx.serialization.json.JsonPrimitive(sinceUid),
+            "now" to kotlinx.serialization.json.JsonPrimitive(nowLocal),
+        ))
+        return client.post("$baseUrl/api/mail/scan") {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+            contentType(io.ktor.http.ContentType.Application.Json)
+            setBody(body)
+        }.ensureSuccess().body()
+    }
+
     suspend fun getEmail(): JsonObject {
         return client.get("$baseUrl/api/email") {
             if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")

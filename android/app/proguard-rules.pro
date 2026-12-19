@@ -48,3 +48,12 @@
 # Koin / ViewModels
 # ========================
 -keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
+
+# ========================
+# Vosk (offline wake word) talks to native code through JNA: keep both untouched
+# ========================
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * extends com.sun.jna.** { public *; }
+-keep class org.vosk.** { *; }
+-dontwarn com.sun.jna.**
+-dontwarn org.vosk.**

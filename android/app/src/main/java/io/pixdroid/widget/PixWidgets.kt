@@ -71,7 +71,7 @@ class PixChatWidget : AppWidgetProvider() {
     }
 }
 
-/** Big and resizable: the latest daily review, with a refresh button that asks for a new one. */
+/** Big and resizable: the latest daily brief, with a refresh button that asks for a new one. */
 class PixDailyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { manager.updateAppWidget(it, build(context, null)) }
@@ -171,26 +171,33 @@ class PixDailyWidgetService : RemoteViewsService() {
         override fun getCount() = lines.size
         override fun getViewAt(position: Int): RemoteViews {
             val l = lines.getOrNull(position) ?: return RemoteViews(context.packageName, R.layout.widget_daily_row)
+            val next = lines.getOrNull(position + 1)
+            val endOfCard = next == null || next.heading || next.hero
             val layout = when {
                 l.hero -> R.layout.widget_daily_hero
                 l.heading -> R.layout.widget_daily_head
+                endOfCard -> R.layout.widget_daily_row_end
                 else -> R.layout.widget_daily_row
             }
             val v = RemoteViews(context.packageName, layout)
             val id = R.id.widget_row_text
             v.setTextViewText(id, l.text)
             val sk = skinOf(context)
-            v.setTextColor(id, if (l.heading || l.hero) sk.text else if (sk.dark) 0xF2FFFFFF.toInt() else 0xE612131F.toInt())
-            if (l.heading && android.os.Build.VERSION.SDK_INT >= 31) {
-                // The card title takes the section colour (Now Brief style).
-                v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf((l.accent and 0x00FFFFFF) or (0x59 shl 24)))
+            if (l.hero) {
+                v.setTextColor(id, sk.text)
+            } else {
+                // Every section is a coloured card, like the Brief page: heading on top, rows below.
+                val tint = (if (l.accent != 0) l.accent else 0xFF3B82F6.toInt()).let { (it and 0x00FFFFFF) or (0xE6 shl 24) }
+                v.setTextColor(id, 0xFFFFFFFF.toInt())
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(tint))
+                } else v.setInt(R.id.widget_row_card, "setBackgroundColor", tint)
             }
-            if (!l.heading && !l.hero && l.accent != 0) v.setInt(R.id.widget_row_dot, "setBackgroundColor", l.accent)
             v.setOnClickFillInIntent(id, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_BRIEF, true))
             return v
         }
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 3
+        override fun getViewTypeCount() = 4
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = true
     }

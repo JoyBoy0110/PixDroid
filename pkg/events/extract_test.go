@@ -1,9 +1,12 @@
 package events
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 func TestParseAcceptsFencedJSON(t *testing.T) {
@@ -34,3 +37,31 @@ func TestPromptHasToday(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+
+func TestExtractImageSendsThePictureAndReadsTheEvent(t *testing.T) {
+	p := &visionProvider{reply: `{"is_event":true,"title":"Avengers: Doomsday","start":"2026-12-18T21:00","end":"","location":"Cinema City Rishon LeZion","details":"Hall 13, row 14, seat 1"}`}
+	e, err := ExtractImage(context.Background(), p, "m", "data:image/jpeg;base64,AAAA", "", time.Date(2026, 12, 18, 16, 0, 0, 0, time.UTC))
+	if err != nil || !e.IsEvent || e.Details != "Hall 13, row 14, seat 1" {
+		t.Fatalf("%+v %v", e, err)
+	}
+	if len(p.media) != 1 || p.media[0] != "data:image/jpeg;base64,AAAA" {
+		t.Fatalf("picture not sent: %v", p.media)
+	}
+	if _, err := ExtractImage(context.Background(), p, "m", "not an image", "", time.Now()); err == nil {
+		t.Fatal("expected an error for a non-image")
+	}
+}
+
+type visionProvider struct {
+	reply string
+	media []string
+}
+
+func (v *visionProvider) Chat(_ context.Context, msgs []providers.Message, _ []providers.ToolDefinition, _ string, _ map[string]interface{}) (*providers.LLMResponse, error) {
+	for _, m := range msgs {
+		v.media = append(v.media, m.Media...)
+	}
+	return &providers.LLMResponse{Content: v.reply}, nil
+}
+
+func (v *visionProvider) GetDefaultModel() string { return "m" }

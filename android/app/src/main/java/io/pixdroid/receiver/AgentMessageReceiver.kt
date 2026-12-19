@@ -46,7 +46,7 @@ class AgentMessageReceiver : BroadcastReceiver(), KoinComponent {
                         ?: "default"
                     conversationDao.insertIfAbsent(
                         io.pixdroid.core.data.local.entity.ConversationEntity(
-                            target, if (target == "daily-review") "Daily review" else "", false, now, now
+                            target, if (target == "daily-review") "Daily brief" else "", false, now, now
                         )
                     )
                     messageDao.insert(MessageMapper.toEntity(msg, target))

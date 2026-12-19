@@ -538,7 +538,10 @@ func gatewayCmd() {
 		if mgr, ok := provider.(*providers.Manager); ok {
 			gwServer.SetModels(mgr)
 		}
-		gwServer.SetEventExtractor(func(ctx context.Context, text string, now time.Time) (events.Event, error) {
+		gwServer.SetEventExtractor(func(ctx context.Context, text, image string, now time.Time) (events.Event, error) {
+			if image != "" {
+				return events.ExtractImage(ctx, provider, cfg.LLM.Model, image, text, now)
+			}
 			return events.Extract(ctx, provider, cfg.LLM.Model, text, now)
 		})
 		gwServer.SetTranslator(func(ctx context.Context, text, from, to string) (string, error) {
@@ -630,7 +633,7 @@ func gatewayCmd() {
 				ws.ReviewPrompt = reviewPrompt
 			}
 		}
-		// The review always lands in its own "Daily review" chat in the app.
+		// The review always lands in its own "Daily brief" chat in the app.
 		reviewChat := func(chatID string) string {
 			if i := strings.Index(chatID, "#"); i >= 0 {
 				chatID = chatID[:i]
@@ -641,7 +644,7 @@ func gatewayCmd() {
 		dailyReview.Handle = func(prompt string) (string, error) {
 			channel, chatID := agentLoop.LastMainChannel()
 			if channel == "" || chatID == "" {
-				return "", fmt.Errorf("no app session to deliver the daily review to yet")
+				return "", fmt.Errorf("no app session to deliver the daily brief to yet")
 			}
 			if !dailyreview.ReviewGate.Try(time.Now()) {
 				return "", nil // a review was just started another way
@@ -685,7 +688,7 @@ func gatewayCmd() {
 		dailyReview.Start()
 		defer dailyReview.Stop()
 		if cfg.DailyReview.Enabled {
-			fmt.Printf("✓ Daily review scheduled for %s\n", cfg.DailyReview.Time)
+			fmt.Printf("✓ Daily brief scheduled for %s\n", cfg.DailyReview.Time)
 		}
 
 		if err := cronService.Start(); err != nil {

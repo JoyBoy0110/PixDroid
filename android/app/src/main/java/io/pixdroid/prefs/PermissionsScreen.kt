@@ -71,7 +71,7 @@ internal fun setupItems(): List<SetupItem> = buildList {
         { has(it, Manifest.permission.ACCESS_FINE_LOCATION) },
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)))
     if (Build.VERSION.SDK_INT >= 33) {
-        add(SetupItem("post", "Show notifications", "Daily review, calendar confirmations.",
+        add(SetupItem("post", "Show notifications", "Daily brief, calendar confirmations.",
             { has(it, Manifest.permission.POST_NOTIFICATIONS) }, listOf(Manifest.permission.POST_NOTIFICATIONS)))
     }
     add(SetupItem("listener", "Notification access", "Summarize notifications and spot tickets in email.",

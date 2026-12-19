@@ -87,7 +87,7 @@ fun ReviewCard(onShowReview: () -> Unit) {
         }.onFailure { status = "Could not read the backend settings yet: ${it.message}" }
     }
 
-    GlassCard("Daily review") {
+    GlassCard("Daily brief delivery") {
         Text(
             "A briefing at the time you choose, delivered to its own chat. Weather uses your phone's location " +
                 "(or the city below). Calendar and notification sections need those tool categories enabled.",

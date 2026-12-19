@@ -13,7 +13,7 @@ import (
 
 // DefaultPrompt is used when the config does not set one. It relies on the calendar and
 // notification tools, so those categories must be enabled for a full briefing.
-const DefaultPrompt = `Daily review. Do these with your tools, then write one short briefing (under 150 words):
+const DefaultPrompt = `Daily brief. Do these with your tools, then write one short briefing (under 150 words):
 1. Today's calendar: list today's events in time order and point out conflicts or long gaps.
 2. Notifications: read notifications from roughly the last 12 hours and mention only what matters, grouped by app. Skip ads and chatter.
 3. Reminders: check long-term memory for anything due or relevant today.
@@ -82,7 +82,7 @@ func (s *Service) Tick() {
 	}
 	text, err := s.Handle(prompt)
 	if err != nil {
-		logger.ErrorCF("dailyreview", "Daily review failed", map[string]interface{}{"error": err.Error()})
+		logger.ErrorCF("dailyreview", "Daily brief failed", map[string]interface{}{"error": err.Error()})
 		return
 	}
 	if strings.TrimSpace(text) != "" && s.Send != nil {

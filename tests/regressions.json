@@ -996,5 +996,41 @@
     "cause": "Brief cards could not be switched off, there was no once-a-day pop-up, and the published APK was the 117 MB debug build.",
     "expect": "Cards follow the toggles; the pop-up is due once per day after the chosen hour (BriefPopupTest); the published APK is the minified arm64 release build.",
     "selftest": "mail_events"
+  },
+  {
+    "id": "brief-cards-and-naming",
+    "version": "3.17.1",
+    "type": "feature",
+    "title": "Coloured brief cards, daily brief naming, wake-up under Assistant",
+    "cause": "Brief cards and widget rows looked like plain text; the feature was called daily report/review in places; a stray memory warning became the recap. The minified release build also stripped Vosk/JNA, so the wake word stopped working.",
+    "expect": "Every brief section is a coloured card in the app and the widget; the app says daily brief everywhere; the recap ignores warning messages. proguard keeps org.vosk and com.sun.jna so 'hey pix' still works in the release APK.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "calendar-from-picture",
+    "version": "3.18.0",
+    "type": "feature",
+    "title": "Add events to the calendar from a picture",
+    "cause": "Mail-to-calendar only understood text, so a ticket screenshot could not become an event.",
+    "expect": "A shared or picked picture is sent to the vision model and the event on it (title, time, place, seat) is added to the calendar.",
+    "go_test": "TestExtractImageSendsThePictureAndReadsTheEvent"
+  },
+  {
+    "id": "read-email-tool",
+    "version": "3.19.0",
+    "type": "feature",
+    "title": "Assistant reads full emails and opens attachments",
+    "cause": "The assistant could only send mail; it could not read the inbox, a whole email, or a file that came with it.",
+    "expect": "read_email lists mail (with ids) and returns a whole email by id; open_email_attachment reads PDF/Word/text/ics and shows pictures; shared files are read into events (TestParseFullFindsTextAndAttachments, docread tests).",
+    "go_test": "TestParseFullFindsTextAndAttachments"
+  },
+  {
+    "id": "mail-notification-opens-whole-mail",
+    "version": "3.19.0",
+    "type": "feature",
+    "title": "A mail notification opens the whole mail and checks it for events",
+    "cause": "Only the notification text was checked, so details in the mail body, attached documents or pictures were missed.",
+    "expect": "With a saved mail account, each new mail is opened in full (text, documents, pictures) and its events are returned (TestScanOneMailReadsTextDocumentsAndPictures).",
+    "go_test": "TestScanOneMailReadsTextDocumentsAndPictures"
   }
 ]

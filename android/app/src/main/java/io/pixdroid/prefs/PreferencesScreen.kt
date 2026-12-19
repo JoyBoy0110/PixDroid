@@ -179,8 +179,7 @@ fun PreferencesScreen(
             MenuRow("Daily brief", icon = "🌅", tint = 0xFFF97316, subtitle = "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
             MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
             MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
-            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "Models, personality, memory") { onOpenSection("assistant") }
-            MenuRow("Voice and wake-up", icon = "🎙️", tint = 0xFFF59E0B, subtitle = "Wake-up names, offline languages") { onOpenSection("voice") }
+            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "Models, personality, memory, wake-up") { onOpenSection("assistant") }
             MenuRow("Features", icon = "⚡", tint = 0xFF3B82F6, subtitle = "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
             MenuRow("Defaults and storage", icon = "📁", tint = 0xFF22C55E, subtitle = "Calendar, default apps, storage folder") { onOpenSection("defaults") }
             MenuRow("You and accounts", icon = "👤", tint = 0xFF14B8A6, subtitle = "Your name, connected accounts, email sending") { onOpenSection("accounts") }
@@ -283,7 +282,7 @@ fun PreferencesScreen(
         }
         }
 
-        if (section == "voice") {
+        if (section == "assistant") {
         GlassCard("Wake-up names") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -442,8 +441,8 @@ fun PreferencesScreen(
         GlassCard("Email to calendar") {
             var mailOn by remember { mutableStateOf(prefs.mailEvents) }
             Text(
-                "When an email notification looks like a ticket, booking or invitation, add it to your calendar and tell you. " +
-                    "Needs notification access and calendar permission. Only the notification text is sent to your AI model.",
+                "When a mail notification arrives, PixDroid opens the whole mail (text, attached documents and pictures) from the mail account you saved under You and accounts, and adds any ticket, booking, appointment or invitation to your calendar. " +
+                    "Without a saved account it only reads the notification text. Needs notification access and calendar permission. Mail content is sent to your AI model (pictures need a vision model).",
                 color = TextPrimary
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -460,7 +459,38 @@ fun PreferencesScreen(
                     mailBusy = false
                 }
             }) { Text(if (mailBusy) "Testing..." else "Test with a sample email") }
+            val pickPicture = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+                if (uri != null) {
+                    mailBusy = true; mailResult = "Reading the picture…"
+                    mailScope.launch {
+                        mailResult = io.pixdroid.assistant.MailEvents.fromImage(context, uri)
+                        mailBusy = false
+                    }
+                }
+            }
+            OutlinedButton(enabled = !mailBusy, onClick = {
+                mailBusy = true; mailResult = "Checking your mailbox…"
+                mailScope.launch {
+                    mailResult = io.pixdroid.assistant.MailEvents.scanMailbox(context) ?: "Add your mail account first (You and accounts > Email)."
+                    mailBusy = false
+                }
+            }) { Text("Check my mailbox now") }
+            OutlinedButton(enabled = !mailBusy, onClick = { pickPicture.launch("image/*") }) { Text("Read a picture (ticket, screenshot)") }
+            val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+                if (uri != null) {
+                    mailBusy = true; mailResult = "Reading the file…"
+                    mailScope.launch {
+                        mailResult = io.pixdroid.assistant.MailEvents.fromFile(context, uri)
+                        mailBusy = false
+                    }
+                }
+            }
+            OutlinedButton(enabled = !mailBusy, onClick = { pickFile.launch("*/*") }) { Text("Read a file (PDF, Word, text, invite)") }
             mailResult?.let { Text(it, color = TextTertiary, style = MaterialTheme.typography.bodySmall) }
+            Text(
+                "You can also share any picture or file (PDF, Word, text, calendar invite) to PixDroid: it reads the event in it and adds it to your calendar. Ask the assistant to go through your mail and it can open full emails and their attachments too. It needs a model that can see images (set a vision model in Assistant > Models if yours cannot).",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall
+            )
             Text(
                 "The test pretends an email says \"a meeting with me tomorrow at 5 pm\" and adds it to your calendar. " +
                     "Also see Self-test > mail_events for notification access and permissions.",

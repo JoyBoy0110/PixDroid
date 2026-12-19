@@ -22,7 +22,7 @@ type Server struct {
 	translator func(ctx context.Context, text, from, to string) (string, error)
 	routines   *routines.Store
 	models     ModelController
-	extractor  func(ctx context.Context, text string, now time.Time) (events.Event, error)
+	extractor  func(ctx context.Context, text, image string, now time.Time) (events.Event, error)
 }
 
 // NewServer creates a new Gateway HTTP server.
@@ -40,7 +40,7 @@ func (s *Server) SetTranslator(fn func(ctx context.Context, text, from, to strin
 }
 
 // SetEventExtractor installs the function behind POST /api/events/extract.
-func (s *Server) SetEventExtractor(fn func(ctx context.Context, text string, now time.Time) (events.Event, error)) {
+func (s *Server) SetEventExtractor(fn func(ctx context.Context, text, image string, now time.Time) (events.Event, error)) {
 	s.extractor = fn
 }
 
@@ -57,6 +57,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/debug/tools", s.authMiddleware(s.handleDebugTools))
 	mux.HandleFunc("POST /api/debug/clear", s.authMiddleware(s.handleDebugClear))
 	mux.HandleFunc("POST /api/events/extract", s.authMiddleware(s.handleExtractEvent))
+	mux.HandleFunc("POST /api/mail/scan", s.authMiddleware(s.handleMailScan))
 	mux.HandleFunc("GET /api/models", s.authMiddleware(s.handleGetModels))
 	mux.HandleFunc("PUT /api/models", s.authMiddleware(s.handlePutModels))
 	mux.HandleFunc("POST /api/models/activate", s.authMiddleware(s.handleActivateModel))

@@ -16,6 +16,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.koin.core.context.GlobalContext
@@ -70,16 +72,60 @@ object MailEvents {
 
     fun onNotification(context: Context, n: CapturedNotification) {
         val prefs = PixPrefs.from(context)
-        if (!prefs.mailEvents || !MailFilter.isCandidate(n.packageName, n.title, n.text)) return
+        if (!prefs.mailEvents || n.packageName !in MailFilter.MAIL_APPS) return
+        val candidate = MailFilter.isCandidate(n.packageName, n.title, n.text)
         val id = "${n.packageName}|${n.title}|${n.text}".hashCode().toString()
         synchronized(seen) {
             if (!seen.add(id)) return
             if (seen.size > 200) seen.remove(seen.first())
         }
         scope.launch {
-            try { process(context.applicationContext, n) }
+            try {
+                val app = context.applicationContext
+                // A saved mail account means the whole mail is opened (text, documents, pictures); the notification text is the fallback.
+                if (scanMailbox(app, delayMs = 8000, retry = true) == null && candidate) process(app, n)
+            }
             catch (t: Throwable) { AppLog.add("mail", "failed: ${t.javaClass.simpleName}: ${t.message}") }
         }
+    }
+
+    private val scanLock = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Opens the new mails of the saved mail account in full and adds the events in them to the calendar.
+     * Returns a one-line result, or null when no mail account is set up (the caller falls back to the notification text).
+     */
+    suspend fun scanMailbox(context: Context, delayMs: Long = 0, retry: Boolean = false): String? = scanLock.withLock {
+        val prefs = PixPrefs.from(context)
+        val api: ConfigApiClient = GlobalContext.get().get()
+        val configured = runCatching { api.getEmail()["configured"]?.jsonPrimitive?.content == "true" }.getOrDefault(false)
+        if (!configured) return null
+        if (delayMs > 0) kotlinx.coroutines.delay(delayMs) // the mail needs a moment to reach the server
+        val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date())
+        suspend fun once(): kotlinx.serialization.json.JsonObject? =
+            runCatching { api.scanMail(prefs.mailLastUid, now) }
+                .onFailure { AppLog.add("mail", "mailbox scan failed: ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
+        var r = once() ?: return "could not read the mailbox (see Debug > Log); Gmail needs an app password and IMAP switched on"
+        if (retry && (r["scanned"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0) == 0 && prefs.mailLastUid > 0) {
+            kotlinx.coroutines.delay(40_000)
+            r = once() ?: return "could not read the mailbox (see Debug > Log)"
+        }
+        // First ever scan triggered by a real mail notification: that newest mail is the one to check.
+        if (retry && r["baseline"]?.jsonPrimitive?.content == "true") {
+            val top = r["max_uid"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+            if (top > 0) { prefs.mailLastUid = top - 1; r = once() ?: return "could not read the mailbox (see Debug > Log)" }
+        }
+        val max = r["max_uid"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+        if (max > prefs.mailLastUid) prefs.mailLastUid = max
+        if (r["baseline"]?.jsonPrimitive?.content == "true") {
+            AppLog.add("mail", "mailbox scan: starting point set")
+            return "starting point set: from now on every new mail is opened and checked for events"
+        }
+        val evs = (r["events"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        val scanned = r["scanned"]?.jsonPrimitive?.content ?: "0"
+        AppLog.add("mail", "mailbox scan: $scanned new mail(s) opened, ${evs.size} event(s) found")
+        if (evs.isEmpty()) return "opened $scanned new mail(s), no events in them"
+        evs.joinToString("; ") { addEvent(context, it, "an email") }
     }
 
     /** Runs the whole pipeline on a made-up email, so the user can see it work (or why it does not). Returns a one-line result. */
@@ -94,6 +140,55 @@ object MailEvents {
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date())
         val ev: JsonObject = api.extractEvent("From: ${n.appLabel}\nSubject: ${n.title}\n${n.text}", now)
             ?: run { AppLog.add("mail", "not an event: \"${n.title.take(40)}\""); return "the model said this is not an event, or could not be reached (see Debug > Log)" }
+        return addEvent(context, ev, "an email notification (${n.appLabel})")
+    }
+
+    /**
+     * Reads a picture (a ticket, a booking screenshot, an invitation) with the vision model and adds the event it shows.
+     * Returns a one-line result for the screen.
+     */
+    suspend fun fromImage(context: Context, uri: android.net.Uri, note: String = ""): String {
+        val app = context.applicationContext
+        return try {
+            val dataUrl = withContext(Dispatchers.IO) { ImageData.toDataUrl(app, uri) }
+                ?: return "could not read that picture"
+            val api: ConfigApiClient = GlobalContext.get().get()
+            val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date())
+            val ev = api.extractEvent(note, now, dataUrl)
+                ?: run { AppLog.add("mail", "picture: no event found"); return "no event found in that picture, or the vision model could not be reached (see Debug > Log)" }
+            addEvent(app, ev, "a picture")
+        } catch (t: Throwable) {
+            AppLog.add("mail", "picture failed: ${t.javaClass.simpleName}: ${t.message}")
+            "failed: ${t.javaClass.simpleName}: ${t.message}"
+        }
+    }
+
+    /** Reads a shared or picked file (PDF, Word, text, calendar invite, picture) and adds the event in it. */
+    suspend fun fromFile(context: Context, uri: android.net.Uri, note: String = ""): String {
+        val app = context.applicationContext
+        val mime = app.contentResolver.getType(uri).orEmpty()
+        if (mime.startsWith("image/")) return fromImage(app, uri, note)
+        return try {
+            val (name, bytes) = withContext(Dispatchers.IO) {
+                val n = app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
+                val data = app.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                n to data
+            }
+            if (bytes.isEmpty()) return "could not read that file"
+            if (bytes.size > 10 * 1024 * 1024) return "that file is too big (10 MB at most)"
+            val api: ConfigApiClient = GlobalContext.get().get()
+            val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date())
+            val ev = api.extractEvent(note, now, null, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), name, mime)
+                ?: run { AppLog.add("mail", "file $name: no event found"); return "no event found in $name, or it could not be read (see Debug > Log)" }
+            addEvent(app, ev, "a file ($name)")
+        } catch (t: Throwable) {
+            AppLog.add("mail", "file failed: ${t.javaClass.simpleName}: ${t.message}")
+            "failed: ${t.javaClass.simpleName}: ${t.message}"
+        }
+    }
+
+    private fun addEvent(context: Context, ev: JsonObject, source: String): String {
         val title = ev["title"]?.jsonPrimitive?.content.orEmpty()
         val start = MailFilter.parseLocal(ev["start"]?.jsonPrimitive?.content)
             ?: run { AppLog.add("mail", "no usable start time for \"$title\""); return "no usable start time" }
@@ -128,7 +223,7 @@ object MailEvents {
             }
             if (location.isNotBlank()) put(CalendarContract.Events.EVENT_LOCATION, location)
             val details = ev["details"]?.jsonPrimitive?.content.orEmpty()
-            put(CalendarContract.Events.DESCRIPTION, (if (details.isBlank()) "" else details + "\n\n") + "Added by PixDroid from an email notification (${n.appLabel}).")
+            put(CalendarContract.Events.DESCRIPTION, (if (details.isBlank()) "" else details + "\n\n") + "Added by PixDroid from $source.")
         }
         val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
         val whenText = SimpleDateFormat(if (allDay) "EEE d MMM" else "EEE d MMM, HH:mm", Locale.getDefault()).format(Date(start))

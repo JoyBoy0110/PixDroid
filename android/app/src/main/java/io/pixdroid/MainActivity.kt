@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
         openReviewIfAsked(intent)
     }
 
-    /** The daily report widget opens the report's own chat. */
+    /** The daily brief widget opens the report's own chat. */
     private fun openReviewIfAsked(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_BRIEF, false) == true) {
             intent.removeExtra(io.pixdroid.widget.PixDailyWidget.EXTRA_OPEN_BRIEF)

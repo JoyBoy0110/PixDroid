@@ -1,6 +1,6 @@
 package io.pixdroid.widget
 
-/** One displayed line of the daily report. */
+/** One displayed line of the daily brief. */
 data class ReportLine(val text: String, val heading: Boolean, val hero: Boolean = false, val accent: Int = 0)
 
 /** Card colour of a section, from its title (English words or its emoji): weather blue, today purple, notifications amber, reminders green, music pink. */

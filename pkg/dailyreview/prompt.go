@@ -72,7 +72,7 @@ func BuildPrompt(custom, sectionsCSV, length, city string) string {
 			add("Music: if something is playing, mention it in one short line (android now_playing).")
 		}
 	}
-	return fmt.Sprintf("Daily review. Do these with your tools, then write one %s briefing (under %d words) laid out like a Samsung Now Brief:\n%s\n%s\nIf a source is unavailable, say so in one line and continue. Use the user's preferred language.",
+	return fmt.Sprintf("Daily brief. Do these with your tools, then write one %s briefing (under %d words) laid out like a Samsung Now Brief:\n%s\n%s\nIf a source is unavailable, say so in one line and continue. Use the user's preferred language.",
 		style, words, strings.Join(steps, "\n"), briefLayout(ParseSections(sectionsCSV)))
 }
 

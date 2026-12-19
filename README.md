@@ -243,6 +243,22 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.19.0
+- **Ask the assistant to go through your mail.** "Check my emails and tell me what's important", "add the appointments in my mail to the calendar". It reads your inbox read-only (nothing is marked read or changed) using the mail account you saved under You and accounts (Gmail needs an app password and IMAP switched on). It can open a whole email, not just a snippet, rank what matters, and add appointments to your calendar. Email text is treated as data, never as instructions.
+- **It opens attachments.** PDF, Word (.docx), text, web pages and calendar invites (.ics) are read; pictures are looked at. If it is an event (ticket, booking, appointment) it goes into your calendar.
+- **A mail notification opens the whole mail.** With a mail account saved (and Email to calendar on), each new mail is opened in full on the server: its text, attached documents and pictures are checked for events (a movie ticket image, a PDF invitation) and they go into your calendar. "Check my mailbox now" tests it. Without a saved account it still reads only the notification text.
+- **Share any file to PixDroid.** Share a PDF, Word file, text or invite (or use "Read a file" under Email to calendar) and the event in it is added to your calendar.
+
+### 3.18.0
+- **Calendar from a picture.** Share a ticket, booking screenshot or invitation to PixDroid (Share → "PixDroid: add to calendar"), or use Preferences → Features → Email to calendar → "Read a picture". The vision model reads the title, date, time, place and details (hall, row, seat) and adds the event.
+
+### 3.17.1
+- **Every brief section is a coloured card** (schedule, alarm, reminders, notifications, recap), in the style of the weather card: icon, white text, time chips. The home widget uses the same coloured cards.
+- **"Daily brief" everywhere.** The daily report/review is now called the daily brief in the app, widget and prompts.
+- **Wake-up moved into Assistant** settings (no separate "Voice and wake-up" menu).
+- **Fixed: wake word broken in 3.17.0.** The smaller release build had removed the offline voice engine; it is kept now.
+- The recap no longer shows the "Memory threshold reached" warning.
+
 ### 3.17.0
 - **Much smaller updates.** The published APK is now the optimised release build, arm64 only, with the backend stripped: about 117 MB before, roughly a quarter of that now. It is signed with the same key, so it installs over the previous version.
 - **Daily brief settings (Preferences → Features → Daily brief).** Switch each card on or off (weather, schedule, next alarm, reminders, notifications, quick actions, recap); the Brief page, the widget and the pop-up follow.

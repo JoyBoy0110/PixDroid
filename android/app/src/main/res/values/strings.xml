@@ -78,5 +78,5 @@
     <!-- Calendar Picker -->
     <string name="calendar_picker_title">Select Calendar</string>
     <string name="widget_chat_desc">Ask PixDroid: the pixel character and a chat line</string>
-    <string name="widget_daily_desc">Your latest daily report, with a refresh button</string>
+    <string name="widget_daily_desc">Your daily brief, with a refresh button</string>
 </resources>

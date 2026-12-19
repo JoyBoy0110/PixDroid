@@ -69,7 +69,7 @@ type wsOutgoing struct {
 	Conversation string `json:"conversation,omitempty"`
 }
 
-// DailyReviewConversation is the chat ID the daily review is delivered to.
+// DailyReviewConversation is the chat ID the daily brief is delivered to.
 const DailyReviewConversation = "daily-review"
 
 // WebSocketChannel is a server-side WebSocket channel that accepts
@@ -90,7 +90,7 @@ type WebSocketChannel struct {
 	// OnStop cancels the running request of a chat (the app's Stop button).
 	OnStop func(chatID string)
 
-	// ReviewPrompt builds the daily review prompt for the app's "Send now" button.
+	// ReviewPrompt builds the daily brief prompt for the app's "Send now" button.
 	ReviewPrompt func() string
 }
 
@@ -423,12 +423,12 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		}
 		targetChat := chatID
 		conv := cleanConversation(incoming.Conversation)
-		// Typing "show me my daily brief" in the Daily review chat asks for the real review, not an improvised summary.
+		// Typing "show me my daily brief" in the Daily brief chat asks for the real review, not an improvised summary.
 		if incoming.Type == "" && conv == DailyReviewConversation && asksForDailyBrief(content) {
 			incoming.Type = "daily_review"
 		}
 		if incoming.Type == "daily_review" {
-			// "Send now" from the app: run the review prompt inside the Daily review chat.
+			// "Send now" from the app: run the review prompt inside the Daily brief chat.
 			if c.ReviewPrompt == nil || !dailyreview.ReviewGate.Try(time.Now()) {
 				continue
 			}

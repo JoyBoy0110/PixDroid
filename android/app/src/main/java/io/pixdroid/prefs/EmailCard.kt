@@ -79,9 +79,9 @@ fun EmailCard() {
         )
     )
 
-    GlassCard("Email (send for me)") {
+    GlassCard("Email (send and read for me)") {
         Text(
-            "Lets PixDroid really send email from your own account when you say \"send an email to…\". " +
+            "Lets PixDroid send email from your own account (\"send an email to…\") and read your recent inbox (\"go through my mails, what is important?\", \"add my appointments to the calendar\"). Reading is read-only and needs IMAP switched on in your mail settings. " +
                 if (configured) "A mail account is set up." else "Not set up yet.",
             color = TextPrimary
         )

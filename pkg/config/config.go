@@ -99,7 +99,7 @@ type Config struct {
 	Gateway     GatewayConfig     `json:"gateway" label:"Gateway"`
 	Tools       ToolsConfig       `json:"tools" label:"Tool Settings"`
 	Heartbeat   HeartbeatConfig   `json:"heartbeat" label:"Heartbeat"`
-	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Review"`
+	DailyReview DailyReviewConfig `json:"daily_review" label:"Daily Brief"`
 	// FastActions answers simple successful device actions from the tool result, skipping a model call.
 	FastActions bool `json:"fast_actions" label:"Fast Actions" env:"PIXDROID_FAST_ACTIONS"`
 	// UserName is what the assistant should call the user. Set from the app's Account settings.

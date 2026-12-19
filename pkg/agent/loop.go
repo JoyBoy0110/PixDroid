@@ -120,6 +120,8 @@ func createToolRegistry(workspace string, restrict bool, cfg *config.Config, msg
 	registry.Register(tools.NewWebFetchTool(50000))
 	registry.Register(tools.NewWeatherTool())
 	registry.Register(tools.NewEmailTool(cfg))
+	registry.Register(tools.NewReadEmailTool(cfg))
+	registry.Register(tools.NewOpenAttachmentTool(cfg))
 
 	// Android device control tool
 	sendCallbackWithType := func(channel, chatID, content, msgType string) error {
@@ -1882,15 +1884,15 @@ func errLocale(m bus.InboundMessage) string {
 	return "en"
 }
 
-// isDailyReview is the app's "Daily review" chat. Its answer is a briefing written by the model from
+// isDailyReview is the app's "Daily brief" chat. Its answer is a briefing written by the model from
 // several tools, so the fast lane (reply straight from one tool result) must never answer it.
 func isDailyReview(opts processOptions) bool {
 	// Only the review prompt itself: anything else typed in that chat is ordinary conversation with every tool.
-	return strings.HasPrefix(opts.UserMessage, "Daily review.") &&
+	return strings.HasPrefix(opts.UserMessage, "Daily brief.") &&
 		(strings.HasSuffix(opts.SessionKey, "#daily-review") || strings.HasSuffix(opts.ChatID, "#daily-review"))
 }
 
-// dailyReviewCategories are the android action groups the daily review reads from.
+// dailyReviewCategories are the android action groups the daily brief reads from.
 var dailyReviewCategories = []string{"calendar", "notifications", "navigation", "media", "alarm"}
 
 func keepTools(defs []providers.ToolDefinition, names ...string) []providers.ToolDefinition {

@@ -27,6 +27,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_CAL_NAME, null)
         set(v) = sp.edit { if (v == null) remove(KEY_CAL_NAME) else putString(KEY_CAL_NAME, v) }
 
+    /** Newest mail (IMAP uid) already checked for events; 0 until the first scan sets the starting point. */
+    var mailLastUid: Int
+        get() = sp.getInt("mail_last_uid", 0)
+        set(v) = sp.edit { putInt("mail_last_uid", v) }
+
     /** Watch email notifications and add tickets/invitations to the calendar (off until the user opts in). */
     var mailEvents: Boolean
         get() = sp.getBoolean("mail_events", false)

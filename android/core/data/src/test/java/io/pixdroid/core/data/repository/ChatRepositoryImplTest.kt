@@ -164,7 +164,7 @@ class ChatRepositoryImplTest {
             coEvery { messageDao.insert(capture(slot)) } returns Unit
             incomingMessages.emit(WsOutgoing(content = "Good morning", conversation = "daily-review"))
             assertEquals("daily-review", slot.captured.conversationId)
-            coVerify { conversationDao.insertIfAbsent(match { it.id == "daily-review" && it.title == "Daily review" }) }
+            coVerify { conversationDao.insertIfAbsent(match { it.id == "daily-review" && it.title == "Daily brief" }) }
         }
 
         @Test
