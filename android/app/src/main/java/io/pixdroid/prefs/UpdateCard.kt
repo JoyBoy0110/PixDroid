@@ -4,6 +4,12 @@ import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +39,9 @@ fun UpdateCard() {
     var busy by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val current = remember { Updater.currentVersion(context) }
+    var news by remember { mutableStateOf<List<ChangelogEntry>>(emptyList()) }
+    var all by remember { mutableStateOf<List<ChangelogEntry>?>(null) }
+    var showAll by remember { mutableStateOf(false) }
 
     fun downloadAndInstall(i: UpdateInfo) {
         if (!Updater.canInstall(context)) {
@@ -53,6 +62,10 @@ fun UpdateCard() {
     GlassCard("App update") {
         Text("Installed: $current. Updating installs over the app and keeps your chats, models and settings.", color = TextPrimary)
         info?.let { Text("New version ${it.version} is available.", color = TextPrimary) }
+        if (news.isNotEmpty()) {
+            Text("What changed since $current", color = TextPrimary, fontWeight = FontWeight.Bold)
+            ChangelogList(news, current)
+        }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val i = info
@@ -61,12 +74,33 @@ fun UpdateCard() {
                 busy = true; status = "Checking…"
                 scope.launch {
                     runCatching { Updater.check(context) }
-                        .onSuccess { info = it; status = if (it == null) "You have the latest version." else "" }
+                        .onSuccess {
+                            info = it; status = if (it == null) "You have the latest version." else ""
+                            news = emptyList()
+                            if (it != null) scope.launch {
+                                val merged = Changelog.merge(Changelog.online(), Changelog.bundled(context))
+                                news = Changelog.between(merged, current, it.version)
+                            }
+                        }
                         .onFailure { status = "Could not check: ${it.message}" }
                     busy = false
                 }
             }) { Text("Check for updates") }
+            OutlinedButton(onClick = {
+                showAll = true
+                scope.launch { all = Changelog.merge(Changelog.online(), Changelog.bundled(context)) }
+            }) { Text("Changelog") }
         }
+    }
+
+    if (showAll) {
+        val list = all ?: Changelog.bundled(context)
+        AlertDialog(
+            onDismissRequest = { showAll = false },
+            title = { Text("Changelog") },
+            text = { Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { ChangelogList(list, current) } },
+            confirmButton = { TextButton(onClick = { showAll = false }) { Text("Close") } },
+        )
     }
 
     GlassCard("Fresh start") {
@@ -90,4 +124,19 @@ fun UpdateCard() {
 
 private fun wipeAppData(context: Context) {
     (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData()
+}
+
+/** Versions newest first, each with its bullet lines; the installed version is marked. */
+@Composable
+private fun ChangelogList(entries: List<ChangelogEntry>, current: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        entries.forEach { e ->
+            Text(
+                e.version + if (e.version == current) "  (installed)" else "",
+                fontWeight = FontWeight.Bold, color = TextPrimary,
+            )
+            if (e.notes.isEmpty()) Text("No notes for this version.", color = TextSecondary)
+            e.notes.forEach { Text(Changelog.styled("• $it"), color = TextSecondary) }
+        }
+    }
 }

@@ -707,7 +707,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		opts.NoHistory = true // each report stands alone; old reports only bloat the request (413 on small plans)
 	}
 	if !opts.NoHistory {
-		history = al.sessions.GetHistory(opts.SessionKey)
+		history = dropHeartbeatNoise(al.sessions.GetHistory(opts.SessionKey))
 		summary = al.sessions.GetSummary(opts.SessionKey)
 	}
 	messages := al.contextBuilder.BuildMessages(
@@ -993,7 +993,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 				// Rebuild messages with compressed history
 				// Note: We need to reload history from session manager because forceCompression changed it
-				newHistory := al.sessions.GetHistory(opts.SessionKey)
+				newHistory := dropHeartbeatNoise(al.sessions.GetHistory(opts.SessionKey))
 				newSummary := al.sessions.GetSummary(opts.SessionKey)
 
 				// Rebuild from Session History ONLY.
@@ -1990,4 +1990,20 @@ func toolThought(name string, args map[string]interface{}, locale string, failed
 		return fmt.Sprintf("%s: it failed (%s)", label, secs)
 	}
 	return fmt.Sprintf("%s: done (%s)", label, secs)
+}
+
+// dropHeartbeatNoise cleans old "HEARTBEAT_OK" replies out of the history that is sent to the model. Once a few of them
+// sit in a chat the model copies the pattern and answers normal messages with it again, so they must never be shown to it.
+func dropHeartbeatNoise(history []providers.Message) []providers.Message {
+	clean := make([]providers.Message, 0, len(history))
+	for _, m := range history {
+		if m.Role == "assistant" && strings.Contains(m.Content, "HEARTBEAT_OK") {
+			m.Content = StripHeartbeatToken(m.Content)
+			if m.Content == "" && len(m.ToolCalls) == 0 {
+				continue
+			}
+		}
+		clean = append(clean, m)
+	}
+	return clean
 }

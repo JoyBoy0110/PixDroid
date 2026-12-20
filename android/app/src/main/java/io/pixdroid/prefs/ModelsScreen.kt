@@ -141,7 +141,7 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
     }
 
     var guide by remember { mutableStateOf(false) }
-    if (guide) ModelGuideDialog(onDismiss = { guide = false }, onUse = { p ->
+    if (guide) ModelGuideDialog(onDismiss = { guide = false }, vision = vision, onUse = { p ->
         draft = ModelItem(uniqueName(p.name, items.map { it.name }), p.model, p.baseUrl)
         editing = false
         status = "Filled in ${p.name}. Paste your API key below and press Save."

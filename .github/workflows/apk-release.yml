@@ -92,7 +92,9 @@ jobs:
         run: |
           APK="PixDroid-${VERSION}-arm64.apk"
           cp android/app/build/outputs/apk/embedded/release/app-embedded-release.apk "$APK"
-          NOTES="PixDroid ${VERSION} (arm64). Download the APK below and install it."
+          NOTES="$(python3 scripts/release-notes.py "$VERSION")"
+          [ -n "$NOTES" ] || NOTES="PixDroid ${VERSION} (arm64)."
+          NOTES="$NOTES"$'\n\n'"Download the APK below and install it."
           if [ "$STABLE" != "true" ]; then
             NOTES="$NOTES Signed with a temporary CI key: uninstall the previous PixDroid first, or add the signing secrets to the repo so updates install over it."
           fi

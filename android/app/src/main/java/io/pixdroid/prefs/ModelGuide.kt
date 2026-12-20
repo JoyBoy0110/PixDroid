@@ -37,17 +37,31 @@ internal val MODEL_PROVIDERS = listOf(
     ModelProvider("Anthropic (Claude)", "Paid", "anthropic/claude-sonnet-4-6", "", "https://console.anthropic.com/settings/keys"),
 )
 
+/** Services whose models can look at pictures. A chat-only model fails or ignores the picture. */
+internal val VISION_PROVIDERS = listOf(
+    ModelProvider("Gemini", "Free tier, good at reading tickets and screenshots", "gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta/openai/", "https://aistudio.google.com/apikey", "The easiest free choice. Keep the Base URL exactly as shown."),
+    ModelProvider("OpenRouter", "Free router that picks a free model, accepts pictures", "openrouter/free", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys", "Small daily cap. The model behind it can change between requests."),
+    ModelProvider("Groq", "Free tier, very fast, vision models are in preview", "qwen/qwen3.6-27b", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Groq renames its preview vision models often: if this one stops working, copy the current name from console.groq.com/docs/vision."),
+    ModelProvider("OpenAI", "Paid", "openai/gpt-4o", "", "https://platform.openai.com/api-keys"),
+    ModelProvider("Anthropic (Claude)", "Paid", "anthropic/claude-sonnet-4-6", "", "https://console.anthropic.com/settings/keys"),
+)
+
 /** The "?" guide: services, example model names and where to get each API key. [onUse] fills the form with a service. */
 @Composable
-internal fun ModelGuideDialog(onDismiss: () -> Unit, onUse: ((ModelProvider) -> Unit)? = null) {
+internal fun ModelGuideDialog(onDismiss: () -> Unit, vision: Boolean = false, onUse: ((ModelProvider) -> Unit)? = null) {
     val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Where to get a model") },
+        title = { Text(if (vision) "Where to get a vision model" else "Where to get a model") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Create an account, make an API key, then paste it in PixDroid with the model name below. Names and free limits change, so check the service's model list if one stops working. Save several and turn on automatic swap to roll over when one hits its limit.")
-                MODEL_PROVIDERS.forEach { p ->
+                Text(
+                    if (vision)
+                        "A vision model must be able to look at pictures, so a normal chat model will not work here. Create an account, make an API key, then paste it in PixDroid with the model name below. These models are only used when a picture is involved (tickets, screenshots, pictures in emails). Save several and turn on automatic swap to roll over when one hits its limit."
+                    else
+                        "Create an account, make an API key, then paste it in PixDroid with the model name below. Names and free limits change, so check the service's model list if one stops working. Save several and turn on automatic swap to roll over when one hits its limit."
+                )
+                (if (vision) VISION_PROVIDERS else MODEL_PROVIDERS).forEach { p ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(p.name, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
                         Text(p.free)

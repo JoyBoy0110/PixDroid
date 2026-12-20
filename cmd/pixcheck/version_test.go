@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -38,5 +39,34 @@ func TestVersionBumpedWhenCodeChanged(t *testing.T) {
 			(strings.HasPrefix(f, "android/") && (strings.HasSuffix(f, ".kt") || strings.HasSuffix(f, ".xml") || strings.HasSuffix(f, ".kts"))) {
 			t.Fatalf("%s changed but VERSION is still %s (already pushed): bump VERSION or the APK is never built", f, pushed)
 		}
+	}
+}
+
+// The Updates window shows the changelog from a copy of the README sections that ships inside the app.
+// Run scripts/gen-changelog.py after editing the README.
+func TestChangelogAssetMatchesReadme(t *testing.T) {
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset, err := os.ReadFile("../../android/app/src/main/assets/changelog.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := regexp.MustCompile(`^#{1,6} `)
+	ver := regexp.MustCompile(`^### \d+\.\d+(\.\d+)?\s*$`)
+	var out []string
+	keep := false
+	for _, l := range strings.Split(string(readme), "\n") {
+		if head.MatchString(l) {
+			keep = ver.MatchString(l)
+		}
+		if keep {
+			out = append(out, l)
+		}
+	}
+	want := strings.TrimRight(strings.Join(out, "\n"), "\n") + "\n"
+	if string(asset) != want {
+		t.Fatal("android/app/src/main/assets/changelog.md is out of date: run scripts/gen-changelog.py")
 	}
 }

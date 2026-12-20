@@ -1068,5 +1068,32 @@
     "cause": "The chat and overlay only showed a fixed 'Thinking...' until the answer, and a bad-rating report did not say what the assistant did.",
     "expect": "The backend sends one 'thought' line per step (read request, model call, each tool with done/failed and seconds, writing the answer); the app keeps them under the answer, and the report includes them (TestToolThoughtSaysWhatHappenedAndHowLong).",
     "go_test": "TestToolThoughtSaysWhatHappenedAndHowLong"
+  },
+  {
+    "id": "heartbeat-ok-history",
+    "version": "3.20.1",
+    "type": "fix",
+    "title": "Old HEARTBEAT_OK replies no longer make the model say it again",
+    "cause": "Earlier HEARTBEAT_OK answers were saved in the chat history; the model saw them and copied the pattern, so it kept answering normal messages with it (sometimes doubled).",
+    "expect": "History sent to the model has every HEARTBEAT_OK removed (TestOldHeartbeatRepliesAreNeverShownToTheModelAgain).",
+    "go_test": "TestOldHeartbeatRepliesAreNeverShownToTheModelAgain"
+  },
+  {
+    "id": "changelog-in-updates",
+    "version": "3.20.1",
+    "type": "feature",
+    "title": "Updates window shows a changelog",
+    "cause": "The Updates window only said a new version exists, not what changed.",
+    "expect": "The app ships the README version sections (assets/changelog.md, kept in sync by scripts/gen-changelog.py) and GitHub release notes carry the same text, so the window shows what changed since the installed version and a full changelog (TestChangelogAssetMatchesReadme).",
+    "go_test": "TestChangelogAssetMatchesReadme"
+  },
+  {
+    "id": "vision-guide-lists-vision-models",
+    "version": "3.20.1",
+    "type": "fix",
+    "title": "The ? guide in Vision model lists models that can see pictures",
+    "cause": "The Vision model screen opened the same guide as the General model screen, which listed chat-only models and filled the form with them.",
+    "expect": "In the Vision model screen the guide says a vision model must read pictures and lists Gemini, OpenRouter free router, Groq, OpenAI and Claude vision-capable models; Use this fills the vision form.",
+    "selftest": "mail_events"
   }
 ]
