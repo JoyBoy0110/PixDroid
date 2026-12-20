@@ -34,6 +34,7 @@ import (
 )
 
 type AgentLoop struct {
+	cfg         *config.Config
 	bus         *bus.MessageBus
 	provider    providers.LLMProvider
 	workspace   string
@@ -254,6 +255,7 @@ func NewAgentLoop(cfg *config.Config, msgBus *bus.MessageBus, provider providers
 	}
 
 	return &AgentLoop{
+		cfg:            cfg,
 		bus:            msgBus,
 		provider:       provider,
 		workspace:      workspace,
@@ -745,6 +747,8 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		})
 	}
 
+	al.thought(opts, startThought(opts))
+
 	// Start heartbeat goroutine - resend current status every 10s
 	var currentStatus atomic.Value
 	currentStatus.Store(thinkingLabel)
@@ -774,7 +778,20 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 	}
 
 	// 5. Run LLM iteration loop
-	finalContent, calCard, iteration, err := al.runLLMIteration(ctx, messages, opts, &currentStatus)
+	var (
+		finalContent, calCard string
+		iteration             int
+		err                   error
+		composed              bool
+	)
+	if isDailyReview(opts) {
+		// The daily brief is built from small per-section requests, each with its own tool, then joined.
+		finalContent, composed = al.composeDailyBrief(ctx, opts)
+		iteration = 1
+	}
+	if !composed {
+		finalContent, calCard, iteration, err = al.runLLMIteration(ctx, messages, opts, &currentStatus)
+	}
 
 	if ctx.Err() != nil {
 		if !al.queueMessages {
@@ -796,6 +813,11 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 			al.maybeSummarize(opts.SessionKey, opts.Channel, opts.ChatID, locale)
 		}
 		return "", nil
+	}
+
+	// The heartbeat acknowledgement belongs to scheduled checks only. If a model blurts it out in a normal chat, drop it.
+	if opts.SessionKey != "heartbeat" {
+		finalContent = StripHeartbeatToken(finalContent)
 	}
 
 	// 5. Handle empty response
@@ -924,6 +946,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			if al.temperature > 0 {
 				llmOpts["temperature"] = al.temperature
 			}
+			if iteration == 1 {
+				al.thought(opts, "Asking the model what to do")
+			} else {
+				al.thought(opts, "Reading the results and deciding the next step")
+			}
 			response, err = al.callLLM(ctx, messages, providerToolDefs, llmOpts, opts)
 
 			if err == nil {
@@ -1016,6 +1043,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Check if no tool calls - we're done
 		if len(response.ToolCalls) == 0 {
 			finalContent = response.Content
+			al.thought(opts, "Writing the answer")
 			logger.InfoCF("agent", "LLM response without tool calls (direct answer)",
 				map[string]interface{}{
 					"iteration":     iteration,
@@ -1182,6 +1210,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 			debuglog.Default.Addf("tool", "%s %s -> error=%v %dms %q", tc.Name, debuglog.Clip(fmt.Sprint(tc.Arguments), 160),
 				toolResult.IsError, time.Since(toolStart).Milliseconds(), debuglog.Clip(toolResult.ForLLM, 240))
+
+			al.thought(opts, toolThought(tc.Name, tc.Arguments, locale, toolResult.IsError || toolResult.Err != nil, time.Since(toolStart)))
 
 			// Send ForUser content to user immediately if not Silent
 			if !toolResult.Silent && toolResult.ForUser != "" && opts.SendResponse {
@@ -1916,4 +1946,48 @@ func (al *AgentLoop) androidTool() (*tools.AndroidTool, bool) {
 	}
 	at, ok := t.(*tools.AndroidTool)
 	return at, ok
+}
+
+// StripHeartbeatToken removes a stray "HEARTBEAT_OK" from a reply that is not a heartbeat answer. A reply that was only
+// the token (or the token with a bit of punctuation) becomes empty.
+func StripHeartbeatToken(s string) string {
+	if !strings.Contains(s, "HEARTBEAT_OK") {
+		return s
+	}
+	return strings.TrimSpace(strings.NewReplacer("`HEARTBEAT_OK`", "", "HEARTBEAT_OK", "").Replace(s))
+}
+
+// thought sends one step of the work to the app as it happens. The app keeps the steps and shows them
+// under the answer as "Thought process". Internal channels (heartbeat, cron) get nothing.
+func (al *AgentLoop) thought(opts processOptions, text string) {
+	if text == "" || constants.IsInternalChannel(opts.Channel) {
+		return
+	}
+	al.bus.PublishOutbound(bus.OutboundMessage{Channel: opts.Channel, ChatID: opts.ChatID, Content: text, Type: "thought"})
+}
+
+func startThought(opts processOptions) string {
+	switch n := len(opts.Media); {
+	case n == 1:
+		return "Reading your request and looking at the picture"
+	case n > 1:
+		return fmt.Sprintf("Reading your request and looking at %d pictures", n)
+	}
+	if isDailyReview(opts) {
+		return "Collecting the parts of your daily brief"
+	}
+	return "Reading your request"
+}
+
+// toolThought is the line for a finished tool call: what it did, whether it worked and how long it took.
+func toolThought(name string, args map[string]interface{}, locale string, failed bool, took time.Duration) string {
+	label := strings.TrimSpace(strings.Replace(statusLabel(name, args, locale), "...", "", 1))
+	if label == "" {
+		label = "Used " + name
+	}
+	secs := fmt.Sprintf("%.1f s", took.Seconds())
+	if failed {
+		return fmt.Sprintf("%s: it failed (%s)", label, secs)
+	}
+	return fmt.Sprintf("%s: done (%s)", label, secs)
 }

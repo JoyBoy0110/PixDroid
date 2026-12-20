@@ -8,10 +8,10 @@ import (
 // When replacing the underlying LLM library, modify only this function
 // and the adapter it delegates to (currently AnyLLMAdapter).
 //
-// It returns a *Manager: the saved model profiles with instant switching and automatic
+// It returns a *Router (a general *Manager plus a separate vision one): the saved model profiles with instant switching and automatic
 // fallback. Every model inside it is wrapped by Guard (see guard.go) against slow calls.
 func CreateProvider(cfg *config.Config) (LLMProvider, error) {
-	m, err := NewManager(cfg)
+	m, err := NewRouter(cfg)
 	if err != nil {
 		return nil, err
 	}

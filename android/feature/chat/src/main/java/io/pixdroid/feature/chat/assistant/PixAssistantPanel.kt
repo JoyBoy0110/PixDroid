@@ -139,12 +139,21 @@ fun PixAssistantPanel(
                 }
                 if (busy) {
                     item {
-                        Text(
-                            state.statusText ?: stringResource(R.string.panel_thinking),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextTertiary,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                        )
+                        val word = io.pixdroid.feature.chat.component.rememberThinkingWord()
+                        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
+                            Text(
+                                if (io.pixdroid.feature.chat.component.isGenericThinking(state.statusText)) word else state.statusText!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextTertiary,
+                            )
+                            state.thoughts.takeLast(3).forEach { step ->
+                                Text(
+                                    "✓ $step",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextTertiary.copy(alpha = 0.6f),
+                                )
+                            }
+                        }
                     }
                 }
                 state.errorMessage?.let { err ->
@@ -207,7 +216,8 @@ fun PixAssistantPanel(
 @Composable
 private fun headerText(state: VoiceModeState): String = when (state.phase) {
     VoicePhase.LISTENING -> stringResource(R.string.panel_listening)
-    VoicePhase.THINKING, VoicePhase.SENDING -> state.statusText ?: stringResource(R.string.panel_thinking)
+    VoicePhase.THINKING, VoicePhase.SENDING ->
+        if (io.pixdroid.feature.chat.component.isGenericThinking(state.statusText)) io.pixdroid.feature.chat.component.rememberThinkingWord() else state.statusText!!
     VoicePhase.SPEAKING -> stringResource(R.string.panel_speaking)
     VoicePhase.ERROR -> stringResource(R.string.panel_error)
     else -> "Pix"

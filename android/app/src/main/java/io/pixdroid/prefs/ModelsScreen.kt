@@ -100,10 +100,11 @@ internal fun uniqueName(base: String, taken: List<String>): String {
 }
 
 private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
+private val GEMINI_VISION = ModelItem("Gemini vision", "gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ModelsScreen(onBack: () -> Unit) {
+fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
     val api: ConfigApiClient = koinInject()
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<ModelItem>>(emptyList()) }
@@ -119,7 +120,7 @@ fun ModelsScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        runCatching { api.getModels() }
+        runCatching { api.getModels(vision) }
             .onSuccess { apply(it, "") }
             .onFailure { status = "Could not reach the backend: ${it.message}" }
     }
@@ -127,13 +128,13 @@ fun ModelsScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000)
-            runCatching { api.getModels() }.onSuccess { o -> val (list, a) = parseModels(o); items = list; auto = a }
+            runCatching { api.getModels(vision) }.onSuccess { o -> val (list, a) = parseModels(o); items = list; auto = a }
         }
     }
 
     fun save(list: List<ModelItem>, a: Boolean, note: String = "Saved.") {
         scope.launch {
-            runCatching { api.saveModels(modelsToJson(list, a)) }
+            runCatching { api.saveModels(modelsToJson(list, a), vision) }
                 .onSuccess { apply(it, note) }
                 .onFailure { status = "Could not save: ${it.message}" }
         }
@@ -145,9 +146,15 @@ fun ModelsScreen(onBack: () -> Unit) {
         editing = false
         status = "Filled in ${p.name}. Paste your API key below and press Save."
     })
-    PixScreen(title = "Models", onBack = onBack, actions = { GuideButton { guide = true } }) {
-        Text(
-            "Save the AI models you use. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
+    PixScreen(title = if (vision) "Vision model" else "General model", onBack = onBack, actions = { GuideButton { guide = true } }) {
+        if (vision) Text(
+            "These models are used only when a picture is involved: reading a ticket or screenshot, a picture in an email, " +
+                "or anything you show the assistant. They are completely separate from your General models: their own list, " +
+                "their own active model and their own automatic swap. Pick models that can see images. With none saved, " +
+                "pictures go to your General model.",
+            color = TextSecondary
+        ) else Text(
+            "Save the AI models you use for chatting and everything written. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
                 "model is rate limited, down or rejects the key, PixDroid tries the next saved model on its own and " +
                 "skips the failed one for 5 minutes. Order matters: the list is the fallback order after the active one.",
             color = TextSecondary
@@ -163,14 +170,13 @@ fun ModelsScreen(onBack: () -> Unit) {
             GlassCard(m.name + if (m.active) "  ·  active" else "") {
                 Text(m.model, color = TextPrimary)
                 if (m.baseUrl.isNotBlank()) Text(m.baseUrl, color = TextSecondary)
-                if (m.visionModel.isNotBlank()) Text("Vision: ${m.visionModel}", color = TextSecondary)
                 if (!m.hasKey) Text("No API key saved", color = TextSecondary)
                 if (m.cooling > 0) Text("Failed recently, skipped for ${m.cooling / 60 + 1} min", color = TextSecondary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!m.active) {
                         Button(onClick = {
                             scope.launch {
-                                runCatching { api.activateModel(m.name) }
+                                runCatching { api.activateModel(m.name, vision) }
                                     .onSuccess { apply(it, "Now using ${m.name}.") }
                                     .onFailure { status = "Could not switch: ${it.message}" }
                             }
@@ -198,7 +204,6 @@ fun ModelsScreen(onBack: () -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
             OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
-            OutlinedTextField(draft.visionModel, { draft = draft.copy(visionModel = it) }, Modifier.fillMaxWidth(), label = { Text("Vision model (optional)") }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = draft.name.isNotBlank() && draft.model.isNotBlank(), onClick = {
                     val next = if (editing) items.map { if (it.name == draft.name) draft.copy(active = it.active) else it }
@@ -207,7 +212,7 @@ fun ModelsScreen(onBack: () -> Unit) {
                     draft = ModelItem("", ""); editing = false
                 }) { Text(if (editing) "Save changes" else "Add model") }
                 if (editing) OutlinedButton(onClick = { draft = ModelItem("", ""); editing = false }) { Text("Cancel") }
-                else OutlinedButton(onClick = { draft = GROQ }) { Text("Use Groq example") }
+                else OutlinedButton(onClick = { draft = if (vision) GEMINI_VISION else GROQ }) { Text(if (vision) "Use Gemini example" else "Use Groq example") }
             }
         }
     }

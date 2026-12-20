@@ -96,6 +96,9 @@ fun MessageBubble(
                 )
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
+                if (!isUser && message.thoughts.isNotEmpty()) {
+                    ThoughtProcess(message.thoughts, message.thinkingMs, Modifier.padding(bottom = 4.dp))
+                }
                 message.images.forEach { imageData ->
                     val ratio = if (imageData.width > 0 && imageData.height > 0) {
                         imageData.width.toFloat() / imageData.height.toFloat()

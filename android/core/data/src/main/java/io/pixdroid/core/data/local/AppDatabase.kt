@@ -11,13 +11,21 @@ import io.pixdroid.core.data.local.dao.MessageDao
 import io.pixdroid.core.data.local.entity.ConversationEntity
 import io.pixdroid.core.data.local.entity.MessageEntity
 
-@Database(entities = [MessageEntity::class, ConversationEntity::class], version = 2, exportSchema = false)
+@Database(entities = [MessageEntity::class, ConversationEntity::class], version = 3, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun messageDao(): MessageDao
     abstract fun conversationDao(): ConversationDao
 
     companion object {
+        /** Keeps the steps of the work ("Thought process") with each answer. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN thoughts TEXT")
+                db.execSQL("ALTER TABLE messages ADD COLUMN thinkingMs INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         /** Adds chats and keeps every existing message in the first chat ("default"). */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {

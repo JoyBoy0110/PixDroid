@@ -41,6 +41,9 @@ class AssistantConnectionImpl(
     private val _statusText = MutableStateFlow<String?>(null)
     override val statusText: StateFlow<String?> = _statusText.asStateFlow()
 
+    private val _thoughts = MutableStateFlow<List<String>>(emptyList())
+    override val thoughts: StateFlow<List<String>> = _thoughts.asStateFlow()
+
     override val connectionState: StateFlow<ConnectionState> = wsClient.connectionState
 
     var onToolRequest: ToolRequestCallback? = null
@@ -52,9 +55,11 @@ class AssistantConnectionImpl(
                 when (dto.type) {
                     "status" -> _statusText.value = dto.content
                     "status_end" -> _statusText.value = null
+                    "thought" -> _thoughts.value = (_thoughts.value + dto.content).takeLast(12)
                     "tool_request" -> handleToolRequest(dto.content)
                     "exit" -> onExit?.invoke(dto.content)
                     else -> {
+                        _thoughts.value = emptyList()
                         _messages.emit(AssistantMessage(content = dto.content, type = dto.type))
                     }
                 }

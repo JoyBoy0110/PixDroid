@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 interface AssistantConnection {
     val messages: SharedFlow<AssistantMessage>
     val statusText: StateFlow<String?>
+    /** Steps finished so far for the request in progress. */
+    val thoughts: StateFlow<List<String>> get() = kotlinx.coroutines.flow.MutableStateFlow(emptyList())
     val connectionState: StateFlow<ConnectionState>
 
     fun connect(wsUrl: String)

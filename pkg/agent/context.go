@@ -272,17 +272,6 @@ Rules:
 }
 
 // ---------------------------------------------------------------------------
-// Section 10: Heartbeat
-// ---------------------------------------------------------------------------
-
-func getHeartbeatSection() string {
-	return `## Heartbeats
-If you receive a heartbeat poll (a scheduled check message), and there is nothing that needs attention, reply exactly: HEARTBEAT_OK
-The system treats "HEARTBEAT_OK" as a heartbeat acknowledgment and discards it.
-If something needs attention, do NOT include "HEARTBEAT_OK"; reply with the alert or action instead.`
-}
-
-// ---------------------------------------------------------------------------
 // Bootstrap Files (SOUL.md, AGENT.md, etc.)
 // ---------------------------------------------------------------------------
 
@@ -449,7 +438,6 @@ Use the mcp tool to discover and call server tools.
 	parts = append(parts, getSilentReplySection())
 
 	// 15. Heartbeat
-	parts = append(parts, getHeartbeatSection())
 
 	// Join with "---" separator
 	return strings.Join(parts, "\n\n---\n\n")

@@ -92,6 +92,9 @@ type Config struct {
 	LLM     LLMConfig `json:"llm" label:"LLM"`
 	// Models are saved model profiles with quick/auto swap (Preferences → Models).
 	Models ModelsConfig `json:"models"`
+	// Vision is a separate set of saved models used only for turns with a picture (Preferences → Assistant → Vision model).
+	// It is independent of Models: its own list, active model and auto-swap.
+	Vision ModelsConfig `json:"vision"`
 	// Email is the SMTP account behind the send_email tool (Preferences → Email).
 	Email       EmailConfig       `json:"email"`
 	Agents      AgentsConfig      `json:"agents" label:"Agent Defaults"`
@@ -642,6 +645,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Version = src.Version
 	c.LLM = src.LLM
 	c.Models = src.Models
+	c.Vision = src.Vision
 	c.Email = src.Email
 	c.Agents = src.Agents
 	c.Channels = src.Channels

@@ -103,4 +103,15 @@
     <string name="panel_error">問題が発生しました</string>
     <string name="panel_send">送信</string>
     <string name="panel_mic">マイク</string>
+    <string-array name="thinking_words">
+        <item>考え中…</item>
+        <item>依頼を読んでいます…</item>
+        <item>分析中…</item>
+        <item>整理しています…</item>
+        <item>使えるものを確認中…</item>
+        <item>まとめています…</item>
+    </string-array>
+    <string name="thought_process">思考プロセス</string>
+    <string name="thought_steps">%1$d ステップ</string>
+    <string name="thought_step_one">1 ステップ</string>
 </resources>

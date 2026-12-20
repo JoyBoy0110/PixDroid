@@ -59,7 +59,7 @@ val appModule = module {
             androidContext(),
             AppDatabase::class.java,
             "pixdroid.db"
-        ).addMigrations(AppDatabase.MIGRATION_1_2)
+        ).addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .fallbackToDestructiveMigration(dropAllTables = true).build()
     }
     single { get<AppDatabase>().messageDao() }

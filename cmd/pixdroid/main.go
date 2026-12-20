@@ -535,7 +535,7 @@ func gatewayCmd() {
 	// (Gateway + Channels available, but no AgentLoop).
 	provider, providerErr := providers.CreateProvider(cfg)
 	if providerErr == nil {
-		if mgr, ok := provider.(*providers.Manager); ok {
+		if mgr, ok := provider.(*providers.Router); ok {
 			gwServer.SetModels(mgr)
 		}
 		gwServer.SetEventExtractor(func(ctx context.Context, text, image string, now time.Time) (events.Event, error) {
@@ -611,7 +611,7 @@ func gatewayCmd() {
 			if err != nil {
 				return tools.ErrorResult(fmt.Sprintf("Heartbeat error: %v", err))
 			}
-			if response == "HEARTBEAT_OK" {
+			if strings.Contains(response, "HEARTBEAT_OK") && len(agent.StripHeartbeatToken(response)) < 24 {
 				return tools.SilentResult("Heartbeat OK")
 			}
 			return tools.SilentResult(response)

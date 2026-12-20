@@ -81,6 +81,12 @@ class ChatViewModel(
         }
 
         viewModelScope.launch {
+            observeStatus.thoughts().collect { steps ->
+                _uiState.update { it.copy(thoughts = steps) }
+            }
+        }
+
+        viewModelScope.launch {
             voiceModeManager.state.collect { voiceState ->
                 _uiState.update { it.copy(voiceModeState = voiceState) }
             }

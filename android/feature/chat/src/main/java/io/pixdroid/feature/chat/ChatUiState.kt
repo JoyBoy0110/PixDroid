@@ -14,6 +14,8 @@ data class ChatUiState(
     val canLoadMore: Boolean = true,
     val error: String? = null,
     val statusLabel: String? = null,
+    /** Steps of the answer being worked on (the live "Thought process"). */
+    val thoughts: List<String> = emptyList(),
     val voiceModeState: VoiceModeState = VoiceModeState(),
     val streamingText: String = "",
     /** Milliseconds since the pending prompt was sent, or null when nothing is pending. */

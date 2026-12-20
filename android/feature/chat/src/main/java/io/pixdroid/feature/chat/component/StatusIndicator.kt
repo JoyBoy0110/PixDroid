@@ -22,17 +22,18 @@ import io.pixdroid.core.ui.theme.TextSecondary
 @Composable
 fun StatusIndicator(
     label: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    steps: List<String> = emptyList(),
+    /** Shown instead of a plain "Thinking…" so the line keeps changing while it works. */
+    thinkingWord: String? = null,
 ) {
     AnimatedVisibility(
         visible = label != null,
         enter = fadeIn(),
         exit = fadeOut()
     ) {
+        androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CircularProgressIndicator(
@@ -41,11 +42,17 @@ fun StatusIndicator(
                 color = NeonCyan
             )
             Spacer(modifier = Modifier.width(8.dp))
+            val shown = if (thinkingWord != null && label != null && isGenericThinking(label.substringBefore(" · "))) {
+                // keep the timer the label already carries ("Thinking… · 4.2s")
+                thinkingWord + (label.substringAfter(" · ", "").let { if (it.isEmpty()) "" else " · $it" })
+            } else label ?: ""
             Text(
-                text = label ?: "",
+                text = shown,
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
+        }
+        ThoughtProcess(steps = steps, totalMs = 0, live = true)
         }
     }
 }

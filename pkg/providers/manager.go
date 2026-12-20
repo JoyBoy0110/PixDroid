@@ -161,6 +161,8 @@ func (m *Manager) Next() (ModelStatus, error) {
 	return ModelStatus{Name: e.name, Model: e.model, Active: true}, nil
 }
 
+var errNoVision = errors.New("no vision model is saved")
+
 func (m *Manager) GetDefaultModel() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

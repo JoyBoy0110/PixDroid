@@ -12,5 +12,8 @@ data class MessageEntity(
     val timestamp: Long,
     val status: String,
     val messageType: String? = null,
-    val conversationId: String = "default"
+    val conversationId: String = "default",
+    /** Steps of the work, one per line. */
+    val thoughts: String? = null,
+    val thinkingMs: Long = 0
 )

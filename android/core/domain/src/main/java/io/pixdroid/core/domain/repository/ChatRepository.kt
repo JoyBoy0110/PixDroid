@@ -10,6 +10,8 @@ interface ChatRepository {
     val messages: StateFlow<List<ChatMessage>>
     val connectionState: StateFlow<ConnectionState>
     val statusLabel: StateFlow<String?>
+    /** The steps of the answer being worked on right now (empty when idle). */
+    val thoughts: StateFlow<List<String>> get() = kotlinx.coroutines.flow.MutableStateFlow(emptyList())
     /** Text of the reply currently being generated (empty when nothing is streaming). */
     val streamingText: StateFlow<String>
     /** All chats: pinned first, then newest. */

@@ -103,4 +103,15 @@
     <string name="panel_error">Something went wrong</string>
     <string name="panel_send">Send</string>
     <string name="panel_mic">Microphone</string>
+    <string-array name="thinking_words">
+        <item>Thinking…</item>
+        <item>Reading your request…</item>
+        <item>Analyzing…</item>
+        <item>Working it out…</item>
+        <item>Checking what I can use…</item>
+        <item>Putting it together…</item>
+    </string-array>
+    <string name="thought_process">Thought process</string>
+    <string name="thought_steps">%1$d steps</string>
+    <string name="thought_step_one">1 step</string>
 </resources>

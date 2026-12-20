@@ -41,6 +41,10 @@ class ChatRepositoryImpl(
 
     private val _displayLimit = MutableStateFlow(INITIAL_LOAD_COUNT)
     private val _statusLabel = MutableStateFlow<String?>(null)
+    private val _thoughts = MutableStateFlow<List<String>>(emptyList())
+    // Steps of the work per chat, kept until the answer arrives and takes them.
+    private val pendingThoughts = java.util.concurrent.ConcurrentHashMap<String, MutableList<String>>()
+    private val thoughtStart = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val _streamingText = MutableStateFlow("")
 
     private val _currentConversationId = MutableStateFlow(Conversation.DEFAULT_ID)
@@ -63,6 +67,8 @@ class ChatRepositoryImpl(
     override val connectionState: StateFlow<ConnectionState> = webSocketClient.connectionState
 
     override val statusLabel: StateFlow<String?> = _statusLabel.asStateFlow()
+
+    override val thoughts: StateFlow<List<String>> = _thoughts.asStateFlow()
 
     override val streamingText: StateFlow<String> = _streamingText.asStateFlow()
 
@@ -87,6 +93,13 @@ class ChatRepositoryImpl(
                 when (dto.type) {
                     "status" -> if (forCurrent) _statusLabel.value = dto.content
                     "status_end" -> if (forCurrent) _statusLabel.value = null
+                    "thought" -> {
+                        val key = dto.conversation?.takeIf { it.isNotEmpty() } ?: _currentConversationId.value
+                        val list = pendingThoughts.getOrPut(key) { mutableListOf() }
+                        if (list.isEmpty()) thoughtStart[key] = System.currentTimeMillis()
+                        if (list.size < MAX_THOUGHTS) list.add(dto.content)
+                        if (key == _currentConversationId.value) _thoughts.value = list.toList()
+                    }
                     "delta" -> if (forCurrent) {
                         _statusLabel.value = null
                         _streamingText.value += dto.content
@@ -104,7 +117,10 @@ class ChatRepositoryImpl(
                             target,
                             when (target) { Conversation.DAILY_REVIEW_ID -> "Daily brief"; "routines" -> "Routines"; else -> "" }
                         )
-                        messageDao.insert(MessageMapper.toEntity(dto, target))
+                        val steps = pendingThoughts.remove(target).orEmpty()
+                        val took = thoughtStart.remove(target)?.let { System.currentTimeMillis() - it } ?: 0L
+                        if (target == _currentConversationId.value) _thoughts.value = emptyList()
+                        messageDao.insert(MessageMapper.toEntity(dto, target, steps, if (steps.isEmpty()) 0L else took))
                         conversationDao.touch(target, System.currentTimeMillis())
                     }
                 }
@@ -115,6 +131,7 @@ class ChatRepositoryImpl(
     override suspend fun sendMessage(text: String, images: List<ImageAttachment>, inputMode: String?) {
         val results = images.map { imageFileStorage.saveFromUri(it.uri) }
         val conversationId = _currentConversationId.value
+        pendingThoughts.remove(conversationId); thoughtStart.remove(conversationId); _thoughts.value = emptyList()
         ensureConversation(conversationId, "")
         val entity = MessageMapper.toEntity(text, results.map { it.imageData }, MessageStatus.SENDING, conversationId)
         messageDao.insert(entity)
@@ -142,6 +159,7 @@ class ChatRepositoryImpl(
         _statusLabel.value = null
         _streamingText.value = ""
         _displayLimit.value = INITIAL_LOAD_COUNT
+        _thoughts.value = pendingThoughts[id]?.toList().orEmpty()
         _currentConversationId.value = id
     }
 
@@ -220,6 +238,7 @@ class ChatRepositoryImpl(
 
     companion object {
         private const val TAG = "ChatRepositoryImpl"
+        private const val MAX_THOUGHTS = 40
         const val INITIAL_LOAD_COUNT = 50
         const val PAGE_SIZE = 30
     }

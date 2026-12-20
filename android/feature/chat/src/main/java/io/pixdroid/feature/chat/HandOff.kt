@@ -54,6 +54,11 @@ object HandOff {
             appendLine("What it answered:")
             appendLine(answer.content.take(MAX_PER_MESSAGE * 2))
             appendLine()
+            if (answer.thoughts.isNotEmpty()) {
+                appendLine("Thought process (what the assistant did, in order${if (answer.thinkingMs > 0) ", %.1f s total".format(answer.thinkingMs / 1000f) else ""}):")
+                answer.thoughts.forEachIndexed { i, t -> appendLine("${i + 1}. $t") }
+                appendLine()
+            }
             if (!debugLog.isNullOrBlank()) {
                 appendLine("Debug log (newest part):")
                 appendLine(debugLog.takeLast(MAX_DEBUG))

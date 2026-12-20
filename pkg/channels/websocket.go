@@ -225,7 +225,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 // clientType must be read under lock by the caller to avoid data races.
 func (c *WebSocketChannel) maybeBroadcast(msg bus.OutboundMessage, conversation string, clientType string, originalErr error) error {
 	// Status messages are ephemeral — don't broadcast.
-	if msg.Type == "status" || msg.Type == "status_end" || msg.Type == "delta" || msg.Type == "delta_end" {
+	if msg.Type == "status" || msg.Type == "status_end" || msg.Type == "thought" || msg.Type == "delta" || msg.Type == "delta_end" {
 		return originalErr
 	}
 

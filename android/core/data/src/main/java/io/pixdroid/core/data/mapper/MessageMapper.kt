@@ -37,11 +37,13 @@ object MessageMapper {
             images = images,
             timestamp = entity.timestamp,
             status = MessageStatus.valueOf(entity.status),
-            messageType = entity.messageType
+            messageType = entity.messageType,
+            thoughts = entity.thoughts?.lines()?.filter { it.isNotBlank() } ?: emptyList(),
+            thinkingMs = entity.thinkingMs
         )
     }
 
-    fun toEntity(dto: WsOutgoing, conversationId: String = "default"): MessageEntity {
+    fun toEntity(dto: WsOutgoing, conversationId: String = "default", thoughts: List<String> = emptyList(), thinkingMs: Long = 0): MessageEntity {
         return MessageEntity(
             id = UUID.randomUUID().toString(),
             content = dto.content,
@@ -50,7 +52,9 @@ object MessageMapper {
             timestamp = System.currentTimeMillis(),
             status = MessageStatus.RECEIVED.name,
             messageType = dto.type,
-            conversationId = conversationId
+            conversationId = conversationId,
+            thoughts = thoughts.joinToString("\n").ifBlank { null },
+            thinkingMs = thinkingMs
         )
     }
 

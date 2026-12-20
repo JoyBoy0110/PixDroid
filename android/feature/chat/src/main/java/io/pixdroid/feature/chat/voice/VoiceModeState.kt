@@ -10,6 +10,8 @@ data class VoiceModeState(
     val recognizedText: String = "",
     val responseText: String = "",
     val statusText: String? = null,
+    /** Steps finished so far for the request in progress (overlay shows the latest). */
+    val thoughts: List<String> = emptyList(),
     val errorMessage: String? = null,
     val amplitudeNormalized: Float = 0f,
     val isCameraActive: Boolean = false,

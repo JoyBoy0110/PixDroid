@@ -1032,5 +1032,41 @@
     "cause": "Only the notification text was checked, so details in the mail body, attached documents or pictures were missed.",
     "expect": "With a saved mail account, each new mail is opened in full (text, documents, pictures) and its events are returned (TestScanOneMailReadsTextDocumentsAndPictures).",
     "go_test": "TestScanOneMailReadsTextDocumentsAndPictures"
+  },
+  {
+    "id": "brief-built-from-parts",
+    "version": "3.20.0",
+    "type": "fix",
+    "title": "Daily brief is built from small parallel requests",
+    "cause": "The daily brief let one model call tools one at a time (about 12 s each, plus a 413 on Groq and a 429 on Gemini), so it took 45 s and was stopped; weather was never fetched.",
+    "expect": "Each section runs its own tool directly (calendar, notifications, location+weather, reminders, music) in parallel, one short model request writes each, and they are joined into one brief (TestComposeRunsEachSectionWithItsOwnToolAndJoinsInOrder).",
+    "go_test": "TestComposeRunsEachSectionWithItsOwnToolAndJoinsInOrder"
+  },
+  {
+    "id": "separate-vision-models",
+    "version": "3.20.0",
+    "type": "feature",
+    "title": "Vision models are a separate set from the general models",
+    "cause": "The vision model was a field of each general model (same key and endpoint), so the two could not be chosen independently.",
+    "expect": "Pictures use the separate vision set (own list, active model and auto-swap); text never does; with none saved pictures go to the general set (TestRouterSendsPicturesOnlyToTheSeparateVisionSet).",
+    "go_test": "TestRouterSendsPicturesOnlyToTheSeparateVisionSet"
+  },
+  {
+    "id": "heartbeat-ok-in-chat",
+    "version": "3.20.0",
+    "type": "fix",
+    "title": "HEARTBEAT_OK no longer appears in chat",
+    "cause": "Every chat's system prompt explained the heartbeat acknowledgement, so models sometimes answered a normal message with HEARTBEAT_OK.",
+    "expect": "Chat prompts no longer mention it, and a stray HEARTBEAT_OK is stripped from non-heartbeat replies (TestStripHeartbeatToken, TestChatSystemPromptDoesNotMentionTheHeartbeatToken).",
+    "go_test": "TestStripHeartbeatToken"
+  },
+  {
+    "id": "thought-process-steps",
+    "version": "3.20.0",
+    "type": "feature",
+    "title": "Chat shows a Thought process; overlay shows changing thinking words",
+    "cause": "The chat and overlay only showed a fixed 'Thinking...' until the answer, and a bad-rating report did not say what the assistant did.",
+    "expect": "The backend sends one 'thought' line per step (read request, model call, each tool with done/failed and seconds, writing the answer); the app keeps them under the answer, and the report includes them (TestToolThoughtSaysWhatHappenedAndHowLong).",
+    "go_test": "TestToolThoughtSaysWhatHappenedAndHowLong"
   }
 ]

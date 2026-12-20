@@ -415,6 +415,8 @@ fun ChatScreen(
 
                 val waiting = uiState.waitingMs
                 StatusIndicator(
+                    steps = uiState.thoughts,
+                    thinkingWord = io.pixdroid.feature.chat.component.rememberThinkingWord(),
                     label = if (waiting != null) {
                         stringResource(
                             R.string.chat_thinking_timer,

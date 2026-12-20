@@ -95,6 +95,7 @@ fun PreferencesScreen(
     onOpenTranslate: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
     onOpenModels: () -> Unit = {},
+    onOpenVisionModels: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
@@ -179,7 +180,7 @@ fun PreferencesScreen(
             MenuRow("Daily brief", icon = "🌅", tint = 0xFFF97316, subtitle = "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
             MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
             MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
-            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "Models, personality, memory, wake-up") { onOpenSection("assistant") }
+            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "General and vision models, personality, memory, wake-up") { onOpenSection("assistant") }
             MenuRow("Features", icon = "⚡", tint = 0xFF3B82F6, subtitle = "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
             MenuRow("Defaults and storage", icon = "📁", tint = 0xFF22C55E, subtitle = "Calendar, default apps, storage folder") { onOpenSection("defaults") }
             MenuRow("You and accounts", icon = "👤", tint = 0xFF14B8A6, subtitle = "Your name, connected accounts, email sending") { onOpenSection("accounts") }
@@ -231,9 +232,14 @@ fun PreferencesScreen(
         }
 
         if (section == "assistant") {
-        GlassCard("Models") {
-            Text("Save several AI models, switch between them in one tap, and let PixDroid move to the next one by itself when one is rate limited or down.", color = TextPrimary)
-            Button(onClick = onOpenModels) { Text("Open models") }
+        GlassCard("General model") {
+            Text("The AI models for chatting and everything written. Save several, switch in one tap, and let PixDroid move to the next one by itself when one is rate limited or down.", color = TextPrimary)
+            Button(onClick = onOpenModels) { Text("Open general models") }
+        }
+
+        GlassCard("Vision model") {
+            Text("Separate AI models used only for pictures (tickets, screenshots, pictures in emails). They don't depend on your general models: own list, own order, own automatic swap.", color = TextPrimary)
+            Button(onClick = onOpenVisionModels) { Text("Open vision models") }
         }
 
         GlassCard("Personality") {

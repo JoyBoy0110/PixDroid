@@ -186,6 +186,9 @@ class AssistantManager(
                 _state.update { it.copy(statusText = label) }
             }
         }
+        val thoughtCollectorJob = launch {
+            connection.thoughts.collect { steps -> _state.update { it.copy(thoughts = steps) } }
+        }
 
         try {
             while (isActive) {
@@ -263,6 +266,7 @@ class AssistantManager(
         } finally {
             messageCollectorJob.cancel()
             statusCollectorJob.cancel()
+            thoughtCollectorJob.cancel()
             speechQueue.close()
         }
     }
@@ -310,6 +314,7 @@ class AssistantManager(
                 heartbeat.trySend(Unit)
             }
         }
+        val stepsJob = launch { connection.thoughts.collect { heartbeat.trySend(Unit) } }
 
         try {
             _state.update { it.copy(phase = VoicePhase.THINKING, statusText = null) }
@@ -350,6 +355,7 @@ class AssistantManager(
             }
         } finally {
             statusJob.cancel()
+            stepsJob.cancel()
         }
     }
 

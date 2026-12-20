@@ -55,6 +55,7 @@ class ChatViewModelTest {
     }
     private val observeStatus = mockk<ObserveStatusUseCase> {
         every { this@mockk() } returns statusFlow
+        every { thoughts() } returns MutableStateFlow(emptyList())
     }
     private val conversationsUseCase = mockk<io.pixdroid.core.domain.usecase.ManageConversationsUseCase>(relaxed = true) {
         every { conversations } returns MutableStateFlow(emptyList())

@@ -96,28 +96,9 @@ func (s *Server) handlePutModels(w http.ResponseWriter, r *http.Request) {
 	}
 	s.cfg.RUnlock()
 
-	seen := map[string]bool{}
-	for i := range in.Profiles {
-		p := &in.Profiles[i]
-		p.Name = strings.TrimSpace(p.Name)
-		p.Model = strings.TrimSpace(p.Model)
-		p.BaseURL = strings.TrimSpace(p.BaseURL)
-		p.VisionModel = strings.TrimSpace(p.VisionModel)
-		if p.Name == "" || p.Model == "" {
-			writeJSONError(w, http.StatusBadRequest, "every model needs a name and a model")
-			return
-		}
-		if seen[p.Name] {
-			writeJSONError(w, http.StatusBadRequest, fmt.Sprintf("two models are named %q", p.Name))
-			return
-		}
-		seen[p.Name] = true
-		if p.APIKey == "" {
-			p.APIKey = old[p.Name].APIKey
-		}
-	}
-	if len(in.Profiles) > 0 && !seen[in.Active] {
-		in.Active = in.Profiles[0].Name
+	if msg := sanitizeProfiles(&in, old); msg != "" {
+		writeJSONError(w, http.StatusBadRequest, msg)
+		return
 	}
 
 	s.cfg.Lock()
@@ -197,4 +178,31 @@ func copyConfig(c *config.Config) *config.Config {
 	n := &config.Config{}
 	n.CopyFrom(c)
 	return n
+}
+
+// sanitizeProfiles trims and checks a submitted list; an empty api_key keeps the key saved under the same name.
+// It returns an error message, or "" when the list is fine. in.Active is repaired when it names nothing.
+func sanitizeProfiles(in *modelsIn, old map[string]config.ModelProfile) string {
+	seen := map[string]bool{}
+	for i := range in.Profiles {
+		p := &in.Profiles[i]
+		p.Name = strings.TrimSpace(p.Name)
+		p.Model = strings.TrimSpace(p.Model)
+		p.BaseURL = strings.TrimSpace(p.BaseURL)
+		p.VisionModel = strings.TrimSpace(p.VisionModel)
+		if p.Name == "" || p.Model == "" {
+			return "every model needs a name and a model"
+		}
+		if seen[p.Name] {
+			return fmt.Sprintf("two models are named %q", p.Name)
+		}
+		seen[p.Name] = true
+		if p.APIKey == "" {
+			p.APIKey = old[p.Name].APIKey
+		}
+	}
+	if len(in.Profiles) > 0 && !seen[in.Active] {
+		in.Active = in.Profiles[0].Name
+	}
+	return ""
 }
