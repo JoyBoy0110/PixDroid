@@ -23,7 +23,7 @@ import androidx.navigation.navArgument
 import io.pixdroid.core.data.remote.WebSocketClient
 import io.pixdroid.core.ui.theme.PixDroidTheme
 import io.pixdroid.feature.chat.screen.ChatScreen
-import io.pixdroid.feature.chat.screen.SettingsScreen
+import io.pixdroid.feature.chat.screen.VoiceSettingsScreen
 import io.pixdroid.navigation.NavRoutes
 import io.pixdroid.prefs.MemoryScreen
 import io.pixdroid.prefs.PreferencesScreen
@@ -148,18 +148,13 @@ class MainActivity : ComponentActivity() {
                     composable(NavRoutes.CHAT) {
                         val debugApi: io.pixdroid.backend.config.ConfigApiClient = org.koin.compose.koinInject()
                         ChatScreen(
-                            onNavigateToSettings = { navController.navigate(NavRoutes.SETTINGS) },
+                            onNavigateToSettings = { navController.navigate(NavRoutes.PREFERENCES) },
                             debugOn = { io.pixdroid.prefs.DebugReport.isOn(debugApi) },
                             debugText = { io.pixdroid.prefs.DebugReport.text(debugApi) },
                         )
                     }
-                    composable(NavRoutes.SETTINGS) {
-                        SettingsScreen(
-                            onNavigateBack = { navController.popBackStack() },
-                            onNavigateToAppSettings = { navController.navigate(NavRoutes.appSettings()) },
-                            onNavigateToPreferences = { navController.navigate(NavRoutes.PREFERENCES) },
-                            onNavigateToMemory = { navController.navigate(NavRoutes.MEMORY) },
-                        )
+                    composable(NavRoutes.VOICE_SETTINGS) {
+                        VoiceSettingsScreen(onNavigateBack = { navController.popBackStack() })
                     }
                     composable(NavRoutes.PREFERENCES) {
                         PreferencesScreen(
@@ -173,6 +168,8 @@ class MainActivity : ComponentActivity() {
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
+                            onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
+                            onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {
@@ -212,6 +209,8 @@ class MainActivity : ComponentActivity() {
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
+                            onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
+                            onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
                             onShowReview = {

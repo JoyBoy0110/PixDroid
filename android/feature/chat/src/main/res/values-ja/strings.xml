@@ -5,21 +5,16 @@
     <string name="connection_disconnected">切断済み</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">設定</string>
     <string name="settings_tts_section">テキスト読み上げ</string>
     <string name="settings_tts_speed">速度</string>
     <string name="settings_tts_pitch">ピッチ</string>
     <string name="settings_tts_speaking">再生中…</string>
     <string name="settings_tts_test">音声テスト</string>
-    <string name="settings_other_section">その他の設定</string>
     <string name="settings_backend_config">バックエンド設定</string>
     <string name="settings_backend_config_desc">バックエンドサーバーの設定</string>
-    <string name="settings_app_settings">アプリ設定</string>
-    <string name="settings_app_settings_desc">ゲートウェイ接続設定</string>
     <string name="settings_system_default">システムデフォルト</string>
     <string name="settings_engine_label">エンジン</string>
     <string name="settings_voice_label">音声</string>
-    <string name="settings_open">開く</string>
     <string name="btn_back">戻る</string>
 
     <!-- Voice Mode -->
@@ -47,10 +42,6 @@
     <string name="message_copy">コピー</string>
     <string name="message_edit">編集</string>
     <string name="message_reuse">再送信</string>
-    <string name="settings_preferences">設定</string>
-    <string name="settings_preferences_desc">既定のカレンダー・アプリ・呼び出し名・保存先</string>
-    <string name="settings_memory">メモリ</string>
-    <string name="settings_memory_desc">PixDroid が覚えていること</string>
     <string name="chat_tagline">ポケットのアシスタント</string>
     <string name="chat_greeting">こんにちは、Pix です！</string>
     <string name="chat_greeting_sub">何でも聞いてください。下のアイデアをタップしても OK。</string>

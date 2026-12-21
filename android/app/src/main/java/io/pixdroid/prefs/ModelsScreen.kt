@@ -100,7 +100,7 @@ internal fun uniqueName(base: String, taken: List<String>): String {
 }
 
 private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
-private val GEMINI_VISION = ModelItem("Gemini vision", "gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta/openai/")
+private val GEMINI_VISION = ModelItem("Gemini vision", "gemini-3.6-flash", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -182,6 +182,18 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
                             }
                         }) { Text("Use") }
                     }
+                    if (vision) OutlinedButton(onClick = {
+                        status = "Testing ${m.name}…"
+                        scope.launch {
+                            runCatching { api.testVisionModel(m.name) }
+                                .onSuccess { r ->
+                                    val ok = (r["ok"] as? JsonPrimitive)?.content == "true"
+                                    val msg = (r["message"] as? JsonPrimitive)?.content.orEmpty()
+                                    status = if (ok) "${m.name}: $msg" else "${m.name} failed: $msg"
+                                }
+                                .onFailure { status = "Could not test ${m.name}: ${it.message}" }
+                        }
+                    }) { Text("Test") }
                     OutlinedButton(onClick = { draft = m; editing = true }) { Text("Edit") }
                     if (idx > 0) OutlinedButton(onClick = {
                         save(items.toMutableList().also { it.add(idx - 1, it.removeAt(idx)) }, auto, "Order changed.")

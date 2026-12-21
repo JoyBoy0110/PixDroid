@@ -3,73 +3,73 @@ paths:
   - "android/**"
 ---
 
-# Android フロントエンド
+# Android front end
 
-## モジュール構成
+## Module layout
 
-Gradle マルチモジュール構成:
-- **`app/`**: Activity, Service, AccessibilityService, セットアップウィザード
-- **`backend/`**: Go バックエンドローダー（Embedded 版 / Termux 版の切り替え）
-- **`core/`**: 共有コア（data/domain/ui レイヤー）
-- **`feature/`**: 機能モジュール（chat）
+Gradle multi-module project:
+- **`app/`**: Activity, Service, AccessibilityService, setup wizard
+- **`backend/`**: Go backend loader (switches between the Embedded and Termux versions)
+- **`core/`**: shared core (data / domain / ui layers)
+- **`feature/`**: feature modules (chat)
 
-## ビルドフレーバー
+## Build flavors
 
-- `embedded`: Go バックエンドを `libpixdroid.so` として jniLibs に含む
-- `termux`: バックエンドなし（Termux 上で別途 Go バイナリを実行）
+- `embedded`: includes the Go backend in jniLibs as `libpixdroid.so`
+- `termux`: no backend (the Go binary runs separately in Termux)
 
-## 技術スタック
+## Tech stack
 
-- Kotlin + Jetpack Compose（UI）
-- Room（ローカル DB、チャット履歴）
-- Koin（DI）— `app/src/main/java/io/pixdroid/di/AppModule.kt` で定義
+- Kotlin + Jetpack Compose (UI)
+- Room (local DB, chat history)
+- Koin (DI), defined in `app/src/main/java/io/pixdroid/di/AppModule.kt`
 - kotlinx.serialization
-- KSP（Kotlin Symbol Processing）
-- Coroutines + StateFlow（非同期・リアクティブ）
+- KSP (Kotlin Symbol Processing)
+- Coroutines + StateFlow (async and reactive)
 
-## 設計パターン
+## Design patterns
 
-### Clean Architecture レイヤー分離
-- **Domain** (`core/domain`): Android 依存なし。インターフェース・UseCase・ドメインモデル
-- **Data** (`core/data`): Repository 実装、Room DAO、WebSocket クライアント、Mapper
-- **Presentation** (`feature/`, `app/`): Compose UI、ViewModel
+### Clean Architecture layers
+- **Domain** (`core/domain`): no Android dependencies. Interfaces, use cases, domain models
+- **Data** (`core/data`): repository implementations, Room DAOs, WebSocket client, mappers
+- **Presentation** (`feature/`, `app/`): Compose UI, ViewModels
 
-### MVI/MVVM ハイブリッド（ViewModel + StateFlow + Sealed Event）
-- `ChatUiState` データクラスが UI 状態の単一ソース
-- `sealed interface ChatEvent` でユーザー操作を型安全に表現
-- ViewModel が `MutableStateFlow` を保持し、`onEvent()` でイベント処理
+### MVI/MVVM hybrid (ViewModel + StateFlow + sealed event)
+- The `ChatUiState` data class is the single source of UI state
+- `sealed interface ChatEvent` describes user actions in a type-safe way
+- The ViewModel holds a `MutableStateFlow` and handles events in `onEvent()`
 
-### Repository パターン
-- `ChatRepository` インターフェース（domain 層）→ `ChatRepositoryImpl`（data 層）
-- `StateFlow<List<ChatMessage>>`, `StateFlow<ConnectionState>` でリアクティブに公開
-- 書き込みは `suspend fun`
+### Repository pattern
+- `ChatRepository` interface (domain layer) → `ChatRepositoryImpl` (data layer)
+- Exposes `StateFlow<List<ChatMessage>>` and `StateFlow<ConnectionState>` reactively
+- Writes are `suspend fun`
 
-### UseCase パターン
-- 薄いラッパー。`operator fun invoke()` で呼び出し
-- Koin で `factory {}` として注入（毎回新規インスタンス）
+### UseCase pattern
+- Thin wrappers, called with `operator fun invoke()`
+- Injected by Koin as `factory {}` (a new instance every time)
 
-### データマッピング（3層）
-- **Entity**（Room DB）↔ **DTO**（WebSocket）↔ **Domain Model**
-- `MessageMapper` オブジェクトで変換を一元管理
+### Data mapping (three layers)
+- **Entity** (Room DB) ↔ **DTO** (WebSocket) ↔ **Domain model**
+- The `MessageMapper` object does all conversions in one place
 
-### Backend ライフサイクル抽象化
-- `BackendLifecycle` インターフェース + `StateFlow<BackendState>`（STOPPED/STARTING/RUNNING/ERROR）
-- `embedded` フレーバー: `EmbeddedBackendLifecycle`（アプリ内で Go 起動）
-- `termux` フレーバー: `NoopBackendLifecycle`（外部実行）
+### Backend lifecycle abstraction
+- `BackendLifecycle` interface + `StateFlow<BackendState>` (STOPPED/STARTING/RUNNING/ERROR)
+- `embedded` flavor: `EmbeddedBackendLifecycle` (starts Go inside the app)
+- `termux` flavor: `NoopBackendLifecycle` (runs outside the app)
 
-### Sealed Interface の活用
-- `SttResult`、`ListState`、`SaveState` 等で網羅的パターンマッチ
+### Sealed interfaces
+- `SttResult`, `ListState`, `SaveState` and others, for exhaustive pattern matching
 
-### WebSocket 通信
-- `WebSocketClient` が `StateFlow<ConnectionState>` と `SharedFlow<WsOutgoing>` を公開
-- 指数バックオフによる自動再接続
-- メッセージタイプ（`status`, `tool_request`, `exit` 等）で分岐処理
+### WebSocket communication
+- `WebSocketClient` exposes `StateFlow<ConnectionState>` and `SharedFlow<WsOutgoing>`
+- Automatic reconnect with exponential backoff
+- Branches on message type (`status`, `tool_request`, `exit`, and so on)
 
-## 開発ワークフロー
+## Development workflow
 
-コード修正後は以下を実行して確認すること:
-1. `cd android && ./gradlew lint` — Lint チェック
-2. `cd android && ./gradlew test` — ユニットテスト実行
-3. `cd android && ./gradlew assembleEmbeddedDebug` — ビルド確認
+After changing code, run these to check it:
+1. `cd android && ./gradlew lint`: lint checks
+2. `cd android && ./gradlew test`: unit tests
+3. `cd android && ./gradlew assembleEmbeddedDebug`: build check
 
-コードを修正したら、関連するテストも合わせて修正・追加すること。
+When you change code, also update or add the related tests.

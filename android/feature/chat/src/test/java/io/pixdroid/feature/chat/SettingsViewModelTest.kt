@@ -113,7 +113,7 @@ class SettingsViewModelTest {
 
         viewModel.onTestSpeak()
 
-        coVerify { ttsWrapper.speak("これはテスト音声です。This is a test.") }
+        coVerify { ttsWrapper.speak("This is a test.") }
         assertFalse(viewModel.uiState.value.isTesting)
     }
 }

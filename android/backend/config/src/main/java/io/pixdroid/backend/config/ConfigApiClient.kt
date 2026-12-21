@@ -57,6 +57,13 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         get() = settingsStore.settings.value.apiKey
 
     private val client = HttpClient(OkHttp) {
+        // Reading a mailbox or a picture with a vision model takes longer than OkHttp's default 10 s wait.
+        engine {
+            config {
+                readTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
+                writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; isLenient = true })
         }
@@ -166,7 +173,15 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         }.ensureSuccess().body()
     }
 
-    /** The saved mail account: {host,port,username,from,configured}. The password is never returned. */
+    /** Sends a tiny picture to a saved vision model: {ok, message}. */
+    suspend fun testVisionModel(name: String): JsonObject {
+        return client.post("$baseUrl/api/vision-models/test") {
+            contentType(ContentType.Application.Json)
+            setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }.ensureSuccess().body()
+    }
+
     /** Opens every new mail of the saved account in full and returns the events in them (see /api/mail/scan). */
     suspend fun scanMail(sinceUid: Int, nowLocal: String): JsonObject {
         val body = JsonObject(mapOf(

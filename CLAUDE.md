@@ -2,92 +2,97 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## プロジェクト概要
+## Project overview
 
-PixDroid は Go バックエンドを内蔵した Android AI アシスタント。Go シングルバイナリ（エージェントループ・ツール実行・LLM 呼び出し・メッセージングチャンネル）と Kotlin/Jetpack Compose フロントエンド（チャット UI・音声モード・デバイス自動操作）で構成される。
+PixDroid is an Android AI assistant with a built-in Go backend. It has two parts: a single Go binary (agent loop, tool execution, LLM calls, messaging channels) and a Kotlin/Jetpack Compose front end (chat UI, voice mode, device automation).
 
-## 作業ルール
+## Vision
 
-コードを修正する前に、必ずプランモードでプランを作成し、ユーザーの承認を得てから実装に入ること。
-PR 作成時は最新の main ブランチから新しいブランチを作成し、`.github/pull_request_template.md` のテンプレートに従うこと。
-Issue 作成時は `.github/ISSUE_TEMPLATE/` のテンプレートに従うこと。
+PixDroid is one strong AI assistant that can do anything the phone, the web and the owner's accounts make possible, and at the same time a full-featured chatbot (an all-in-one tool). The design principle is "build the capability first, then control it": provide every feature that could be wanted, and let the owner limit it by category, card, model and permission with on/off switches. New features are added as options with sensible defaults, never as something forced.
 
-## ビルド・テストコマンド
+## Working rules
 
-### Go バックエンド
+- Before changing code, always make a plan in plan mode and get the user's approval before implementing.
+- When creating a PR, branch from the latest `main` and follow the template in `.github/pull_request_template.md`.
+- When creating an issue, follow the templates in `.github/ISSUE_TEMPLATE/`.
+- Everything written in the repository (code comments, documentation, commit messages) is in English. Other languages appear only where they are a feature of the app: translated UI strings, message catalogs, voice and wake-word matching, and test data for those.
+
+## Build and test commands
+
+### Go backend
 ```bash
-make build          # 現在のプラットフォーム向けにビルド
-make build-all      # linux/{amd64,arm64,arm} 向けに全ビルド
-make test           # go test ./... を実行
-make check          # deps + fmt + vet + test をまとめて実行
-make vet            # 静的解析
-make fmt            # コードフォーマット
-make run            # ビルド後に実行
+make build          # build for the current platform
+make build-all      # build for linux/{amd64,arm64,arm}
+make test           # go test ./...
+make check          # deps + fmt + vet + test
+make vet            # static analysis
+make fmt            # format code
+make run            # build and run
 ```
 
-単一パッケージのテスト: `go test ./pkg/tools/...`
+Test one package: `go test ./pkg/tools/...`
 
-### Android アプリ
+### Android app
 ```bash
-make build-android              # Go バックエンドを jniLibs としてビルド（全アーキテクチャ）
-make build-android-arm64        # arm64-v8a のみ
-cd android && ./gradlew assembleEmbeddedDebug   # Embedded フレーバー（Go バックエンド込み）
-cd android && ./gradlew assembleTermuxDebug      # Termux フレーバー（バックエンドなし）
+make build-android              # build the Go backend as jniLibs (all architectures)
+make build-android-arm64        # arm64-v8a only
+cd android && ./gradlew assembleEmbeddedDebug   # Embedded flavor (Go backend included)
+cd android && ./gradlew assembleTermuxDebug      # Termux flavor (no backend)
 ```
 
-## 通信フロー
+## Communication
 
-Android アプリ ↔ Go バックエンド: WebSocket (`ws://127.0.0.1:18793`)
-設定 API: HTTP Gateway (`127.0.0.1:18790`)
+Android app ↔ Go backend: WebSocket (`ws://127.0.0.1:18793`)
+Settings API: HTTP gateway (`127.0.0.1:18790`)
 
-## 設定
+## Configuration
 
-設定ファイル: `~/.pixdroid/config.json`
-環境変数: `PIXDROID_*` プレフィックスで上書き可能（例: `PIXDROID_LLM_API_KEY`）
-バージョン管理: `/VERSION` ファイルにバージョン文字列を格納
-Android ツール: `tools.android.<category>.enabled` でカテゴリ単位の有効/無効切り替えが可能（10 カテゴリ: alarm, calendar, contacts, communication, media, navigation, device_control, settings, web, clipboard）
+Config file: `~/.pixdroid/config.json`
+Environment variables: override with the `PIXDROID_*` prefix (for example `PIXDROID_LLM_API_KEY`)
+Versioning: the version string lives in the `/VERSION` file
+Android tools: `tools.android.<category>.enabled` turns a whole category on or off (10 categories: alarm, calendar, contacts, communication, media, navigation, device_control, settings, web, clipboard)
 
-## 多言語化 (i18n)
+## Localization (i18n)
 
-Go バックエンドと Android フロントエンドの両方で英語・日本語の多言語化をサポート。
+Both the Go backend and the Android front end support English and Japanese.
 
-### Go バックエンド (`pkg/i18n/`)
-- `i18n.T(locale, key)` / `i18n.Tf(locale, key, args...)` でメッセージカタログから翻訳を取得
-- フォールバック: 指定 locale → `"en"` → キーそのまま
-- メッセージ定義: `messages_status.go`（ステータスラベル）、`messages_config.go`（config schema ラベル）、`messages_agent.go`（警告・マイグレーション）
-- 新しい言語を追加する場合は `register("xx", map[string]string{...})` を各メッセージファイルに追加
+### Go backend (`pkg/i18n/`)
+- `i18n.T(locale, key)` / `i18n.Tf(locale, key, args...)` fetch a translation from the message catalog
+- Fallback: the given locale → `"en"` → the key itself
+- Messages: `messages_status.go` (status labels), `messages_config.go` (config schema labels), `messages_agent.go` (warnings and migrations)
+- To add a language, add `register("xx", map[string]string{...})` to each message file
 
-### ロケールの伝達経路
-- Android → WebSocket 接続時に `locale` クエリパラメータ → Go `metadata["locale"]` → agent loop で参照
-- Android → HTTP Gateway に `Accept-Language` ヘッダー → `handleGetSchema()` で `BuildSchema(cfg, locale)` に渡す
+### How the locale travels
+- Android → `locale` query parameter on the WebSocket connection → Go `metadata["locale"]` → read in the agent loop
+- Android → `Accept-Language` header on the HTTP gateway → `handleGetSchema()` passes it to `BuildSchema(cfg, locale)`
 
-### Android フロントエンド
-- `app/src/main/res/values/strings.xml` — 英語（デフォルト）
-- `app/src/main/res/values-ja/strings.xml` — 日本語
-- `feature/chat/src/main/res/values/strings.xml` — 英語（chat モジュール）
-- `feature/chat/src/main/res/values-ja/strings.xml` — 日本語（chat モジュール）
-- Compose UI では `stringResource(R.string.xxx)` を使用、非 Composable では `context.getString(R.string.xxx)` を使用
+### Android front end
+- `app/src/main/res/values/strings.xml`: English (default)
+- `app/src/main/res/values-ja/strings.xml`: Japanese
+- `feature/chat/src/main/res/values/strings.xml`: English (chat module)
+- `feature/chat/src/main/res/values-ja/strings.xml`: Japanese (chat module)
+- In Compose use `stringResource(R.string.xxx)`; outside Composables use `context.getString(R.string.xxx)`
 
-## GitHub テンプレート・CI
+## GitHub templates and CI
 
-### Issue テンプレート (`.github/ISSUE_TEMPLATE/`)
-- **Bug report** (`[BUG]`ラベル): 環境情報（PixDroid バージョン、Go バージョン、AI モデル、OS、チャンネル）＋再現手順
-- **Feature request** (`[Feature]`ラベル): ゴール、提案、影響度（Core Feature / Nice-to-Have / Roadmap 連携）
-- **General Task** (`[Task]`ラベル): 目的、ToDoリスト、完了条件
+### Issue templates (`.github/ISSUE_TEMPLATE/`)
+- **Bug report** (`[BUG]` label): environment (PixDroid version, Go version, AI model, OS, channel) and steps to reproduce
+- **Feature request** (`[Feature]` label): goal, proposal, impact (Core Feature / Nice-to-Have / Roadmap)
+- **General Task** (`[Task]` label): purpose, to-do list, definition of done
 
-### PR テンプレート (`.github/pull_request_template.md`)
-- Type of Change: Bug fix / New feature / Documentation / Refactoring から選択
-- Linked Issue、Technical Context、Test Environment（ハードウェア・OS・モデル・チャンネル）、Proof of Work を記載
+### PR template (`.github/pull_request_template.md`)
+- Type of Change: Bug fix / New feature / Documentation / Refactoring
+- Linked Issue, Technical Context, Test Environment (hardware, OS, model, channel) and Proof of Work
 
-### CI ワークフロー (`.github/workflows/`)
-- `pr.yml` / `go-build.yml`: Go ビルド・テスト（push/PR 時）
-- `android-pr.yml` / `android-build.yml`: Android APK ビルド
-- `release.yml`: GoReleaser によるリリース自動化
-- `version-bump.yml`: バージョン番号の自動更新 PR
+### CI workflows (`.github/workflows/`)
+- `pr.yml` / `go-build.yml`: Go build and test (on push and PR)
+- `android-pr.yml` / `android-build.yml`: Android APK build
+- `release.yml`: release automation with GoReleaser
+- `version-bump.yml`: automatic PR that bumps the version number
 
-## リグレッション台帳（同じバグを二度出さない）
+## Regression ledger (never ship the same bug twice)
 
-バグ修正・機能追加のリリースでは、必ず `tests/regressions.json` にエントリ（id / version / title / cause / expect と、再現手段として `go_test`・`scenario`・`selftest` のいずれか）を追加すること。
-追加は `./build/pixcheck add --id ... --version X.Y.Z --title ... --cause ... --expect ... [--send ... --reply-contains ... | --go-test TestName | --selftest name]` で行う。
-リリース前に `scripts/release-check.sh`（または `make regress`）を実行し、過去の修正をすべて再検証すること。実モデルが必要なシナリオは `PIXCHECK_API_KEY` / `PIXCHECK_MODEL` / `PIXCHECK_BASE_URL` を設定して `--live` を付ける。
-実機でしか確認できない項目はアプリの Debug > Self-test（`selftest` 名で台帳と対応）で確認する。
+Every bug-fix or feature release must add an entry to `tests/regressions.json` (id / version / title / cause / expect, plus one way to reproduce it: `go_test`, `scenario` or `selftest`).
+Add it with `./build/pixcheck add --id ... --version X.Y.Z --title ... --cause ... --expect ... [--send ... --reply-contains ... | --go-test TestName | --selftest name]`.
+Before a release run `scripts/release-check.sh` (or `make regress`) to re-check every past fix. Scenarios that need a real model need `PIXCHECK_API_KEY` / `PIXCHECK_MODEL` / `PIXCHECK_BASE_URL` and the `--live` flag.
+Items that can only be checked on a real phone are checked in the app under Debug > Self-test (the `selftest` name links them to the ledger).

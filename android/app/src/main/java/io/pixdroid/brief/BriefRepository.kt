@@ -44,6 +44,8 @@ data class Brief(
     val recap: String?,
     val recapAt: Long?,
     val cards: Set<String> = BRIEF_CARDS.map { it.first }.toSet(),
+    /** Which parts of the weather card are switched on (see WEATHER_PARTS). */
+    val weatherParts: Set<String> = DEFAULT_WEATHER_PARTS,
 )
 
 /** The cards a person can switch on or off, in page order. */
@@ -55,13 +57,17 @@ val BRIEF_CARDS = listOf(
 object BriefRepository {
     private const val PREFS = "pix_brief"
     private const val CACHE_MS = 30 * 60_000L
+    // Raise when the forecast request asks for more fields, so an older saved answer is not reused.
+    private const val FORECAST_VERSION = 2
 
     suspend fun load(context: Context, forceWeather: Boolean = false): Brief = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val now = LocalDateTime.now()
         val part = partOf(now.hour)
         val tomorrow = now.hour >= 21
-        val (weather, note) = weatherFor(app, now, forceWeather)
+        val prefs = io.pixdroid.prefs.PixPrefs.from(app)
+        val parts = prefs.briefWeatherParts
+        val (weather, note) = weatherFor(app, now, forceWeather, parts)
         val calOk = ContextCompat.checkSelfPermission(app, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
         val showDayOffset = if (tomorrow) 1 else 0
         val events = if (calOk) runCatching { events(app, showDayOffset) }.getOrDefault(emptyList()) else emptyList()
@@ -81,7 +87,7 @@ object BriefRepository {
         Brief(
             now, part, weather, note, if (tomorrow) "Tomorrow" else "Today", events, calOk, alarm, reminders,
             notificationSummary(counts), recent.size, msg?.content, msg?.timestamp,
-            io.pixdroid.prefs.PixPrefs.from(app).briefCards,
+            prefs.briefCards, parts,
         )
     }
 
@@ -116,7 +122,7 @@ object BriefRepository {
     }
 
     // ── Weather (Open-Meteo, no key) ───────────────────────────────────────
-    private fun weatherFor(context: Context, now: LocalDateTime, force: Boolean): Pair<WeatherBrief?, String?> {
+    private fun weatherFor(context: Context, now: LocalDateTime, force: Boolean, parts: Set<String>): Pair<WeatherBrief?, String?> {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val loc = lastLocation(context)
         val lat = loc?.latitude ?: sp.getString("lat", null)?.toDoubleOrNull()
@@ -126,26 +132,66 @@ object BriefRepository {
         val place = (if (loc != null) placeName(context, lat, lon) else null) ?: sp.getString("place", null) ?: "Your location"
         sp.edit().putString("place", place).apply()
 
-        val cached = sp.getString("json", null)
+        val ll = "%.2f,%.2f".format(Locale.US, lat, lon)
+        val cached = sp.getString("json", null)?.takeIf { sp.getInt("json_v", 0) == FORECAST_VERSION }
         val at = sp.getLong("json_at", 0L)
-        val near = sp.getString("json_ll", "") == "%.2f,%.2f".format(Locale.US, lat, lon)
+        val near = sp.getString("json_ll", "") == ll
         if (!force && cached != null && near && System.currentTimeMillis() - at < CACHE_MS) {
-            parseWeather(cached, place, now)?.let { return it to null }
+            parseWeather(cached, place, now)?.let { return withExtras(it, lat, lon, parts, now) to null }
         }
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,weather_code" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7"
+            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,pressure_msl,wind_speed_10m,wind_direction_10m" +
+            "&hourly=temperature_2m,precipitation_probability,weather_code,relative_humidity_2m,dew_point_2m,pressure_msl,visibility,uv_index,is_day" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max" +
+            "&timezone=auto&past_days=1&forecast_days=16"
         return try {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 6000; readTimeout = 8000 }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val w = parseWeather(body, place, now)
             if (w != null) sp.edit().putString("json", body).putLong("json_at", System.currentTimeMillis())
-                .putString("json_ll", "%.2f,%.2f".format(Locale.US, lat, lon)).apply()
-            w to if (w == null) "The weather service sent something unexpected." else null
+                .putInt("json_v", FORECAST_VERSION).putString("json_ll", ll).apply()
+            (w?.let { withExtras(it, lat, lon, parts, now) }) to if (w == null) "The weather service sent something unexpected." else null
         } catch (t: Throwable) {
             AppLog.add("brief", "weather failed: ${t.javaClass.simpleName}")
             (cached?.let { parseWeather(it, place, now) }) to "Weather is offline right now."
         }
+    }
+
+    // ── Air quality, pollen and moon: two small extra services, asked only when a part needs them ──
+    private val extraCache = HashMap<String, Pair<Long, String>>()
+
+    private fun fetchText(key: String, url: String, headers: Map<String, String> = emptyMap()): String? {
+        synchronized(extraCache) { extraCache[key]?.let { if (System.currentTimeMillis() - it.first < CACHE_MS) return it.second } }
+        return try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000; readTimeout = 7000; headers.forEach { (k, v) -> setRequestProperty(k, v) }
+            }
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            synchronized(extraCache) { extraCache[key] = System.currentTimeMillis() to body }
+            body
+        } catch (t: Throwable) {
+            AppLog.add("brief", "weather extra failed: ${t.javaClass.simpleName}")
+            null
+        }
+    }
+
+    private fun withExtras(w: WeatherBrief, lat: Double, lon: Double, parts: Set<String>, now: LocalDateTime): WeatherBrief {
+        var ex = WeatherExtras()
+        val needAir = "aqi" in parts || "pollen" in parts || "running" in parts
+        if (needAir) {
+            val pollen = if ("pollen" in parts) ",alder_pollen,birch_pollen,olive_pollen,grass_pollen,mugwort_pollen,ragweed_pollen" else ""
+            fetchText("air:%.2f,%.2f".format(Locale.US, lat, lon),
+                "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=us_aqi$pollen&timezone=auto")
+                ?.let { ex = ex.plus(parseAir(it)) }
+        }
+        if ("moon" in parts) {
+            val offset = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now()).id.let { if (it == "Z") "+00:00" else it }
+            fetchText("moon:%.2f,%.2f:${now.toLocalDate()}",
+                "https://api.met.no/weatherapi/sunrise/3.0/moon?lat=${"%.4f".format(Locale.US, lat)}&lon=${"%.4f".format(Locale.US, lon)}&date=${now.toLocalDate()}&offset=${java.net.URLEncoder.encode(offset, "UTF-8")}",
+                mapOf("User-Agent" to "PixDroid github.com/JoyBoy0110/PixDroid"))
+                ?.let { ex = ex.plus(parseMoon(it)) }
+        }
+        return w.copy(extras = ex)
     }
 
     @Suppress("MissingPermission")

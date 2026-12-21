@@ -1,9 +1,11 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
@@ -130,4 +132,45 @@ func (s *Server) handleActivateVisionModel(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, s.visionView())
+}
+
+// A 1x1 red PNG: small enough to cost nothing, real enough that a model without vision rejects it.
+const testPicture = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+
+// POST /api/vision-models/test {"name":"..."} sends a tiny picture to that saved vision model and says whether it works.
+func (s *Server) handleTestVisionModel(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil || in.Name == "" {
+		writeJSONError(w, http.StatusBadRequest, "name required")
+		return
+	}
+	s.cfg.RLock()
+	var found *config.ModelProfile
+	for _, p := range s.cfg.Vision.Profiles {
+		if p.Name == in.Name {
+			p := p
+			found = &p
+		}
+	}
+	s.cfg.RUnlock()
+	if found == nil {
+		writeJSONError(w, http.StatusNotFound, "no such vision model")
+		return
+	}
+	p, err := providers.NewAnyLLMAdapter(found.Model, found.APIKey, found.BaseURL)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "message": providers.Reason(err)})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	_, err = p.Chat(ctx, []providers.Message{{Role: "user", Content: "Reply with one word: the colour of this picture.", Media: []string{testPicture}}},
+		nil, found.Model, map[string]interface{}{"max_tokens": 20})
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "message": providers.Reason(err)})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "Works: it can read pictures."})
 }

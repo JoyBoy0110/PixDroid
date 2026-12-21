@@ -5,74 +5,71 @@
 <h1 align="center">PixDroid</h1>
 
 <p align="center">
-  A personal AI assistant that lives on your Android phone, controls it, and remembers you.<br>
-  <a href="README.ja.md">日本語</a> · <a href="docs/REFERENCE.md">Reference</a>
+  One AI assistant for your Android phone: it controls the phone, knows you, and is a full chatbot too.<br>
+  <a href="docs/REFERENCE.md">Reference</a> · <a href="../../releases">Download</a>
 </p>
 
 ---
 
-PixDroid is an Android app with a Go agent built in. You talk to it (typed or spoken, in any language your model speaks) and it uses real phone tools: calendar, alarms, calls, navigation, music, notifications, clipboard and more. Everything runs on the phone; only the LLM call goes out to the provider you choose.
+PixDroid is an Android app with a Go agent built in. Talk to it by typing or by voice, in any language your model speaks, and it uses real phone tools: calendar, alarms, calls, messages, navigation, music, notifications, the clipboard and any app through accessibility. Everything runs on the phone. Only the model call goes out, to the provider you choose.
+
+## Vision
+
+PixDroid aims to be a strong AI assistant that can do anything the phone, the web and your accounts make possible, and at the same time a full chatbot, so one app is your all-in-one tool: ask, write, research, plan, translate, read pictures and files, and act.
+
+The rule behind every feature is **build the power first, then let the owner control it**. Every ability (a tool category, a brief card or a part of one, a model, a permission) is a switch you can turn off, so the same install can be a small quiet helper for one person and everything at once for another. New features arrive as options with sensible defaults, never as something forced.
 
 ## What it does
 
 | | |
 |---|---|
-| **Talks and listens** | Chat UI plus hands-free voice mode with an on-screen overlay. |
-| **Acts on your phone** | Creates calendar events, sets alarms and timers, calls contacts, starts navigation, plays music, reads notifications, and drives apps through accessibility. |
-| **Knows your defaults** | Saves events to your default calendar without asking, and opens your preferred alarm, maps and music apps. Name another calendar in chat and it uses that one for that event only. |
-| **Wakes by name** | Give it as many wake-up names as you like (for example "Pix" or "פיקס"). Hands-free listening runs in a foreground service. |
-| **Remembers** | Say "remember that…" and it keeps the fact in long-term memory that you can read, edit and export. |
-| **Fast** | Replies stream in as they are written, independent tool calls run in parallel, the prompt is ordered so providers can cache it, and only the phone tools relevant to your request are sent to the model. |
-| **Personalities** | Pix (default), Professional and NOC engineer, plus your own custom ones. |
-| **Daily review** | A morning message in its own chat: today's calendar, notifications digest, memory reminders, weather and what is playing. Choose the sections, length and time in Preferences, or tap Send now. |
-| **Chats** | Many chats, each with its own history: new, switch, rename, pin, delete and search (titles and messages). Memory is shared across chats. |
-| **Themes** | Light, dark or follow the system, with accent presets, wallpaper colours (Material You) or your own hex colour. |
-| **Rate answers** | 👍/👎 under every answer. A 👎 asks what went wrong and can send a ready report (your question, its answer, your note) to the Claude app for review. |
-| **Stuck? Ask Claude** | A response timer runs while it thinks. If it stalls or fails, one tap hands the conversation to the Claude app. |
-| **Any model** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint (use a Base URL). |
-| **Optional channels** | Telegram, Discord, Slack, WhatsApp and LINE, plus MCP servers for extra tools. |
+| **Talks and listens** | Chat UI plus hands-free voice mode with an on-screen overlay. Wake it by name ("Hey Pix"); you can set as many wake-up names as you like. |
+| **Acts on your phone** | Creates calendar events, sets alarms, timers and reminders, calls and texts contacts, starts navigation, plays music, reads notifications, searches the web and drives other apps. |
+| **Knows your defaults** | Saves events to your default calendar without asking and opens your preferred alarm, maps and music apps. If an event has no end time it asks instead of guessing. |
+| **Remembers** | Say "remember that..." and it keeps the fact in a long-term memory you can read, edit and export. |
+| **Daily brief** | A Now-Brief-style page and morning message: calendar, notifications, reminders, weather, what is playing. Each card is a switch, and the weather card has about twenty selectable parts (hourly, feels like, UV, wind, sun, moon, air quality and more). |
+| **Reads pictures** | Send a screenshot or photo (a ticket, a poster) and it adds the event or answers about it. Pictures use a separate list of vision models with a Test button for each. |
+| **Any model, with fallback** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint. Save several models and PixDroid swaps to the next one when one is down or rate limited, and tells you which one failed and why. |
+| **Shows its work** | A thought-process line shows each step while it works and stays attached to the answer. Rate any answer 👍/👎; a 👎 builds a ready report you can hand to Claude. |
+| **Fast** | Replies stream as they are written, independent tool calls run in parallel, the prompt is ordered for provider caching, and only the phone tools relevant to your request are sent. Simple commands (math, reminders, open chat) work offline. |
+| **Yours to shape** | Personalities, themes, many chats with search, translate mode, offline speech models, and optional channels (Telegram, Discord, Slack, WhatsApp, LINE) and MCP servers. |
+| **Many languages** | The app UI is in English and Japanese, and the assistant understands commands in the languages your speech engine and model support. |
 
 ## Install
 
-1. Download the latest APK from the [Releases](../../releases) page, or build it yourself (see below).
+1. Download the latest APK from the [Releases](../../releases) page, or build it yourself (see below). The app can show what changed between versions under Preferences → Updates.
 2. If Play Protect blocks it: Play Store → profile → Play Protect → settings → turn off "Scan apps with Play Protect" while installing. On Samsung phones you may also need to allow restricted settings for the app.
-3. Set the app's battery usage to **Unrestricted** (Settings → Apps → PixDroid → Battery), otherwise Android may kill the built-in backend and the app shows "Disconnected".
+3. Set the app's battery usage to **Unrestricted** (Settings → Apps → PixDroid → Battery), otherwise Android may stop the built-in backend and the app shows "Disconnected".
 4. Open PixDroid and follow the setup wizard: choose a model, paste your API key, and for OpenAI-compatible providers set a Base URL.
 
 ### Picking a model
 
-Type the model as `provider/model`, for example `anthropic/claude-sonnet-4-6` or `gemini/gemini-3.1-flash`. For an OpenAI-compatible service such as Groq, set the Base URL (`https://api.groq.com/openai/v1`) and use the provider's own model id, for example `openai/gpt-oss-120b`. PixDroid does not strip or rewrite model names beyond the leading provider tag.
+Type the model as `provider/model`, for example `anthropic/claude-sonnet-4-6` or `gemini/gemini-3.6-flash`. For an OpenAI-compatible service such as Groq, set the Base URL (`https://api.groq.com/openai/v1`) and use the provider's own model id, for example `openai/gpt-oss-120b`. PixDroid does not rewrite model names beyond the leading provider tag. Pictures use their own list under Preferences → Assistant → Vision model.
 
 ## Make it yours
 
-Open **Settings → Preferences**.
+Open **Preferences** (the gear in the chat).
 
-- **Calendar:** pick the calendar events are saved to. Clear it to be asked each time.
-- **Default apps:** choose the app for alarms and timers, navigation, and music. The music list shows every installed music app (Apple Music, Spotify, YouTube Music…). Apple Music cannot start a search-and-play from outside, so PixDroid opens its search page and you tap play.
-- **Storage folder:** pick any folder on the device. Wake-up voice samples and memory exports are written there.
-- **Wake-up names:** add names, record a few voice samples of each, and switch listening on.
-  - *Offline:* English names are matched fully on-device with a small Vosk model (about 40 MB, downloaded once from the app).
-  - *Other languages (such as Hebrew):* Vosk has no Hebrew model, so these use Android's speech recognizer, which runs offline when the language pack is installed and otherwise uses Google.
-  - Samples are saved for you; matching is by recognized text, so they do not train the recognizer.
-- **Offline languages:** download Vosk speech models (English, French, German, Spanish, Russian, Italian, Portuguese, Japanese, Turkish, Hindi, Chinese, Dutch, Polish, Persian) and pick which one wake-up matching uses. Delete them when you need the space.
-- **Personality:** choose how PixDroid talks, or add your own with a name and a short instruction. It applies to the next message.
-- **Daily review:** switch it on, pick the time, the sections (calendar, notifications, reminders, weather, now playing) and the length, then Save. Weather uses the phone location (or the city you type) through Open-Meteo, which needs no key. It needs the Calendar and Notifications tool categories turned on, and it runs once a day even if the phone was asleep at that time. A custom prompt set under Backend Config → Daily Review overrides these options.
-- **Theme:** mode and accent colour apply immediately.
-- **Ratings:** Preferences → Ratings lists every answer you rated and builds one summary prompt from the bad ones, ready to send to Claude.
-- **Memory:** **Settings → Memory** shows what PixDroid knows about you. Edit it, or export it to your storage folder.
-
-Some tools are off until you enable them in **Settings → Backend Config → Tools → Android** because they touch private data: contacts, communication (calls) and notifications. Grant the matching Android permissions when asked; notification reading also needs notification access in system settings.
+- **Assistant:** general and vision models, voice, personality, memory and wake-up names.
+- **Features:** the daily brief cards and the weather parts, the pop-up when you unlock the phone, widgets, mail-to-calendar scanning and routines.
+- **Tools:** a switch per ability. Contacts, calls and notifications are off by default because they touch private data; grant the matching Android permissions when asked. Notification reading also needs notification access in system settings.
+- **Default apps and calendar:** choose where events are saved and which apps open for alarms, navigation and music.
+- **Wake-up names:** add names, record voice samples, and switch listening on. English names can be matched fully offline with a small Vosk model (about 40 MB); other languages use Android's speech recognizer. Vosk models for more languages can be downloaded and removed in the app.
+- **Storage folder:** wake-up samples and memory exports are written to the folder you pick.
+- **Appearance:** light, dark or system, accent presets, wallpaper colours or your own colour.
+- **Developer options:** debug log, gateway connection and self-tests.
 
 ## Examples
 
-- "Add a meeting today at 9:15 that says stand-up." Saved to your default calendar, no questions.
-- "Call dad." It finds the contact as "dad" or "אבא" and calls.
+- "Add a meeting today at 9:15 that says stand-up."
+- "What do I have on the 31st?"
+- "Call dad."
 - "Summarize my notifications from the last few hours."
 - "Remember that I prefer short answers."
-- "Give me my daily review."
-- "What's the weather today?"
+- "Give me my daily brief."
 - "What song is playing?" (needs notification access)
 - "Hey Pix, set a timer for ten minutes."
+- Share a picture of a ticket: "Add this to my calendar."
 
 ## Build from source
 
@@ -86,7 +83,7 @@ cd android
 ./gradlew test lint              # checks
 ```
 
-Debug builds are signed with the `release` signing config; create `android/keystore.properties` and a keystore first (both are git-ignored). Go checks: `make check`.
+Create `android/keystore.properties` and a keystore first (both are git-ignored). Go checks: `make check`. Before a release run `scripts/release-check.sh`, which re-checks every past fix listed in `tests/regressions.json`.
 
 Flavors: `embedded` bundles the Go backend; `termux` expects the backend to run separately in Termux (see the [reference](docs/REFERENCE.md#termux-version)).
 
@@ -96,14 +93,14 @@ Flavors: `embedded` bundles the Go backend; `termux` expects the backend to run 
 Compose UI ──WebSocket 127.0.0.1:18793──▶ Go agent (libpixdroid.so)
      │                                       │  LLM · tools · memory · channels
      └─── HTTP config API 127.0.0.1:18790 ◀──┘
-Android tools (calendar, alarms, calls…) run in the app and are called by the agent over the same socket.
+Android tools (calendar, alarms, calls...) run in the app and are called by the agent over the same socket.
 ```
 
-More detail, every setting and the full tool list live in the [reference](docs/REFERENCE.md).
+More detail, every setting and the full tool list are in the [reference](docs/REFERENCE.md).
 
 ## Privacy
 
-Chat history, memory, preferences and voice samples stay on your phone (in the folder you pick). Messages and the tool results the agent needs are sent to your chosen LLM provider. The Google speech option sends audio to Google; use the offline engine to avoid that for English names.
+Chat history, memory, preferences and voice samples stay on your phone (in the folder you pick). Messages and the tool results the agent needs are sent to your chosen model provider. Weather uses Open-Meteo (and MET Norway for moon times) without a key. The Google speech option sends audio to Google; use the offline engine to avoid that for English names.
 
 ## Credits and license
 
@@ -243,6 +240,17 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 3.7.3
 - Email through the phone's mail app: if Android refuses to bring the mail app to the screen, PixDroid retries once after 3 s and logs it; if it still fails it says so and points to the silent background route (Preferences → Email → own mail account with a Gmail app password), which sends with no screen at all.
 
+### 3.20.2
+- **The idle heartbeat check stays out of your chat.** Its background check ran in your live chat, so "HEARTBEAT_OK", a Thinking line or thought steps could appear in the feed while you were not typing and only vanished when you asked something. It now works silently and only a real alert is shown.
+- **A picture sent earlier no longer breaks later questions.** The chat kept the picture and re-sent it with every turn; text-only models (for example Groq gpt-oss) refused it with "content must be a string", so every later question in that chat answered "Model error". Only the newest messages now carry pictures.
+- **Pick what the weather card shows.** Preferences → Features → Daily brief card now lists weather parts like the Samsung weather app: summary, feels like, tomorrow's outlook, rain chance, 48-hour hourly forecast, today vs yesterday, 7-day strip, 15-day list, running, UV, humidity, wind, dew point, pressure, visibility, sunrise and sunset, moon, air quality and pollen. Only the ones you switch on show, on the Brief page and in the widget and pop-up text. The card looks the same as before until you choose. Air quality, pollen and moon times come from two extra free services and are asked only when switched on; pollen is only measured in some regions (mostly Europe). The temperature map and videos are not included.
+- **Clear message when a picture can't be read.** If every vision model fails, the reply now names each one and why, for example "Gemini – model not found (404), check the model name", instead of "Model error. Try again or switch model."
+- **Test button on every vision model** (Preferences → Assistant → Vision model). It sends a tiny picture to that model and tells you whether it works, so a retired or wrong model name shows up right away.
+- **Up-to-date vision examples.** "Use Gemini example" and the "?" guide now suggest `gemini-3.6-flash` and Groq `qwen/qwen3.8-27b` (the old names had been retired or renamed).
+- **Mailbox scan no longer times out.** The app waited only 10 seconds for the scan; it now waits up to 5 minutes, so mails with pictures and files finish and their events are added.
+- **No more invented event end times.** When you ask the assistant to add something without an end time: for a movie it searches the film's runtime and uses start + runtime (and writes which runtime in the notes); for a meeting or anything else it asks "No end time on it. Default to 1 hour, or give me an end time?" and adds it after your answer. Events read automatically from mail and pictures (nobody to ask) keep the 1 hour default.
+- **No more base Settings screen.** The gear in chat opens Preferences directly. The voice settings (engine, voice, speed, pitch, test) moved to Preferences → Assistant → Voice, the gateway connection to Developer options, and Memory was already in Preferences.
+
 ### 3.20.1
 - **HEARTBEAT_OK really gone.** 3.20.0 stopped teaching the model the word, but old HEARTBEAT_OK answers were still saved in your chat history and the model copied them (even doubled). They are now removed from everything the model reads, and any left in a reply are stripped.
 - **Changelog in the Updates window.** After "Check for updates" it lists what changed in every version between yours and the new one (new features, fixes, changes), and a "Changelog" button shows the full history, with your installed version marked. The history ships inside the app, newer versions come from the GitHub release notes, which now carry the same text.
@@ -308,7 +316,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Preferences reordered.** Display (theme, character) → Chat (assistant overlay, read-aloud, ratings, review) → Assistant (models, personality, memory) → Voice and wake-up → Features (tools, translate, reminders, routines, email to calendar) → Defaults and storage (calendar, default apps, storage folder) → You and accounts → Permissions (setup, assistant button) → Developer options (app update, self-test, debug).
 
 ### 3.13.0
-- **Email to calendar works for plain mails.** A mail saying "come to a meeting with me tomorrow at 5 pm" was ignored because it had no word like ticket or booking. A day word plus a time of day now counts, and the notification text is read in full (including the lines of inbox-style notifications). If the AI model fails (rate limit, offline), an offline reader understands dates and times by itself, in English and Hebrew: "tomorrow at 5 pm", weekdays, 18/12/2026, "מחר בשעה 17:00", and cinema tickets (film, cinema, hall, row, seat, order number go into the event). All-day events from mail are stored correctly (no day-early shift).
+- **Email to calendar works for plain mails.** A mail saying "come to a meeting with me tomorrow at 5 pm" was ignored because it had no word like ticket or booking. A day word plus a time of day now counts, and the notification text is read in full (including the lines of inbox-style notifications). If the AI model fails (rate limit, offline), an offline reader understands dates and times by itself, in English and Hebrew: "tomorrow at 5 pm", weekdays, 18/12/2026, and cinema tickets (film, cinema, hall, row, seat, order number go into the event). All-day events from mail are stored correctly (no day-early shift).
 - **Notification when it lands in the calendar.** "Added to calendar: …" now opens the event when tapped, and also says when the calendar refused it.
 - **Easy to check.** Preferences → Email to calendar has **Test with a sample email**, and the self-test has a `mail_events` check (switch, notification access, calendar permission).
 - **The mini week in calendar answers follows the days shown**: for next week it shows next week (Sunday to Saturday, or two or three weeks when the days span them).
@@ -318,7 +326,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Includes the "Wednesday and Thursday = two events" fix** from the previous push, which never reached the phone because the version number was not changed. The release check now fails if code changed under a version that is already out.
 
 ### 3.12.2
-- **The weekdays you name decide the dates, in code.** When the busy model fell back to a small one, "two full days next week on Wednesday and Thursday" came out as Monday the 21st. Now, for a new all-day event, days joined by "and" ("Monday and Wednesday", "Wednesday and Thursday") become **separate events**, one per day, and a stretch ("from Wednesday to Friday", "Wed-Fri", Hebrew "עד") is **one event** covering it. A single weekday the model got wrong is moved to the right day, and a duplicate call for the same event in one turn is skipped. Weeks start on Sunday; "next week", "this week" and the next occurrence are understood, in English and Hebrew. A `fix` line in the log says when this happened. Timed events with several days (different times) are still left to the model.
+- **The weekdays you name decide the dates, in code.** When the busy model fell back to a small one, "two full days next week on Wednesday and Thursday" came out as Monday the 21st. Now, for a new all-day event, days joined by "and" ("Monday and Wednesday", "Wednesday and Thursday") become **separate events**, one per day, and a stretch ("from Wednesday to Friday", "Wed-Fri", and the same in other supported languages) is **one event** covering it. A single weekday the model got wrong is moved to the right day, and a duplicate call for the same event in one turn is skipped. Weeks start on Sunday; "next week", "this week" and the next occurrence are understood, in English and Hebrew. A `fix` line in the log says when this happened. Timed events with several days (different times) are still left to the model.
 - **Self-test is easy to find.** Preferences → Data and help → Debug now has a **Run self-test** button that opens the Debug page straight on the Self-test tab (the plain log is still one tap away). It has a new `reminder_alert` check: it says whether "Display over other apps", full-screen notifications, the alarm notification channel and your chosen song are all in order.
 
 ### 3.12.1
@@ -366,7 +374,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - A sent email is confirmed straight from the send result, with no second model call (saves tokens, faster).
 
 ### 3.7.5
-- Say "open chat" (or the Hebrew "פתח צאט") to the overlay: it opens the chat app straight away on the phone, with no model call and no tokens. It also accepts what the recognizer tends to hear ("open your chest", "open the chip").
+- Say "open chat" (or the same words in another language) to the overlay: it opens the chat app straight away on the phone, with no model call and no tokens. It also accepts what the recognizer tends to hear ("open your chest", "open the chip").
 - Offline fail-safe: when every model fails (out of tokens, no internet, all providers down), simple commands still work in English and Hebrew: timer, alarm, flashlight, music, silent/vibrate, do not disturb, call, navigate, open an app, today's or tomorrow's calendar, the time and the date. Anything else still gets the short "Switch model" message.
 - The wake listener waits longer after repeated recognizer errors (4 s up to 60 s) so a broken phone speech service cannot keep opening the mic, and the log now says why each wake engine was chosen.
 

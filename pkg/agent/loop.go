@@ -82,6 +82,7 @@ type processOptions struct {
 	EnableSummary   bool              // Whether to trigger summarization
 	SendResponse    bool              // Whether to send response via bus
 	NoHistory       bool              // If true, don't load session history (for heartbeat)
+	Quiet           bool              // If true, send nothing to the chat while working (status, thoughts, streamed text)
 	InputMode       string            // "voice" or "text"
 	Metadata        map[string]string // Channel metadata (e.g. client_type)
 	ResolvedUser    *User             // Resolved user from user directory (nil if unknown)
@@ -466,6 +467,26 @@ func (al *AgentLoop) LastMainChannel() (string, string) {
 	return parts[0], parts[1]
 }
 
+// ProcessQuietHeartbeat runs the periodic "anything needs attention?" check. It reaches the model like any other
+// request but shows nothing in the chat while it works: no status, no thought steps and no streamed text. Only the
+// returned text is for the caller, which decides whether anything is worth telling the user.
+func (al *AgentLoop) ProcessQuietHeartbeat(ctx context.Context, content, channel, chatID string) (string, error) {
+	return al.runAgentLoop(ctx, processOptions{
+		SessionKey:      "heartbeat",
+		Channel:         channel,
+		ChatID:          chatID,
+		UserMessage:     content,
+		DefaultResponse: "I've completed processing but have no response to give.",
+		NoHistory:       true,
+		Quiet:           true,
+	})
+}
+
+// showsProgress says whether status lines, thought steps and streamed text go to the chat for this run.
+func (o processOptions) showsProgress() bool {
+	return !o.Quiet && !constants.IsInternalChannel(o.Channel)
+}
+
 func (al *AgentLoop) ProcessHeartbeat(ctx context.Context, content, channel, chatID string) (string, error) {
 	return al.runAgentLoop(ctx, processOptions{
 		SessionKey:      "heartbeat",
@@ -738,7 +759,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 
 	// 4. Emit thinking status
 	thinkingLabel := i18n.T(locale, "status.thinking")
-	if !constants.IsInternalChannel(opts.Channel) {
+	if opts.showsProgress() {
 		al.bus.PublishOutbound(bus.OutboundMessage{
 			Channel: opts.Channel,
 			ChatID:  opts.ChatID,
@@ -755,7 +776,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 	heartbeatCtx, heartbeatCancel := context.WithCancel(ctx)
 	defer heartbeatCancel()
 
-	if !constants.IsInternalChannel(opts.Channel) {
+	if opts.showsProgress() {
 		go func() {
 			ticker := time.NewTicker(10 * time.Second)
 			defer ticker.Stop()
@@ -1161,7 +1182,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 
 			// Emit tool use status indicator
-			if !constants.IsInternalChannel(opts.Channel) {
+			if opts.showsProgress() {
 				if label := statusLabel(tc.Name, tc.Arguments, locale); label != "" {
 					currentStatus.Store(label)
 					al.bus.PublishOutbound(bus.OutboundMessage{
@@ -1796,7 +1817,7 @@ func parallelSafeTool(name string) bool {
 // replies appear sooner, never break them.
 func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, defs []providers.ToolDefinition, llmOpts map[string]interface{}, opts processOptions) (*providers.LLMResponse, error) {
 	sp, ok := al.provider.(providers.StreamingProvider)
-	if !ok || opts.Channel != "websocket" || opts.InputMode == "voice" || opts.InputMode == "assistant" {
+	if !ok || opts.Quiet || opts.Channel != "websocket" || opts.InputMode == "voice" || opts.InputMode == "assistant" {
 		return al.provider.Chat(ctx, messages, defs, al.modelFor(messages), llmOpts)
 	}
 
@@ -1960,7 +1981,7 @@ func StripHeartbeatToken(s string) string {
 // thought sends one step of the work to the app as it happens. The app keeps the steps and shows them
 // under the answer as "Thought process". Internal channels (heartbeat, cron) get nothing.
 func (al *AgentLoop) thought(opts processOptions, text string) {
-	if text == "" || constants.IsInternalChannel(opts.Channel) {
+	if text == "" || !opts.showsProgress() {
 		return
 	}
 	al.bus.PublishOutbound(bus.OutboundMessage{Channel: opts.Channel, ChatID: opts.ChatID, Content: text, Type: "thought"})

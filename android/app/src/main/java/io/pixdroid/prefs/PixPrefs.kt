@@ -114,6 +114,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString("brief_cards", null)?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: io.pixdroid.brief.BRIEF_CARDS.map { it.first }.toSet()
         set(v) = sp.edit { putString("brief_cards", v.joinToString(",")) }
 
+    /** Which parts of the brief's weather card are switched on. */
+    var briefWeatherParts: Set<String>
+        get() = sp.getString("brief_weather_parts", null)?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: io.pixdroid.brief.DEFAULT_WEATHER_PARTS
+        set(v) = sp.edit { putString("brief_weather_parts", v.joinToString(",")) }
+
     /** Show the brief once a day, over whatever is open, when the phone is unlocked after [briefPopupTime]. */
     var briefPopupOn: Boolean
         get() = sp.getBoolean("brief_popup_on", false)

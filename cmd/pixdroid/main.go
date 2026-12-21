@@ -183,7 +183,7 @@ func main() {
 		}
 
 		dataDir := cfg.DataPath()
-		// 获取全局配置目录和内置 skills 目录
+		// Find the global config directory and the built-in skills directory
 		globalDir := filepath.Dir(getConfigPath())
 		globalSkillsDir := filepath.Join(globalDir, "skills")
 		builtinSkillsDir := filepath.Join(globalDir, "pixdroid", "skills")
@@ -607,7 +607,7 @@ func gatewayCmd() {
 			if channel == "" || chatID == "" {
 				channel, chatID = "cli", "direct"
 			}
-			response, err := agentLoop.ProcessHeartbeat(context.Background(), prompt, channel, chatID)
+			response, err := agentLoop.ProcessQuietHeartbeat(context.Background(), prompt, channel, chatID)
 			if err != nil {
 				return tools.ErrorResult(fmt.Sprintf("Heartbeat error: %v", err))
 			}

@@ -362,7 +362,7 @@ func (t *AndroidTool) sendAndWait(ctx context.Context, action string, params map
 		// Check if the response indicates accessibility_required
 		if strings.HasPrefix(content, "accessibility_required") {
 			return &ToolResult{
-				ForUser: "この機能にはユーザー補助の設定が必要です",
+				ForUser: "This feature needs the accessibility setting to be turned on",
 				ForLLM:  "accessibility_required: The accessibility service is not enabled. The settings dialog has been shown to the user. Do not retry automatically - wait for the user to enable the service and try again.",
 			}
 		}

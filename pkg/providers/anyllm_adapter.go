@@ -221,10 +221,19 @@ func (a *AnyLLMAdapter) GetDefaultModel() string {
 	return a.defaultModel
 }
 
+// recentImageWindow is how many of the newest messages may still carry pictures.
+const recentImageWindow = 3
+
 // convertMessagesToAnyLLM converts internal messages to any-llm-go messages.
 func convertMessagesToAnyLLM(messages []Message) []anyllm.Message {
 	result := make([]anyllm.Message, 0, len(messages))
-	for _, msg := range messages {
+	for i, msg := range messages {
+		// Only the latest messages keep their pictures (the same window hasImage uses to pick a vision model).
+		// An older picture is already described in the text ("[Image: path]"); sending it again would turn the
+		// message into a content array, which text-only models reject with "content must be a string".
+		if len(msg.Media) > 0 && i < len(messages)-recentImageWindow {
+			msg.Media = nil
+		}
 		m := anyllm.Message{
 			Role: msg.Role,
 		}

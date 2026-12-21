@@ -28,6 +28,7 @@ type entry struct {
 // to the next profile when a call fails with something a different model can fix
 // (rate limit, outage, bad key, unknown model, timeout).
 type Manager struct {
+	vision  bool // this is the vision set: a failure names every model that was tried
 	mu      sync.RWMutex
 	entries []entry
 	active  int
@@ -215,6 +216,7 @@ func (e entry) pick(messages []Message) LLMProvider {
 
 func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
 	var lastErr error
+	var fails []string
 	list := m.order()
 	for i, e := range list {
 		resp, err := e.pick(messages).Chat(ctx, messages, tools, model, options)
@@ -225,14 +227,61 @@ func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefi
 			return resp, nil
 		}
 		lastErr = err
+		fails = append(fails, e.name+" – "+Reason(err))
 		if ctx.Err() != nil || !swappable(err) || i == len(list)-1 {
 			m.logNoSwap(err, len(list))
-			return nil, err
+			return nil, m.explain(err, fails)
 		}
 		m.markFailed(e.name)
 		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
 	}
 	return nil, lastErr
+}
+
+// explain wraps the final error of the vision set so the user is told which vision models failed and why.
+func (m *Manager) explain(err error, fails []string) error {
+	if !m.vision || len(fails) == 0 || errors.Is(err, context.Canceled) {
+		return err
+	}
+	return &VisionError{Reasons: fails, Err: err}
+}
+
+// VisionError is returned when every vision model failed for a picture.
+type VisionError struct {
+	Reasons []string
+	Err     error
+}
+
+func (e *VisionError) Error() string {
+	return "vision models failed: " + strings.Join(e.Reasons, "; ") + " [" + short(e.Err) + "]"
+}
+
+func (e *VisionError) Unwrap() error { return e.Err }
+
+// Reason is a short plain-words cause for a model failure.
+func Reason(err error) string {
+	s := strings.ToLower(err.Error())
+	has := func(w ...string) bool {
+		for _, k := range w {
+			if strings.Contains(s, k) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case has("404", "not found", "not_found", "does not exist", "decommissioned", "deprecated"):
+		return "model not found (404), check the model name"
+	case has("401", "403", "unauthorized", "forbidden", "api key", "api_key", "authentication", "permission"):
+		return "key rejected"
+	case has("429", "rate limit", "rate_limit", "quota", "exceeded"):
+		return "rate limited"
+	case has("timeout", "timed out", "deadline", "502", "503", "504", "overloaded", "unavailable", "connection", "no such host", "eof"):
+		return "not responding"
+	case has("400", "image", "vision", "multimodal", "unsupported"):
+		return "this model cannot read pictures"
+	}
+	return short(err)
 }
 
 // logNoSwap says why a failed call was not retried on another model, so the debug log explains it.
@@ -256,6 +305,7 @@ func (m *Manager) logNoSwap(err error, tried int) {
 
 func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
 	var lastErr error
+	var fails []string
 	list := m.order()
 	for i, e := range list {
 		var gotOutput atomic.Bool
@@ -280,12 +330,13 @@ func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []To
 			return resp, nil
 		}
 		lastErr = err
+		fails = append(fails, e.name+" – "+Reason(err))
 		// Never swap once text has reached the user: the reply would be duplicated.
 		if ctx.Err() != nil || gotOutput.Load() || !swappable(err) || i == len(list)-1 {
 			if ctx.Err() == nil && !gotOutput.Load() {
 				m.logNoSwap(err, len(list))
 			}
-			return nil, err
+			return nil, m.explain(err, fails)
 		}
 		m.markFailed(e.name)
 		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)

@@ -56,15 +56,7 @@ fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
     }
     if ("weather" in b.cards) b.weather?.let { w ->
         val sky = io.pixdroid.brief.skyFor(w.code, w.day)
-        block(
-            "${sky.emoji} Weather",
-            listOf(
-                "${w.temp}° ${sky.text} · ↑${w.hi}° ↓${w.lo}° · ${w.place}",
-                w.outlook,
-                "Rain chance: " + w.hours.take(4).joinToString(" · ") { "${it.label.take(2)}h ${it.pop}%" },
-                "Week: " + w.week.drop(1).take(4).joinToString(" · ") { "${it.label} ${io.pixdroid.brief.skyFor(it.code).emoji}${it.hi}°" },
-            ).filter { it.isNotBlank() && !it.endsWith(": ") },
-        )
+        block("${sky.emoji} Weather", io.pixdroid.brief.weatherWidgetLines(w, b.weatherParts, b.now))
     }
     if ("schedule" in b.cards) if (b.calendarAllowed) {
         block("📅 ${b.scheduleTitle}", if (b.events.isEmpty()) listOf("Nothing planned") else b.events.map { "${it.time}  ${it.title}" })

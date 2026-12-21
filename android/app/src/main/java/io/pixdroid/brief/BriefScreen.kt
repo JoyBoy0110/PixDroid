@@ -93,7 +93,7 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
         // Weather
         if ("weather" in b.cards && b.weather != null) {
             Intro("Here's your weather forecast.")
-            WeatherCard(b.weather)
+            WeatherCard(b.weather, b.weatherParts, b.now)
         }
         if ("weather" in b.cards) b.weatherNote?.let { note ->
             Intro(if (b.weather == null) "Weather needs a little help." else "A note on the weather.")
@@ -216,7 +216,7 @@ private fun Intro(text: String) {
 }
 
 @Composable
-private fun WeatherCard(w: WeatherBrief) {
+private fun WeatherCard(w: WeatherBrief, parts: Set<String>, now: java.time.LocalDateTime) {
     // Day sky in blue, night in violet, like Now Brief.
     val colors = if (w.day) listOf(Color(0xFF3B6FD8), Color(0xFF6C7BE0)) else listOf(Color(0xFF4B4C9E), Color(0xFF8A74C9))
     val shape = RoundedCornerShape(28.dp)
@@ -234,36 +234,11 @@ private fun WeatherCard(w: WeatherBrief) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(skyFor(w.code, w.day).text, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Text("↑${w.hi}° / ↓${w.lo}°", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                if ("feels" in parts) w.details.feels?.let { Text("Feels like $it°", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp) }
             }
         }
-        Column {
-            Text("Tomorrow's Outlook", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
-            Text(w.outlook, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        }
-        if (w.hours.isNotEmpty()) {
-            Text("Precipitation probability", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                w.hours.forEach { h ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(h.label, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
-                        Text(skyFor(h.code, h.day).emoji, fontSize = 20.sp)
-                        Text("☂ ${h.pop}%", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp)
-                    }
-                }
-            }
-        }
-        Text("7-day forecast", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            w.week.take(7).forEach { d ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(d.label, color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, textAlign = TextAlign.Center)
-                    Text(skyFor(d.code).emoji, fontSize = 20.sp)
-                    Text("${d.hi}°", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${d.lo}°", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                }
-            }
-        }
-        Text("Open-Meteo", color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp)
+        WeatherParts(w, parts, now)
+        Text(if ("moon" in parts || "aqi" in parts || "pollen" in parts) "Open-Meteo · MET Norway" else "Open-Meteo", color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp)
     }
 }
 

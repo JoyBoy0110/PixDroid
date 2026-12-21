@@ -96,6 +96,8 @@ fun PreferencesScreen(
     onOpenRoutines: () -> Unit = {},
     onOpenModels: () -> Unit = {},
     onOpenVisionModels: () -> Unit = {},
+    onOpenVoice: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
     onShowReview: () -> Unit = {}
 ) {
@@ -180,7 +182,7 @@ fun PreferencesScreen(
             MenuRow("Daily brief", icon = "🌅", tint = 0xFFF97316, subtitle = "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
             MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
             MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
-            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "General and vision models, personality, memory, wake-up") { onOpenSection("assistant") }
+            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "General and vision models, voice, personality, memory, wake-up") { onOpenSection("assistant") }
             MenuRow("Features", icon = "⚡", tint = 0xFF3B82F6, subtitle = "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
             MenuRow("Defaults and storage", icon = "📁", tint = 0xFF22C55E, subtitle = "Calendar, default apps, storage folder") { onOpenSection("defaults") }
             MenuRow("You and accounts", icon = "👤", tint = 0xFF14B8A6, subtitle = "Your name, connected accounts, email sending") { onOpenSection("accounts") }
@@ -240,6 +242,11 @@ fun PreferencesScreen(
         GlassCard("Vision model") {
             Text("Separate AI models used only for pictures (tickets, screenshots, pictures in emails). They don't depend on your general models: own list, own order, own automatic swap.", color = TextPrimary)
             Button(onClick = onOpenVisionModels) { Text("Open vision models") }
+        }
+
+        GlassCard("Voice") {
+            Text("How PixDroid sounds when it reads replies aloud: speech engine, voice, speed and pitch, with a test button.", color = TextPrimary)
+            Button(onClick = onOpenVoice) { Text("Open voice settings") }
         }
 
         GlassCard("Personality") {
@@ -601,6 +608,11 @@ fun PreferencesScreen(
         GlassCard("Daily brief pop-up") {
             Text("Shows the brief over the screen right now, the way it appears once a day. This test does not use up today's pop-up.", color = TextPrimary)
             Button(onClick = { io.pixdroid.brief.BriefPopup.show(context, force = true) }) { Text("Test daily brief overlay") }
+        }
+
+        GlassCard("Gateway connection") {
+            Text("How the app reaches the assistant's backend (address and key). Only change this if you run the backend somewhere else.", color = TextPrimary)
+            OutlinedButton(onClick = onOpenAppSettings) { Text("Open connection settings") }
         }
 
         GlassCard("Debug") {

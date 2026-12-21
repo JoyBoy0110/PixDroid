@@ -5,21 +5,16 @@
     <string name="connection_disconnected">Disconnected</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Settings</string>
     <string name="settings_tts_section">Text-to-Speech</string>
     <string name="settings_tts_speed">Speed</string>
     <string name="settings_tts_pitch">Pitch</string>
     <string name="settings_tts_speaking">Speaking…</string>
     <string name="settings_tts_test">Test Voice</string>
-    <string name="settings_other_section">Other Settings</string>
     <string name="settings_backend_config">Backend Config</string>
     <string name="settings_backend_config_desc">Configure backend server settings</string>
-    <string name="settings_app_settings">App Settings</string>
-    <string name="settings_app_settings_desc">Gateway connection settings</string>
     <string name="settings_system_default">System Default</string>
     <string name="settings_engine_label">Engine</string>
     <string name="settings_voice_label">Voice</string>
-    <string name="settings_open">Open</string>
     <string name="btn_back">Back</string>
 
     <!-- Voice Mode -->
@@ -47,10 +42,6 @@
     <string name="message_copy">Copy</string>
     <string name="message_edit">Edit</string>
     <string name="message_reuse">Send again</string>
-    <string name="settings_preferences">Preferences</string>
-    <string name="settings_preferences_desc">Default calendar, apps, wake-up names, storage folder</string>
-    <string name="settings_memory">Memory</string>
-    <string name="settings_memory_desc">What PixDroid remembers about you</string>
     <string name="chat_tagline">Your pocket assistant</string>
     <string name="chat_greeting">Hi, I\'m Pix!</string>
     <string name="chat_greeting_sub">Ask me anything, or tap an idea to start.</string>

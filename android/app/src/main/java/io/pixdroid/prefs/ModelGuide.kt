@@ -39,9 +39,9 @@ internal val MODEL_PROVIDERS = listOf(
 
 /** Services whose models can look at pictures. A chat-only model fails or ignores the picture. */
 internal val VISION_PROVIDERS = listOf(
-    ModelProvider("Gemini", "Free tier, good at reading tickets and screenshots", "gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta/openai/", "https://aistudio.google.com/apikey", "The easiest free choice. Keep the Base URL exactly as shown."),
+    ModelProvider("Gemini", "Free tier, good at reading tickets and screenshots", "gemini-3.6-flash", "https://generativelanguage.googleapis.com/v1beta/openai/", "https://aistudio.google.com/apikey", "The easiest free choice. Keep the Base URL exactly as shown. Google retires old model names, so if you get \"model not found\", pick the newest flash model from ai.google.dev."),
     ModelProvider("OpenRouter", "Free router that picks a free model, accepts pictures", "openrouter/free", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys", "Small daily cap. The model behind it can change between requests."),
-    ModelProvider("Groq", "Free tier, very fast, vision models are in preview", "qwen/qwen3.6-27b", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Groq renames its preview vision models often: if this one stops working, copy the current name from console.groq.com/docs/vision."),
+    ModelProvider("Groq", "Free tier, very fast, vision models are in preview", "qwen/qwen3.8-27b", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Groq renames its preview vision models often: if this one stops working, copy the current name from console.groq.com/docs/vision. Use the Test button on the model to check it."),
     ModelProvider("OpenAI", "Paid", "openai/gpt-4o", "", "https://platform.openai.com/api-keys"),
     ModelProvider("Anthropic (Claude)", "Paid", "anthropic/claude-sonnet-4-6", "", "https://console.anthropic.com/settings/keys"),
 )

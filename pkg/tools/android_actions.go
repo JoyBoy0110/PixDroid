@@ -111,7 +111,7 @@ var allActions = []androidAction{
 	{Name: "create_event", Category: "calendar", Desc: "Create a calendar event (opens calendar app for confirmation)", Params: []androidParam{
 		{Name: "title", Type: "string", Desc: "Event title", Required: true},
 		{Name: "start_time", Type: "string", Desc: "Start time in ISO 8601 format (e.g. 2025-01-15T09:00:00)", Required: true},
-		{Name: "end_time", Type: "string", Desc: "End time in ISO 8601 format"},
+		{Name: "end_time", Type: "string", Desc: "End time in ISO 8601 format. Only when known: given by the user or source, or a looked-up movie runtime. Never a guess: ask the user (default 1 hour, or an end time) when unknown"},
 		{Name: "description", Type: "string", Desc: "Event description"},
 		{Name: "location", Type: "string", Desc: "Event location"},
 		{Name: "all_day", Type: "boolean", Desc: "All-day event flag"},
@@ -195,7 +195,7 @@ var allActions = []androidAction{
 		{Name: "mode", Type: "string", Desc: "Travel mode", Enum: []string{"driving", "walking", "bicycling", "transit"}},
 	}},
 	{Name: "search_nearby", Category: "navigation", Desc: "Search for nearby places (e.g. restaurants, convenience stores)", Params: []androidParam{
-		{Name: "query", Type: "string", Desc: "Search query (e.g. 'コンビニ', 'レストラン')", Required: true},
+		{Name: "query", Type: "string", Desc: "Search query (e.g. 'convenience store', 'restaurant')", Required: true},
 	}},
 	{Name: "show_map", Category: "navigation", Desc: "Show a location on the map", Params: []androidParam{
 		{Name: "query", Type: "string", Desc: "Address or place name to show"},

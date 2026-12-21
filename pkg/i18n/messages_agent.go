@@ -11,6 +11,7 @@ func init() {
 		"agent.err_key":                  "API key rejected. Check the model's key.",
 		"agent.err_down":                 "Model not responding. Switch model.",
 		"agent.err_generic":              "Model error. Try again or switch model.",
+		"agent.err_vision":               "The vision models could not read the picture: %s. Check them in Preferences > Assistant > Vision model.",
 		"agent.events_one":               "You have 1 event:",
 		"agent.events_many":              "You have %d events:",
 	})
@@ -25,6 +26,7 @@ func init() {
 		"agent.err_key":                  "API キーが拒否されました。キーを確認してください。",
 		"agent.err_down":                 "モデルが応答しません。モデルを切り替えてください。",
 		"agent.err_generic":              "モデルエラー。再試行するかモデルを切り替えてください。",
+		"agent.err_vision":               "画像を読み取れませんでした: %s。設定 > アシスタント > ビジョンモデルを確認してください。",
 		"agent.events_one":               "予定が 1 件あります:",
 		"agent.events_many":              "予定が %d 件あります:",
 	})

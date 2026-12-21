@@ -2,6 +2,7 @@ package agent
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -18,5 +19,13 @@ func TestShortLLMError(t *testing.T) {
 		if got := shortLLMError("en", errors.New(in)); got != want {
 			t.Errorf("%q -> %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestVisionFailureIsExplainedToTheUser(t *testing.T) {
+	err := errors.New("LLM call failed after retries: vision models failed: Gemini – model not found (404), check the model name; Groq – key rejected [x]")
+	got := shortLLMError("en", err)
+	if !strings.Contains(got, "Gemini – model not found") || !strings.Contains(got, "Vision model") {
+		t.Fatalf("got %q", got)
 	}
 }

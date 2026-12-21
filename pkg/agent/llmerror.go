@@ -10,6 +10,13 @@ import (
 // The full text stays in the debug log. Errors that did not come from the model are returned as is.
 func shortLLMError(locale string, err error) string {
 	msg := err.Error()
+	if i := strings.Index(msg, "vision models failed: "); i >= 0 {
+		why := msg[i+len("vision models failed: "):]
+		if j := strings.LastIndex(why, " ["); j >= 0 {
+			why = why[:j]
+		}
+		return i18n.Tf(locale, "agent.err_vision", why)
+	}
 	if !strings.Contains(msg, "LLM call failed") {
 		return "Error: " + msg
 	}

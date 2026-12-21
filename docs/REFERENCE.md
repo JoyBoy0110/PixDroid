@@ -6,8 +6,6 @@
 
 # PixDroid
 
-**[日本語版](README.ja.md)**
-
 Android AI assistant with an embedded Go backend. Install the APK, launch, and start chatting — no separate server setup needed. A Kotlin/Jetpack Compose app provides the chat UI, voice assistant, and device automation. For advanced users, a [Termux-based setup](#termux-version) is also available.
 
 Forked from [PicoClaw](https://github.com/sipeed/picoclaw).

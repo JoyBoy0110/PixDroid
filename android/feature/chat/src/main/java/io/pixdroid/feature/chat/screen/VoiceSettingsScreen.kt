@@ -67,11 +67,8 @@ import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
+fun VoiceSettingsScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToAppSettings: () -> Unit,
-    onNavigateToPreferences: () -> Unit = {},
-    onNavigateToMemory: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -108,7 +105,7 @@ fun SettingsScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.settings_title)) },
+                    title = { Text(stringResource(R.string.settings_tts_section)) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent
                     ),
@@ -132,12 +129,6 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                Text(
-                    stringResource(R.string.settings_tts_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = NeonCyan
-                )
-
                 EngineSelector(
                     selectedEngine = uiState.ttsConfig.enginePackageName,
                     engines = uiState.availableEngines,
@@ -174,32 +165,6 @@ fun SettingsScreen(
                 ) {
                     Text(if (uiState.isTesting) stringResource(R.string.settings_tts_speaking) else stringResource(R.string.settings_tts_test))
                 }
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    stringResource(R.string.settings_other_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = NeonCyan
-                )
-
-                NavigationCard(
-                    title = stringResource(R.string.settings_preferences),
-                    subtitle = stringResource(R.string.settings_preferences_desc),
-                    onClick = onNavigateToPreferences,
-                )
-
-                NavigationCard(
-                    title = stringResource(R.string.settings_memory),
-                    subtitle = stringResource(R.string.settings_memory_desc),
-                    onClick = onNavigateToMemory,
-                )
-
-                NavigationCard(
-                    title = stringResource(R.string.settings_app_settings),
-                    subtitle = stringResource(R.string.settings_app_settings_desc),
-                    onClick = onNavigateToAppSettings,
-                )
             }
         }
     }
@@ -360,41 +325,6 @@ private fun SliderSetting(
                 activeTrackColor = NeonCyan,
                 inactiveTrackColor = GlassWhite
             )
-        )
-    }
-}
-
-@Composable
-private fun NavigationCard(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(GlassWhite, RoundedCornerShape(16.dp))
-            .border(0.5.dp, GlassBorder, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-            )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-            )
-        }
-        Icon(
-            painter = painterResource(LucideR.drawable.lucide_ic_chevron_right),
-            contentDescription = stringResource(R.string.settings_open),
-            tint = TextSecondary,
         )
     }
 }

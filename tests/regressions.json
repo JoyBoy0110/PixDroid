@@ -1095,5 +1095,68 @@
     "cause": "The Vision model screen opened the same guide as the General model screen, which listed chat-only models and filled the form with them.",
     "expect": "In the Vision model screen the guide says a vision model must read pictures and lists Gemini, OpenRouter free router, Groq, OpenAI and Claude vision-capable models; Use this fills the vision form.",
     "selftest": "mail_events"
+  },
+  {
+    "id": "vision-failure-explained",
+    "version": "3.20.2",
+    "type": "fix",
+    "title": "A failed picture request says which vision models failed and why",
+    "cause": "When every vision model failed (both returned 404 for retired model names) the reply was only 'Model error. Try again or switch model.', so the cause was invisible.",
+    "expect": "The reply names each vision model with a plain reason, for example Gemini - model not found (404), check the model name (TestVisionFailureNamesEveryModelAndWhy, TestVisionFailureIsExplainedToTheUser).",
+    "go_test": "TestVisionFailureNamesEveryModelAndWhy"
+  },
+  {
+    "id": "mail-scan-timeout",
+    "version": "3.20.2",
+    "type": "fix",
+    "title": "Mailbox scan no longer times out in the app",
+    "cause": "The app's HTTP client waited only the OkHttp default 10 s for /api/mail/scan, but reading mails and pictures with a vision model takes longer: SocketTimeoutException in the app log.",
+    "expect": "The config API client waits up to 5 minutes for a response, so the scan finishes and its events are added.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "event-end-time-not-guessed",
+    "version": "3.20.2",
+    "type": "fix",
+    "title": "The assistant no longer invents an event's end time",
+    "cause": "A ticket with only a start time got an end time (23:30) that the model made up, with no search and no note.",
+    "expect": "Movies: the assistant looks up the runtime and says which it used. Other events without an end time: it asks 'Default to 1 hour, or give me an end time?' (TestSystemPromptNeverLetsTheModelGuessAnEventEndTime).",
+    "go_test": "TestSystemPromptNeverLetsTheModelGuessAnEventEndTime"
+  },
+  {
+    "id": "base-settings-removed",
+    "version": "3.20.2",
+    "type": "change",
+    "title": "The base Settings screen is gone: the chat gear opens Preferences",
+    "cause": "A separate Settings screen sat in front of Preferences with voice settings and three links, so settings were split across two places.",
+    "expect": "The gear in chat opens Preferences; voice settings are under Assistant > Voice and the gateway connection under Developer options; nothing else lost.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "weather-parts",
+    "version": "3.20.2",
+    "type": "feature",
+    "title": "The brief's weather card has selectable parts (hourly, feels like, UV, wind, sun, moon, air quality and more)",
+    "cause": "The weather card showed only a fixed outlook, rain chance and week strip, so details from a weather app could not be added.",
+    "expect": "Preferences > Features > Daily brief card lists each weather part; only the switched-on parts show on the Brief page and widgets, defaults look as before, and a missing service just leaves its part out.",
+    "selftest": "mail_events"
+  },
+  {
+    "id": "old-picture-plain-text",
+    "version": "3.20.2",
+    "type": "fix",
+    "title": "A picture sent earlier no longer breaks every later text question",
+    "cause": "The saved chat kept the picture's data and sent it as a content array on every turn; text-only models such as Groq gpt-oss rejected it (messages[n].content must be a string), so every later answer was 'Model error'.",
+    "expect": "Only the newest messages carry pictures; older ones go as plain text with their [Image: path] note.",
+    "go_test": "TestOldPicturesAreSentAsPlainText"
+  },
+  {
+    "id": "heartbeat-silent-in-chat",
+    "version": "3.20.2",
+    "type": "fix",
+    "title": "The idle heartbeat check no longer leaves HEARTBEAT_OK or status lines in the chat feed",
+    "cause": "The periodic check ran in the live chat like a normal question, so its Thinking status, thought steps and streamed text were drawn in the feed and stayed until the next question.",
+    "expect": "The heartbeat check sends nothing to the chat while it works; only a real alert is delivered.",
+    "go_test": "TestQuietHeartbeatSendsNothingToTheChat"
   }
 ]

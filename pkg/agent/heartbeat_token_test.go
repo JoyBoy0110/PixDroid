@@ -45,3 +45,12 @@ func TestOldHeartbeatRepliesAreNeverShownToTheModelAgain(t *testing.T) {
 		}
 	}
 }
+
+func TestSystemPromptNeverLetsTheModelGuessAnEventEndTime(t *testing.T) {
+	p := NewContextBuilder(t.TempDir(), t.TempDir()).BuildSystemPrompt()
+	for _, want := range []string{"runtime", "do NOT guess", "Default to 1 hour, or give me an end time?"} {
+		if !strings.Contains(p, want) {
+			t.Fatalf("calendar end-time rule missing %q", want)
+		}
+	}
+}

@@ -57,7 +57,7 @@ class SettingsViewModel(
     fun onTestSpeak() {
         viewModelScope.launch {
             _uiState.update { it.copy(isTesting = true) }
-            ttsWrapper.speak("これはテスト音声です。This is a test.")
+            ttsWrapper.speak("This is a test.")
             _uiState.update { it.copy(isTesting = false) }
         }
     }

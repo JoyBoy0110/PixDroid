@@ -2,7 +2,7 @@ package io.pixdroid.navigation
 
 object NavRoutes {
     const val CHAT = "chat"
-    const val SETTINGS = "settings"
+    const val VOICE_SETTINGS = "voice_settings"
     const val APP_SETTINGS = "app_settings?localOnly={localOnly}"
     const val SETUP = "setup"
     const val PREFERENCES = "preferences"

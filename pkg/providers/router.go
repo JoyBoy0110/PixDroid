@@ -44,6 +44,9 @@ func (r *Router) reloadVision(cfg *config.Config) error {
 		return nil
 	}
 	m, err := NewManager(visionConfig(cfg))
+	if m != nil {
+		m.vision = true
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err != nil {

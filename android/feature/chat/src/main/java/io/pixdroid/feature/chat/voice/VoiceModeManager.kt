@@ -81,13 +81,13 @@ class VoiceModeManager(
         stop()
     }
 
-    // Fix #5: coroutineScope {} で自身のスコープを生成（CoroutineScope. 拡張関数を廃止）
+    // Fix #5: create its own scope with coroutineScope {} (the CoroutineScope extension function is gone)
     private suspend fun voiceLoop() = coroutineScope {
         val spokenIds = mutableSetOf<String>()
         val speechQueue = Channel<String>(Channel.UNLIMITED)
 
-        // Fix #3: knownMessageIds のスナップショットを collectorJob 内に移動し、
-        // スナップショットと collect 開始の間のレースウィンドウを排除
+        // Fix #3: the knownMessageIds snapshot moved inside collectorJob,
+        // which removes the race window between the snapshot and the start of collect
         val collectorJob = launch {
             val initialIds = observeMessages().value.map { it.id }.toSet()
             observeMessages().collect { messages ->
@@ -136,7 +136,7 @@ class VoiceModeManager(
                                 sendMessage(text, images = images, inputMode = "voice")
                             } catch (e: Exception) {
                                 _state.update {
-                                    it.copy(phase = VoicePhase.ERROR, errorMessage = "送信に失敗しました")
+                                    it.copy(phase = VoicePhase.ERROR, errorMessage = "Sending failed")
                                 }
                                 delay(2000)
                                 return@onReceive
@@ -164,13 +164,13 @@ class VoiceModeManager(
         data object Timeout : WaitResult
     }
 
-    // Fix #1 + #2 + #4 + #5: select で speechQueue / heartbeat / onTimeout(30s) を待つ
+    // Fix #1 + #2 + #4 + #5: wait on speechQueue / heartbeat / onTimeout(30s) with select
     private suspend fun awaitAndSpeakResponse(speechQueue: Channel<String>) = coroutineScope {
         val heartbeat = Channel<Unit>(Channel.CONFLATED)
 
         val statusJob = launch {
             observeStatus().collect { label ->
-                _state.update { it.copy(statusText = label) }      // Fix #4: null も伝播
+                _state.update { it.copy(statusText = label) }      // Fix #4: null is passed on too
                 if (label != null) heartbeat.trySend(Unit)
             }
         }
@@ -188,7 +188,7 @@ class VoiceModeManager(
                 when (result) {
                     WaitResult.Timeout -> {
                         _state.update {
-                            it.copy(phase = VoicePhase.ERROR, errorMessage = "応答がタイムアウトしました")
+                            it.copy(phase = VoicePhase.ERROR, errorMessage = "The reply timed out")
                         }
                         delay(2000)
                         return@coroutineScope
@@ -247,7 +247,7 @@ class VoiceModeManager(
                         _state.update {
                             it.copy(
                                 phase = VoicePhase.ERROR,
-                                errorMessage = "音声認識エラー (code=${result.code})"
+                                errorMessage = "Speech recognition error (code=${result.code})"
                             )
                         }
                         delay(2000)

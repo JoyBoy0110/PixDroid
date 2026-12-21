@@ -38,7 +38,7 @@ class TtsSettingsRepositoryImpl(
         context.ttsDataStore.edit { prefs ->
             if (packageName != null) prefs[Keys.ENGINE] = packageName
             else prefs.remove(Keys.ENGINE)
-            // エンジン変更時は音声選択をリセット
+            // Reset the voice choice when the engine changes
             prefs.remove(Keys.VOICE_NAME)
         }
     }

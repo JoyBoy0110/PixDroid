@@ -59,7 +59,7 @@ fun skyFor(code: Int, day: Boolean = true): Sky = when (code) {
 }
 
 data class HourPop(val label: String, val code: Int, val pop: Int, val day: Boolean)
-data class DayForecast(val label: String, val code: Int, val hi: Int, val lo: Int)
+data class DayForecast(val label: String, val code: Int, val hi: Int, val lo: Int, val pop: Int? = null)
 
 data class WeatherBrief(
     val place: String,
@@ -71,6 +71,10 @@ data class WeatherBrief(
     val outlook: String,
     val hours: List<HourPop>,
     val week: List<DayForecast>,
+    /** Up to 15 days from today (the 7-day strip is its first 7). */
+    val weekLong: List<DayForecast> = emptyList(),
+    val details: WeatherDetails = WeatherDetails(),
+    val extras: WeatherExtras = WeatherExtras(),
 )
 
 /** The sentence under "Tomorrow's outlook", e.g. "Mostly sunny tomorrow. High of 18°". */
@@ -83,22 +87,28 @@ fun parseWeather(json: String, place: String, now: LocalDateTime): WeatherBrief?
     val cur = root["current"]!!.jsonObject
     val daily = root["daily"]!!.jsonObject
     val hourly = root["hourly"]!!.jsonObject
-    fun JsonObject.nums(k: String): List<Double?> = (this[k] as? JsonArray)?.map { it.jsonPrimitive.doubleOrNull }.orEmpty()
-    fun JsonObject.strs(k: String): List<String> = (this[k] as? JsonArray)?.map { it.jsonPrimitive.contentOrNull.orEmpty() }.orEmpty()
-
     val dates = daily.strs("time")
     val his = daily.nums("temperature_2m_max")
     val los = daily.nums("temperature_2m_min")
     val codes = daily.nums("weather_code")
-    val week = dates.indices.mapNotNull { i ->
-        val d = runCatching { LocalDate.parse(dates[i]) }.getOrNull() ?: return@mapNotNull null
-        val hi = his.getOrNull(i) ?: return@mapNotNull null
-        val lo = los.getOrNull(i) ?: return@mapNotNull null
-        DayForecast(
-            if (i == 0) "Today" else d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-            codes.getOrNull(i)?.toInt() ?: 0, Math.round(hi).toInt(), Math.round(lo).toInt(),
+    val popMax = daily.nums("precipitation_probability_max")
+    // With past_days=1 the first day is yesterday: find today by its date.
+    val todayIdx = dates.indexOf(now.toLocalDate().toString()).coerceAtLeast(0)
+    val allDays = dates.indices.map { i ->
+        val d = runCatching { LocalDate.parse(dates[i]) }.getOrNull()
+        val hi = his.getOrNull(i)
+        val lo = los.getOrNull(i)
+        if (d == null || hi == null || lo == null) null else DayForecast(
+            when {
+                i == todayIdx -> "Today"
+                i == todayIdx - 1 -> "Yesterday"
+                else -> d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+            },
+            codes.getOrNull(i)?.toInt() ?: 0, Math.round(hi).toInt(), Math.round(lo).toInt(), popMax.getOrNull(i)?.toInt(),
         )
     }
+    val weekLong = allDays.drop(todayIdx).takeWhile { it != null }.filterNotNull().take(15)
+    val week = weekLong.take(7)
     if (week.isEmpty()) return null
 
     val times = hourly.strs("time")
@@ -111,6 +121,8 @@ fun parseWeather(json: String, place: String, now: LocalDateTime): WeatherBrief?
     }
     val tomorrow = week.getOrNull(1)
     WeatherBrief(
+        details = buildDetails(cur, hourly, daily, start, todayIdx, allDays.map { it ?: DayForecast("", 0, 0, 0) }),
+        weekLong = weekLong,
         place = place,
         temp = Math.round(cur["temperature_2m"]!!.jsonPrimitive.double).toInt(),
         code = cur["weather_code"]?.jsonPrimitive?.intOrNull ?: 0,

@@ -18,7 +18,7 @@ func NewExitTool() *ExitTool {
 func (t *ExitTool) Name() string { return "exit" }
 
 func (t *ExitTool) Description() string {
-	return "Exit the assistant service. Call this when the user wants to end the conversation (e.g. \"おやすみ\", \"終わり\", \"閉じて\"). Provide a short farewell message."
+	return "Exit the assistant service. Call this when the user wants to end the conversation (e.g. \"goodnight\", \"that is all\", \"close\"). Provide a short farewell message."
 }
 
 func (t *ExitTool) Parameters() map[string]interface{} {
@@ -27,7 +27,7 @@ func (t *ExitTool) Parameters() map[string]interface{} {
 		"properties": map[string]interface{}{
 			"message": map[string]interface{}{
 				"type":        "string",
-				"description": "A short farewell message to speak before exiting (e.g. \"おやすみなさい\")",
+				"description": "A short farewell message to speak before exiting (e.g. \"goodnight\")",
 			},
 		},
 		"required": []string{"message"},

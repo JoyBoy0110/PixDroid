@@ -35,6 +35,7 @@ import io.pixdroid.widget.refreshWidgets
 fun BriefCard(prefs: PixPrefs) {
     val context = LocalContext.current
     var cards by remember { mutableStateOf(prefs.briefCards) }
+    var parts by remember { mutableStateOf(prefs.briefWeatherParts) }
     var popup by remember { mutableStateOf(prefs.briefPopupOn) }
     var time by remember { mutableStateOf(prefs.briefPopupTime) }
     GlassCard("Daily brief") {
@@ -46,6 +47,20 @@ fun BriefCard(prefs: PixPrefs) {
                     prefs.briefCards = cards
                     refreshWidgets(context)
                 }, label = { Text(label) })
+            }
+        }
+        if ("weather" in cards) {
+            Text("What the weather card shows", color = TextPrimary)
+            Text("Pick the parts you want, like the Samsung weather app. Air quality, pollen and moon times come from two extra free services and only load when switched on.",
+                color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                io.pixdroid.brief.WEATHER_PARTS.forEach { (id, label) ->
+                    FilterChip(selected = id in parts, onClick = {
+                        parts = if (id in parts) parts - id else parts + id
+                        prefs.briefWeatherParts = parts
+                        refreshWidgets(context)
+                    }, label = { Text(label) })
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
