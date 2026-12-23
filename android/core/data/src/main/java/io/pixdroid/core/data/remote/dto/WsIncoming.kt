@@ -12,5 +12,6 @@ data class WsIncoming(
     val type: String? = null,
     @SerialName("request_id") val requestId: String? = null,
     val personality: String? = null,
-    val conversation: String? = null
+    val conversation: String? = null,
+    val mode: WsMode? = null
 )

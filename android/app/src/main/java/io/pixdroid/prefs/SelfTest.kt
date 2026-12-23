@@ -111,6 +111,12 @@ object SelfTest {
         val crashes = AppLog.crashes()
         out += Check("crashes", crashes.isBlank(), if (crashes.isBlank()) "none recorded" else "a crash is recorded: see Debug > Log, top")
 
+        val samsung = io.pixdroid.modes.PhoneSignals(context).samsungReport()
+        out += Check(
+            "mode_detection", !samsung.startsWith("cannot"), "Samsung: $samsung",
+            "Use a manual routine or the other conditions in Preferences > Assistant > Assistant modes"
+        )
+
         out += backendChecks(api)
         return out
     }

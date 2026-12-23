@@ -273,8 +273,8 @@ class AssistantManager(
 
     private fun shouldSpeak(viaVoice: Boolean): Boolean = when (speakMode) {
         "always" -> true
-        "never" -> false
-        else -> viaVoice
+        "never" -> io.pixdroid.core.domain.AssistantModeStatus.readAloud()
+        else -> viaVoice || io.pixdroid.core.domain.AssistantModeStatus.readAloud()
     }
 
     /** One user message, spoken or typed: local commands first, otherwise to the model and wait for the answer. */

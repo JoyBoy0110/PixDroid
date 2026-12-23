@@ -80,7 +80,8 @@ object MessageMapper {
             images = base64Images.ifEmpty { null },
             inputMode = inputMode,
             personality = io.pixdroid.core.data.remote.PersonalitySource.current(),
-            conversation = conversation
+            conversation = conversation,
+            mode = io.pixdroid.core.data.remote.AssistantModeSource.current()
         )
     }
 }

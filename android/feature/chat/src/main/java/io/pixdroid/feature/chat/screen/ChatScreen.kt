@@ -272,6 +272,7 @@ fun ChatScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
+                val activeMode by io.pixdroid.core.domain.AssistantModeStatus.activeName.collectAsState()
                 TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,6 +299,7 @@ fun ChatScreen(
                                         ?: uiState.lastResponseMs?.let {
                                             stringResource(R.string.chat_answered_in, it / 1000f)
                                         }
+                                        ?: activeMode
                                         ?: stringResource(R.string.chat_tagline),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondary,

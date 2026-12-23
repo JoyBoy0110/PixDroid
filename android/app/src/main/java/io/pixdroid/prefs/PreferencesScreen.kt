@@ -97,6 +97,7 @@ fun PreferencesScreen(
     onOpenModels: () -> Unit = {},
     onOpenVisionModels: () -> Unit = {},
     onOpenVoice: () -> Unit = {},
+    onOpenModes: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
     onShowReview: () -> Unit = {}
@@ -247,6 +248,11 @@ fun PreferencesScreen(
         GlassCard("Voice") {
             Text("How PixDroid sounds when it reads replies aloud: speech engine, voice, speed and pitch, with a test button.", color = TextPrimary)
             Button(onClick = onOpenVoice) { Text("Open voice settings") }
+        }
+
+        GlassCard("Assistant modes") {
+            Text("Change how PixDroid behaves while you drive, work out or in any situation you describe. Switch by hand or by rules.", color = TextPrimary)
+            Button(onClick = onOpenModes) { Text("Open assistant modes") }
         }
 
         GlassCard("Personality") {

@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
                             onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
+                            onOpenModes = { navController.navigate(NavRoutes.ASSISTANT_MODES) },
                             onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },
@@ -176,6 +177,9 @@ class MainActivity : ComponentActivity() {
                                 navController.popBackStack(NavRoutes.CHAT, false)
                             },
                         )
+                    }
+                    composable(NavRoutes.ASSISTANT_MODES) {
+                        io.pixdroid.modes.ModesScreen(onBack = { navController.popBackStack() })
                     }
                     composable(NavRoutes.BRIEF) {
                         io.pixdroid.brief.BriefScreen(
@@ -210,6 +214,7 @@ class MainActivity : ComponentActivity() {
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
                             onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
                             onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
+                            onOpenModes = { navController.navigate(NavRoutes.ASSISTANT_MODES) },
                             onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },
                             onOpenTools = { navController.navigate(NavRoutes.TOOLS) },
                             onOpenDebug = { navController.navigate(NavRoutes.DEBUG) },

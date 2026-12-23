@@ -39,6 +39,11 @@ class PixDroidApp : Application() {
         io.pixdroid.core.data.remote.PersonalitySource.provider =
             { io.pixdroid.prefs.PixPrefs.from(this).activePersonalityText() }
 
+        io.pixdroid.core.data.remote.AssistantModeSource.provider = { io.pixdroid.modes.ModeEngine.active(this) }
+
+        io.pixdroid.core.domain.AssistantModeStatus.readAloud =
+            { io.pixdroid.core.data.remote.AssistantModeSource.readAloud() }
+
         io.pixdroid.brief.BriefPopup.register(this)
         val koin = koinApp.koin
         val backendLifecycle: BackendLifecycle = koin.get()
@@ -47,6 +52,15 @@ class PixDroidApp : Application() {
         val configApiClient: ConfigApiClient = koin.get()
         val scope: CoroutineScope = koin.get()
         scope.launch { backendLifecycle.start() }
+        // Keep the mode in the chat title current, and a GPS fix fresh, while the app is on screen.
+        scope.launch {
+            while (true) {
+                if (AppForeground.visible && io.pixdroid.modes.ModeEngine.inUse(this@PixDroidApp)) {
+                    io.pixdroid.core.data.remote.AssistantModeSource.refresh()
+                }
+                kotlinx.coroutines.delay(MODE_REFRESH_MS)
+            }
+        }
         // Keep the home screen widgets in step: a new daily brief redraws the report widget.
         scope.launch {
             koin.get<io.pixdroid.core.data.local.dao.MessageDao>()
@@ -102,6 +116,7 @@ class PixDroidApp : Application() {
 
     companion object {
         private const val TAG = "PixDroidApp"
+        private const val MODE_REFRESH_MS = 20_000L
         private const val DEFAULT_WS_URL = "ws://127.0.0.1:18793/ws"
     }
 }

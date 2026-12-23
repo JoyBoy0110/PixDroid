@@ -33,8 +33,14 @@ object NotificationStore {
 
 class PixDroidNotificationListener : NotificationListenerService() {
 
+    override fun onListenerDisconnected() {
+        instance = null
+        super.onListenerDisconnected()
+    }
+
     override fun onListenerConnected() {
         super.onListenerConnected()
+        instance = this
         try {
             activeNotifications?.forEach { capture(it) }
         } catch (_: Exception) {
@@ -43,6 +49,22 @@ class PixDroidNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         capture(sbn)
+    }
+
+    companion object {
+        @Volatile
+        private var instance: PixDroidNotificationListener? = null
+
+        /** Title and text of what [pkg] is showing now, ongoing notifications included. */
+        fun activeText(pkg: String): List<String> = runCatching {
+            instance?.activeNotifications.orEmpty().filter { it.packageName == pkg }.map { sbn ->
+                val extras = sbn.notification.extras
+                listOfNotNull(
+                    extras.getCharSequence(Notification.EXTRA_TITLE),
+                    extras.getCharSequence(Notification.EXTRA_TEXT),
+                ).joinToString(" ")
+            }.filter { it.isNotBlank() }
+        }.getOrDefault(emptyList())
     }
 
     private fun capture(sbn: StatusBarNotification) {

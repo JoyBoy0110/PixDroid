@@ -105,7 +105,8 @@ class AssistantConnectionImpl(
             content = text,
             images = images.ifEmpty { null },
             inputMode = inputMode,
-            personality = io.pixdroid.core.data.remote.PersonalitySource.current()
+            personality = io.pixdroid.core.data.remote.PersonalitySource.current(),
+            mode = io.pixdroid.core.data.remote.AssistantModeSource.current()
         )
         wsClient.send(dto)
     }

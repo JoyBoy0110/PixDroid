@@ -39,6 +39,9 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Undocumented Samsung permission for reading which routines run; ignored on other phones. -->
+    <uses-permission android:name="com.samsung.android.app.routines.permission.READ_ROUTINE_INFO" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
