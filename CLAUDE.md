@@ -1,3 +1,28 @@
+# PixDroid
+
+Android AI assistant for my Galaxy S26 Ultra, a fork of ClawDroid. It replaces Bixby.
+
+## Start of every session
+- Read @.claude/lessons.md and follow it.
+- If you can't read it, tell me.
+
+## Rules
+- Never push to main until I say "push". Finish, test, and commit locally.
+- Releases go only through GitHub releases. Never send APK files in chat.
+- Save versions as git tags (current builds are 1.1 to 1.3, no major version yet).
+- Keep answers short and direct.
+
+## Models and delegation
+You may delegate to subagents with a different model and effort when it helps. Assume I have budget unless I say otherwise.
+- Hard debugging, architecture, or the 2.0 redesign: Opus, high effort.
+- Simple or repetitive edits (renames, README, formatting, boilerplate): Haiku or Sonnet, low effort.
+- Everything else: stay on the current model.
+
+Before delegating, say in one line which model and effort you chose and why. Give subagents the full context they need, since they start fresh. If I say my usage is tight, stay on the cheaper model.
+
+## Lessons
+When you make a mistake or I correct you, add a short entry to .claude/lessons.md: what went wrong, the cause, and the rule for next time. Keep it short. Merge duplicates and delete outdated entries.
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
