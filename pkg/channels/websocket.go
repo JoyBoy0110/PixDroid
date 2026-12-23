@@ -34,7 +34,12 @@ type wsIncoming struct {
 	RequestID   string   `json:"request_id,omitempty"`  // correlates with tool_request
 	// Conversation selects one of the app's chats. Each chat gets its own session history.
 	Conversation string `json:"conversation,omitempty"`
+	// Mode is the assistant mode active in the app, passed to the agent as is.
+	Mode json.RawMessage `json:"mode,omitempty"`
 }
+
+// maxModeBytes bounds the mode object so a client cannot bloat every request.
+const maxModeBytes = 4096
 
 // convSep joins a connection chat ID and a conversation ID ("ws:client#conv").
 const convSep = "#"
@@ -420,6 +425,9 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 		}
 		if incoming.Personality != "" {
 			metadata["personality"] = incoming.Personality
+		}
+		if n := len(incoming.Mode); n > 0 && n <= maxModeBytes && incoming.Type == "" {
+			metadata["assistant_mode"] = string(incoming.Mode)
 		}
 		targetChat := chatID
 		conv := cleanConversation(incoming.Conversation)

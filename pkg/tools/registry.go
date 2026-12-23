@@ -73,6 +73,10 @@ func (r *ToolRegistry) ExecuteWithContext(ctx context.Context, name string, args
 			})
 	}
 
+	if BlockedFrom(ctx).Refuses(name, args) {
+		return ErrorResult("This is switched off in the active assistant mode. Tell the user, and do not retry.")
+	}
+
 	start := time.Now()
 	result := tool.Execute(ctx, args)
 	duration := time.Since(start)

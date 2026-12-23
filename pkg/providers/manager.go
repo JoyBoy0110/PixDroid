@@ -172,17 +172,34 @@ func (m *Manager) GetDefaultModel() string {
 
 // order returns the profiles to try, best first: the active one, then the rest in saved order;
 // profiles that failed recently go last. With auto-swap off only the active one is returned.
-func (m *Manager) order() []entry {
+func (m *Manager) order(ctx context.Context) []entry {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	first := m.entries[m.active]
+	start := m.active
+	preferred := -1
+	if want := preferredFrom(ctx); want != "" {
+		for i, e := range m.entries {
+			if strings.EqualFold(e.name, want) || strings.EqualFold(e.model, want) {
+				preferred = i
+				break
+			}
+		}
+	}
+	if preferred >= 0 {
+		start = preferred
+	}
+	first := m.entries[start]
 	if !m.auto {
+		// Auto-swap off: still fall back to the active model if the mode's model fails.
+		if start != m.active {
+			return []entry{first, m.entries[m.active]}
+		}
 		return []entry{first}
 	}
 	now := time.Now()
 	var ready, cooling []entry
 	for i := 0; i < len(m.entries); i++ {
-		e := m.entries[(m.active+i)%len(m.entries)]
+		e := m.entries[(start+i)%len(m.entries)]
 		if until, ok := m.cool[e.name]; ok && now.Before(until) {
 			cooling = append(cooling, e)
 		} else {
@@ -217,7 +234,7 @@ func (e entry) pick(messages []Message) LLMProvider {
 func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
 	var lastErr error
 	var fails []string
-	list := m.order()
+	list := m.order(ctx)
 	for i, e := range list {
 		resp, err := e.pick(messages).Chat(ctx, messages, tools, model, options)
 		if err == nil && isEmptyReply(resp) && i < len(list)-1 && ctx.Err() == nil {
@@ -306,7 +323,7 @@ func (m *Manager) logNoSwap(err error, tried int) {
 func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
 	var lastErr error
 	var fails []string
-	list := m.order()
+	list := m.order(ctx)
 	for i, e := range list {
 		var gotOutput atomic.Bool
 		p := e.pick(messages)

@@ -533,6 +533,8 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		}
 	}
 
+	ctx = withAssistantMode(ctx, msg.Metadata)
+
 	// Check request rate limit
 	if err := al.rateLimiter.checkRequest(); err != nil {
 		logger.WarnCF("agent", "Request rate limited",
@@ -742,6 +744,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 		opts.ResolvedUser,
 	)
 	applyPersonality(messages, opts.Metadata["personality"])
+	applyAssistantMode(ctx, messages)
 
 	// 3. Save user message to session (with media if present)
 	userContent := opts.UserMessage
@@ -922,7 +925,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		al.focusAndroidTools(messages, usedAndroidCats)
 
 		// Build tool definitions
-		providerToolDefs := al.tools.ToProviderDefs()
+		providerToolDefs := al.modeToolDefs(ctx)
 		if isDailyReview(opts) {
 			// The briefing only reads calendar, notifications, location, music, weather and reminders. Offering
 			// all ~18 tools with the full phone schema made small plans answer 413 and the report came out empty.
@@ -1031,6 +1034,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					opts.ResolvedUser,
 				)
 				applyPersonality(messages, opts.Metadata["personality"])
+				applyAssistantMode(ctx, messages)
 
 				continue
 			}
@@ -1885,6 +1889,11 @@ func applyPersonality(messages []providers.Message, personality string) {
 		personality = string(r[:maxPersonalityChars])
 	}
 	section := "\n\n## Personality\nAdopt this personality and tone in every reply. It never overrides safety rules or tool use.\n" + personality
+	insertBeforeClock(messages, section)
+}
+
+// insertBeforeClock adds a section to the system prompt above the clock.
+func insertBeforeClock(messages []providers.Message, section string) {
 	const marker = "\n\n## Current Time\n"
 	sys := messages[0].Content
 	if i := strings.LastIndex(sys, marker); i >= 0 {

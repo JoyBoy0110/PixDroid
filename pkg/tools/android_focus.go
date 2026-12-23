@@ -87,8 +87,20 @@ func (t *AndroidTool) SetFocus(categories []string) {
 	t.focus = f
 }
 
+// SetBlocked hides the categories the active assistant mode switched off. Unlike focus this is
+// also enforced at execution time (see Blocked).
+func (t *AndroidTool) SetBlocked(b Blocked) { t.blocked = b }
+
+// HasActions reports whether any action is left to offer.
+func (t *AndroidTool) HasActions() bool { return len(t.advertisedActions()) > 0 }
+
 func (t *AndroidTool) advertisedActions() []androidAction {
-	all := enabledActions(t.cfg, t.clientType)
+	var all []androidAction
+	for _, a := range enabledActions(t.cfg, t.clientType) {
+		if !t.blocked[a.Category] {
+			all = append(all, a)
+		}
+	}
 	if len(t.focus) == 0 {
 		return all
 	}

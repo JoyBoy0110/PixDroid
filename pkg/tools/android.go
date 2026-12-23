@@ -37,6 +37,7 @@ type AndroidTool struct {
 	clientType   string
 	cfg          config.AndroidToolsConfig
 	focus        map[string]bool
+	blocked      Blocked
 }
 
 func NewAndroidTool(cfg config.AndroidToolsConfig) *AndroidTool {
