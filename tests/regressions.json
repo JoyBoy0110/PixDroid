@@ -1158,5 +1158,23 @@
     "cause": "The periodic check ran in the live chat like a normal question, so its Thinking status, thought steps and streamed text were drawn in the feed and stayed until the next question.",
     "expect": "The heartbeat check sends nothing to the chat while it works; only a real alert is delivered.",
     "go_test": "TestQuietHeartbeatSendsNothingToTheChat"
+  },
+  {
+    "id": "assistant-modes",
+    "version": "3.21.0",
+    "type": "feature",
+    "title": "Assistant modes (driving, workout, custom) change how each request is handled",
+    "cause": "The assistant behaved the same while driving or working out as at the desk.",
+    "expect": "The active mode's rules are added to the prompt, switched-off tool categories are hidden and refused, and its saved model is tried first. Without a mode nothing changes.",
+    "go_test": "TestAssistantModeAddsRulesAndBlocksTools"
+  },
+  {
+    "id": "assistant-mode-detection",
+    "version": "3.21.0",
+    "type": "feature",
+    "title": "Assistant modes switch on by rules, including Samsung modes and routines",
+    "cause": "Samsung's interface is undocumented, so what a phone exposes has to be visible.",
+    "expect": "Self-test shows a mode_detection line with the routines and mode notification the phone reports.",
+    "selftest": "mode_detection"
   }
 ]
