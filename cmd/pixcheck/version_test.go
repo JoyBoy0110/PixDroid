@@ -70,3 +70,16 @@ func TestChangelogAssetMatchesReadme(t *testing.T) {
 		t.Fatal("android/app/src/main/assets/changelog.md is out of date: run scripts/gen-changelog.py")
 	}
 }
+
+// The in-app updater and changelog must ask the repository that publishes the releases.
+func TestAppUsesCurrentRepo(t *testing.T) {
+	for _, f := range []string{"Updater.kt", "Changelog.kt"} {
+		src, err := os.ReadFile("../../android/app/src/main/java/io/pixdroid/prefs/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(src), "api.github.com/repos/PixonLabs/PixDroid/releases") {
+			t.Fatalf("%s does not point at PixonLabs/PixDroid", f)
+		}
+	}
+}

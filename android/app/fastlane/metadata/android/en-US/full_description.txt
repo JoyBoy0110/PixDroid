@@ -23,4 +23,4 @@ A Kotlin/Jetpack Compose app provides the chat UI, voice assistant, and device a
 
 Requires an LLM API key (OpenAI, Anthropic, Gemini, etc.) to function.
 
-Source code: https://github.com/JoyBoy0110/pixdroid
+Source code: https://github.com/PixonLabs/PixDroid

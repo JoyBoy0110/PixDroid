@@ -20,7 +20,7 @@ data class ChangelogEntry(val version: String, val notes: List<String>)
 
 /** The changelog: the copy shipped inside the app (every version up to this install) plus the GitHub release notes (newer versions). */
 object Changelog {
-    private const val RELEASES = "https://api.github.com/repos/JoyBoy0110/PixDroid/releases?per_page=100"
+    private const val RELEASES = "https://api.github.com/repos/PixonLabs/PixDroid/releases?per_page=100"
 
     /** Reads the README-style text: "### x.y.z" headings followed by "- " bullets. Newest first. */
     fun parse(markdown: String): List<ChangelogEntry> {

@@ -49,7 +49,7 @@ graph TB
 
 ### 1. Download
 
-Download the APK from [GitHub Releases](https://github.com/JoyBoy0110/pixdroid/releases).
+Download the APK from [GitHub Releases](https://github.com/PixonLabs/PixDroid/releases).
 
 Choose the APK matching your device architecture:
 
@@ -292,7 +292,7 @@ The Termux version runs the Go backend as a separate process in Termux instead o
 
 **1. Download the Go backend binary**
 
-Download from [GitHub Releases](https://github.com/JoyBoy0110/pixdroid/releases). Choose the binary matching your device architecture:
+Download from [GitHub Releases](https://github.com/PixonLabs/PixDroid/releases). Choose the binary matching your device architecture:
 
 | Architecture | Binary |
 |-------------|--------|
@@ -554,8 +554,8 @@ The Go backend can be built and modified directly on Android within Termux. This
 pkg install golang make git
 
 # Clone and build
-git clone https://github.com/JoyBoy0110/pixdroid.git
-cd pixdroid
+git clone https://github.com/PixonLabs/PixDroid.git
+cd PixDroid
 make build && make install
 ```
 

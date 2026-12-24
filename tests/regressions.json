@@ -3,7 +3,7 @@
     "id": "tool-name-leak",
     "version": "3.5.1",
     "type": "fix",
-    "title": "Groq tool call failed with leaked <|channel|> markers",
+    "title": "Groq tool call failed with leaked \u003c|channel|\u003e markers",
     "cause": "Groq returns tool_use_failed when the model prints channel markers inside the tool name; the call was lost.",
     "expect": "The tool call is recovered from failed_generation and runs normally.",
     "go_test": "TestRecoverToolUseFailed|TestRecoverRejectsUnknownToolAndOtherErrors"
@@ -240,7 +240,7 @@
     "type": "feature",
     "title": "Self-test and regression ledger",
     "cause": "Feature: the same bugs were found by hand again and again (accessibility off, models not usable, wake model missing, crashes).",
-    "expect": "Debug > Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
+    "expect": "Debug \u003e Self-test lists accessibility, overlay, mic, wake model, battery, crashes, backend, models usable and auto-swap; every fix is replayed by scripts/release-check.sh.",
     "selftest": "models_usable"
   },
   {
@@ -249,7 +249,7 @@
     "type": "fix",
     "title": "Accessibility cannot be turned on ('App was denied access')",
     "cause": "Android 13+ blocks Accessibility for apps installed from an APK file until 'Allow restricted settings' is chosen in App info; PixDroid sent the user to the Accessibility list where the toggle is blocked.",
-    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu > Allow restricted settings; Self-test names the cause.",
+    "expect": "When Android is blocking it, PixDroid opens App info and tells the user to use the three-dot menu \u003e Allow restricted settings; Self-test names the cause.",
     "selftest": "accessibility"
   },
   {
@@ -672,7 +672,7 @@
     "type": "fix",
     "title": "Overlay woke up without the wake word (Vosk noise)",
     "cause": "VoskWakeEngine acted on partial results with fuzzy matching and a grammar of only the wake name plus [unk], so noise was mapped to 'hey pix' with no confidence or level check.",
-    "expect": "Only a final result with every wake word at confidence >= 0.8 and a peak level >= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
+    "expect": "Only a final result with every wake word at confidence \u003e= 0.8 and a peak level \u003e= 1500 wakes the assistant; noise-only results are logged as 'wake ignored'. Unit tests VoskGateTest.",
     "selftest": "wake_model"
   },
   {
@@ -1129,7 +1129,7 @@
     "type": "change",
     "title": "The base Settings screen is gone: the chat gear opens Preferences",
     "cause": "A separate Settings screen sat in front of Preferences with voice settings and three links, so settings were split across two places.",
-    "expect": "The gear in chat opens Preferences; voice settings are under Assistant > Voice and the gateway connection under Developer options; nothing else lost.",
+    "expect": "The gear in chat opens Preferences; voice settings are under Assistant \u003e Voice and the gateway connection under Developer options; nothing else lost.",
     "selftest": "mail_events"
   },
   {
@@ -1138,7 +1138,7 @@
     "type": "feature",
     "title": "The brief's weather card has selectable parts (hourly, feels like, UV, wind, sun, moon, air quality and more)",
     "cause": "The weather card showed only a fixed outlook, rain chance and week strip, so details from a weather app could not be added.",
-    "expect": "Preferences > Features > Daily brief card lists each weather part; only the switched-on parts show on the Brief page and widgets, defaults look as before, and a missing service just leaves its part out.",
+    "expect": "Preferences \u003e Features \u003e Daily brief card lists each weather part; only the switched-on parts show on the Brief page and widgets, defaults look as before, and a missing service just leaves its part out.",
     "selftest": "mail_events"
   },
   {
@@ -1176,5 +1176,14 @@
     "cause": "Samsung's interface is undocumented, so what a phone exposes has to be visible.",
     "expect": "Self-test shows a mode_detection line with the routines and mode notification the phone reports.",
     "selftest": "mode_detection"
+  },
+  {
+    "id": "repo-moved-to-pixonlabs",
+    "version": "3.21.1",
+    "type": "fix",
+    "title": "Update check and links follow the repository to PixonLabs",
+    "cause": "The repository was transferred, so the app relied on GitHub redirecting the old name.",
+    "expect": "Updater and changelog ask PixonLabs/PixDroid for releases.",
+    "go_test": "TestAppUsesCurrentRepo"
   }
 ]

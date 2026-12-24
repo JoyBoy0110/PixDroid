@@ -23,4 +23,4 @@ Kotlin/Jetpack Composeアプリがチャット UI、音声アシスタント、�
 
 動作にはLLM APIキー（OpenAI、Anthropic、Gemini等）が必要です。
 
-ソースコード: https://github.com/JoyBoy0110/pixdroid
+ソースコード: https://github.com/PixonLabs/PixDroid

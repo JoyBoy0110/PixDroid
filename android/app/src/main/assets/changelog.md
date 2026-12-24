@@ -257,6 +257,9 @@
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
+### 3.21.1
+- **New home for PixDroid.** The repository moved to PixonLabs. The update check, the changelog and the project links now point there.
+
 ### 3.21.0
 - **Assistant modes** (Preferences → Assistant → Assistant modes). Driving and Workout come ready and you can add your own. A mode can read replies aloud in the voice overlay and voice mode, tell the model you can't look at the screen (short spoken answers, advice against screen tasks except maps and navigation), set a tone such as a professional coach, switch tool categories off, try one of your saved models first, and make answers shorter or longer. The chat title shows the active mode.
 - **Rules like Samsung routines.** Switch a mode on by hand, or by rules combined with "all of" or "any of" plus an optional "at least one of" group: Android Auto or car mode, a Bluetooth audio device by name, GPS speed, a Samsung mode or routine, Do Not Disturb, charging, headphones, a time window. Automatic switching is off until you turn it on. For driving, set your car's Bluetooth name.

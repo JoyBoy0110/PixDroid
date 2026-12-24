@@ -20,7 +20,7 @@ data class UpdateInfo(val version: String, val apkUrl: String, val sizeBytes: Lo
 
 /** Checks GitHub Releases for a newer PixDroid and installs it over the current app, keeping data. */
 object Updater {
-    private const val LATEST = "https://api.github.com/repos/JoyBoy0110/PixDroid/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/PixonLabs/PixDroid/releases/latest"
 
     /** True when [latest] is a higher version than [current] ("3.4.1" vs "3.10.0" compares numerically). */
     fun isNewer(current: String, latest: String): Boolean {

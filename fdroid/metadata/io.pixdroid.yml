@@ -8,14 +8,14 @@ Categories:
   - System
 License: MIT
 AuthorName: JoyBoy0110
-SourceCode: https://github.com/JoyBoy0110/pixdroid
-IssueTracker: https://github.com/JoyBoy0110/pixdroid/issues
-Changelog: https://github.com/JoyBoy0110/pixdroid/releases
+SourceCode: https://github.com/PixonLabs/PixDroid
+IssueTracker: https://github.com/PixonLabs/PixDroid/issues
+Changelog: https://github.com/PixonLabs/PixDroid/releases
 
 AutoName: PixDroid
 
 RepoType: git
-Repo: https://github.com/JoyBoy0110/pixdroid.git
+Repo: https://github.com/PixonLabs/PixDroid.git
 
 Builds:
   - versionName: 0.4.1

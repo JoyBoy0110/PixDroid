@@ -188,7 +188,7 @@ object BriefRepository {
             val offset = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now()).id.let { if (it == "Z") "+00:00" else it }
             fetchText("moon:%.2f,%.2f:${now.toLocalDate()}",
                 "https://api.met.no/weatherapi/sunrise/3.0/moon?lat=${"%.4f".format(Locale.US, lat)}&lon=${"%.4f".format(Locale.US, lon)}&date=${now.toLocalDate()}&offset=${java.net.URLEncoder.encode(offset, "UTF-8")}",
-                mapOf("User-Agent" to "PixDroid github.com/JoyBoy0110/PixDroid"))
+                mapOf("User-Agent" to "PixDroid github.com/PixonLabs/PixDroid"))
                 ?.let { ex = ex.plus(parseMoon(it)) }
         }
         return w.copy(extras = ex)

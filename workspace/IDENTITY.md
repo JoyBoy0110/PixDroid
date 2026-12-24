@@ -34,11 +34,11 @@ Personal AI assistant for Android. A Go backend runs in Termux while a native Ko
 - User control: restrict-to-workspace by default, exec disabled by default
 
 ## Repository
-https://github.com/JoyBoy0110/pixdroid
+https://github.com/PixonLabs/PixDroid
 
 ## Contact
-Issues: https://github.com/JoyBoy0110/pixdroid/issues
-Discussions: https://github.com/JoyBoy0110/pixdroid/discussions
+Issues: https://github.com/PixonLabs/PixDroid/issues
+Discussions: https://github.com/PixonLabs/PixDroid/discussions
 
 ## License
 MIT License - Free and open source
