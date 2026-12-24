@@ -101,7 +101,7 @@ fun PixAssistantPanel(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixMascot(size = 28.dp, mood = moodFor(state.phase))
+            PixMascot(size = 28.dp, mood = rememberAssistantMood(state).first, wakeUp = true)
             Text(
                 headerText(state),
                 style = MaterialTheme.typography.labelLarge,

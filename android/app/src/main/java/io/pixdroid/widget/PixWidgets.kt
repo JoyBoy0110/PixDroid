@@ -21,6 +21,7 @@ import io.pixdroid.core.data.remote.WebSocketClient
 import io.pixdroid.core.data.remote.dto.WsIncoming
 import io.pixdroid.core.domain.model.Conversation
 import io.pixdroid.core.ui.component.MascotAccessory
+import io.pixdroid.core.ui.component.MascotBody
 import io.pixdroid.core.ui.component.MascotStyle
 import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.component.renderMascotBitmap
@@ -32,7 +33,7 @@ import java.util.Date
 
 internal fun mascotFor(context: Context, mood: PixMood = PixMood.Happy, px: Int = 144): android.graphics.Bitmap {
     val p = PixPrefs.from(context)
-    return renderMascotBitmap(MascotStyle(p.mascotPalette, MascotAccessory.fromId(p.mascotAccessory)), mood, px)
+    return renderMascotBitmap(MascotStyle(p.mascotPalette, MascotAccessory.fromId(p.mascotAccessory), MascotBody.fromId(p.mascotBody)), mood, px)
 }
 
 private fun pi(context: Context, code: Int, intent: Intent) =

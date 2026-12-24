@@ -83,3 +83,22 @@ func TestAppUsesCurrentRepo(t *testing.T) {
 		}
 	}
 }
+
+// The character must keep a body choice and all its expressions.
+func TestWinkCharacterIsShipped(t *testing.T) {
+	const dir = "../../android/core/ui/src/main/java/io/pixdroid/core/ui/component/"
+	for file, wants := range map[string][]string{
+		"MascotStyle.kt": {"enum class MascotBody", `"nimbus"`, `"lifted"`},
+		"PixMascot.kt":   {"Speaking, Surprised, Confused, Sorry, Sleeping, Love"},
+	} {
+		src, err := os.ReadFile(dir + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range wants {
+			if !strings.Contains(string(src), w) {
+				t.Fatalf("%s lost %s", file, w)
+			}
+		}
+	}
+}

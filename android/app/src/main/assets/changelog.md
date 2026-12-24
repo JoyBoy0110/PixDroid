@@ -257,6 +257,11 @@
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
+### 3.22.0
+- **New logo.** A winking droid with a dark visor, on the app icon and every icon colour.
+- **Pick the character's body and colour separately** (Preferences → Display → Pixel character): nine bodies (Pix, Neko, Orbit, Sprout, Nimbus, Bolt, Helmet, Visor, Lifted) and eight colours, including the new White. Accessories are still there.
+- **Ten animated expressions**: it winks while waiting, wakes up when you call it, and reacts while listening, thinking and speaking, when it is done, asks you something, fails, is interrupted, sleeps with the mic paused, or when you thank it. The full set shows with the overlay look "Pixel character".
+
 ### 3.21.1
 - **New home for PixDroid.** The repository moved to PixonLabs. The update check, the changelog and the project links now point there.
 

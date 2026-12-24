@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.component.MASCOT_PALETTES
 import io.pixdroid.core.ui.component.MascotAccessory
+import io.pixdroid.core.ui.component.MascotBody
 import io.pixdroid.core.ui.component.MascotStyle
 import io.pixdroid.core.ui.component.MascotStyleStore
 import io.pixdroid.core.ui.component.PixMascot
@@ -37,7 +38,7 @@ import io.pixdroid.core.ui.component.PixMood
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
 
-/** Pick the pixel character's colour and accessory, and the launcher icon. */
+/** Pick the pixel character's body, colour and accessory, and the launcher icon. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CharacterCard(prefs: PixPrefs) {
@@ -51,6 +52,7 @@ fun CharacterCard(prefs: PixPrefs) {
         MascotStyleStore.current = s
         prefs.mascotPalette = s.paletteId
         prefs.mascotAccessory = s.accessory.id
+        prefs.mascotBody = s.body.id
         io.pixdroid.widget.PixChatWidget.updateAll(context)
         io.pixdroid.widget.PixDailyWidget.updateAll(context)
     }
@@ -58,6 +60,21 @@ fun CharacterCard(prefs: PixPrefs) {
     GlassCard("Pixel character") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             PixMascot(size = 110.dp, mood = PixMood.Happy)
+        }
+        Text("Body", color = TextSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MascotBody.entries.forEach { b ->
+                Column(
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                        .border(if (style.body == b) 2.dp else 0.dp, Color.White, RoundedCornerShape(14.dp))
+                        .clickable { setStyle(style.copy(body = b)) }
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PixMascot(size = 48.dp, animated = false, style = style.copy(body = b, accessory = MascotAccessory.None))
+                    Text(b.label, color = TextPrimary, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                }
+            }
         }
         Text("Colour", color = TextSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

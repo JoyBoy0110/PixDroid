@@ -1185,5 +1185,14 @@
     "cause": "The repository was transferred, so the app relied on GitHub redirecting the old name.",
     "expect": "Updater and changelog ask PixonLabs/PixDroid for releases.",
     "go_test": "TestAppUsesCurrentRepo"
+  },
+  {
+    "id": "wink-character",
+    "version": "3.22.0",
+    "type": "feature",
+    "title": "Winking logo, separate body and colour, animated expressions",
+    "cause": "The character had one body and four moods.",
+    "expect": "Body and colour are chosen separately, and every expression has a face.",
+    "go_test": "TestWinkCharacterIsShipped"
   }
 ]

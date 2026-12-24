@@ -23,10 +23,18 @@ class OverlayTextTest {
         assertEquals("boom", overlayText(VoiceModeState(phase = VoicePhase.ERROR, responseText = "x", errorMessage = "boom")))
     }
 
+    @Test fun reactionAfterAReply() {
+        assertEquals(PixMood.Love, reactionFor("Thank you", "Sure"))
+        assertEquals(PixMood.Confused, reactionFor("call", "Which dad? "))
+        assertEquals(PixMood.Happy, reactionFor("call dad", "Calling dad."))
+    }
+
     @Test fun moodFollowsPhase() {
         assertEquals(PixMood.Listening, moodFor(VoicePhase.LISTENING))
         assertEquals(PixMood.Thinking, moodFor(VoicePhase.THINKING))
-        assertEquals(PixMood.Happy, moodFor(VoicePhase.SPEAKING))
+        assertEquals(PixMood.Speaking, moodFor(VoicePhase.SPEAKING))
+        assertEquals(PixMood.Sorry, moodFor(VoicePhase.ERROR))
+        assertEquals(PixMood.Sleeping, moodFor(VoicePhase.PAUSED))
         assertEquals(PixMood.Idle, moodFor(VoicePhase.IDLE))
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,7 @@ import io.pixdroid.core.ui.theme.TextSecondary
 import io.pixdroid.feature.chat.voice.CameraCaptureManager
 import io.pixdroid.feature.chat.voice.VoiceModeState
 import io.pixdroid.feature.chat.voice.isInterruptable
+import kotlinx.coroutines.delay
 
 private val ErrorColor = Color(0xFFEF4444)
 
@@ -83,8 +85,42 @@ internal fun overlayText(state: VoiceModeState): String {
 internal fun moodFor(phase: VoicePhase): PixMood = when (phase) {
     VoicePhase.LISTENING -> PixMood.Listening
     VoicePhase.THINKING, VoicePhase.SENDING -> PixMood.Thinking
-    VoicePhase.SPEAKING -> PixMood.Happy
-    else -> PixMood.Idle
+    VoicePhase.SPEAKING -> PixMood.Speaking
+    VoicePhase.ERROR -> PixMood.Sorry
+    VoicePhase.PAUSED -> PixMood.Sleeping
+    VoicePhase.IDLE -> PixMood.Idle
+}
+
+private val THANKS = listOf("thank", "תודה", "ありがとう")
+
+/** A short expression after a reply: it asked something back, you said thanks, or it is simply done. */
+internal fun reactionFor(heard: String, reply: String): PixMood = when {
+    THANKS.any { heard.contains(it, ignoreCase = true) } -> PixMood.Love
+    reply.trimEnd().endsWith('?') || reply.trimEnd().endsWith('？') -> PixMood.Confused
+    else -> PixMood.Happy
+}
+
+/** The face for this state, plus a callback for when you cut the assistant off (it looks surprised). */
+@Composable
+internal fun rememberAssistantMood(state: VoiceModeState): Pair<PixMood, () -> Unit> {
+    var heard by remember { mutableStateOf("") }
+    var speaking by remember { mutableStateOf(false) }
+    var reaction by remember { mutableStateOf<PixMood?>(null) }
+    if (state.recognizedText.isNotBlank()) androidx.compose.runtime.SideEffect { heard = state.recognizedText }
+    LaunchedEffect(state.phase) {
+        if (state.phase == VoicePhase.SPEAKING) speaking = true
+        else if (speaking) {
+            speaking = false
+            if (reaction == null && state.phase != VoicePhase.ERROR) reaction = reactionFor(heard, state.responseText)
+        }
+    }
+    LaunchedEffect(reaction) {
+        if (reaction != null) { delay(2500); reaction = null }
+    }
+    val talking = state.phase == VoicePhase.LISTENING && state.recognizedText.isNotBlank()
+    val resting = state.phase == VoicePhase.IDLE || state.phase == VoicePhase.LISTENING
+    val mood = reaction?.takeIf { resting && !talking } ?: moodFor(state.phase)
+    return mood to { reaction = PixMood.Surprised }
 }
 
 private fun glowStrength(phase: VoicePhase): Float = when (phase) {
@@ -118,8 +154,9 @@ fun PixAssistantOverlay(
     // Keep the card for a moment after the text goes empty, so it does not flicker between phases.
     val live = overlayText(state)
     var text by remember { mutableStateOf(live) }
-    androidx.compose.runtime.LaunchedEffect(live) {
-        if (live.isNotEmpty()) text = live else { kotlinx.coroutines.delay(1500); text = "" }
+    val (mood, surprise) = rememberAssistantMood(state)
+    LaunchedEffect(live) {
+        if (live.isNotEmpty()) text = live else { delay(1500); text = "" }
     }
     val palette = MascotStyleStore.current.palette
     val strength = glowStrength(state.phase)
@@ -199,13 +236,13 @@ fun PixAssistantOverlay(
                 }
                 .pointerInput(state.phase) {
                     detectTapGestures(
-                        onTap = { if (state.phase.isInterruptable) onInterrupt() else controls = !controls },
+                        onTap = { if (state.phase.isInterruptable) { surprise(); onInterrupt() } else controls = !controls },
                         onLongPress = { onClose() },
                     )
                 },
             contentAlignment = Alignment.Center,
         ) {
-            PixMascot(size = 60.dp, mood = moodFor(state.phase))
+            PixMascot(size = 60.dp, mood = mood, wakeUp = true)
         }
     }
 
