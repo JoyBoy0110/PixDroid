@@ -108,6 +108,16 @@ fun ReminderAlertCard(prefs: PixPrefs) {
             OutlinedButton(onClick = { songPicker.launch(arrayOf("audio/*")) }) { Text("Pick a song") }
             if (soundName.isNotEmpty()) OutlinedButton(onClick = { setSound(null, "") }) { Text("Use default") }
         }
+        // Android 14+ can switch off full-screen notifications, and then nothing shows on the lock screen.
+        if (android.os.Build.VERSION.SDK_INT >= 34 &&
+            !context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+        ) {
+            OutlinedButton(onClick = {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                )
+            }) { Text("Allow full-screen alerts") }
+        }
         Button(onClick = {
             val shown = ReminderOverlayService.canShow(context) &&
                 ReminderOverlayService.start(context, -1L, "This is how a reminder will look")

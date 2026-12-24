@@ -2,12 +2,18 @@ package io.pixdroid.feature.chat.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextDirection
+import io.pixdroid.core.ui.theme.DesignStyle
+import io.pixdroid.core.ui.theme.LocalDesignStyle
+import io.pixdroid.core.ui.theme.LocalPixPalette
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -46,50 +52,24 @@ fun MessageInput(
     onStopClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val palette = LocalPixPalette.current
+    val shape = RoundedCornerShape(28.dp)
+    // Two rows: typing gets the full width, the tools sit under it.
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .background(
-                color = GlassWhite,
-                shape = RoundedCornerShape(28.dp)
-            )
-            .border(
-                width = 0.5.dp,
-                color = GlassBorder,
-                shape = RoundedCornerShape(28.dp)
-            )
-            .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(color = if (LocalDesignStyle.current == DesignStyle.CLASSIC) palette.card else GlassWhite, shape = shape)
+            .border(width = 0.5.dp, color = GlassBorder, shape = shape)
+            .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)
     ) {
-        IconButton(onClick = onCameraClick) {
-            Icon(
-                painter = painterResource(LucideR.drawable.lucide_ic_camera),
-                contentDescription = stringResource(R.string.input_camera),
-                tint = TextSecondary
-            )
-        }
-        IconButton(onClick = onGalleryClick) {
-            Icon(
-                painter = painterResource(LucideR.drawable.lucide_ic_image),
-                contentDescription = stringResource(R.string.input_gallery),
-                tint = TextSecondary
-            )
-        }
-        IconButton(onClick = onMicClick) {
-            Icon(
-                painter = painterResource(LucideR.drawable.lucide_ic_mic),
-                contentDescription = stringResource(R.string.input_voice),
-                tint = TextSecondary
-            )
-        }
         OutlinedTextField(
             value = text,
             onValueChange = onTextChanged,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.input_placeholder), color = TextTertiary) },
             maxLines = 4,
-            shape = RoundedCornerShape(24.dp),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color.Transparent,
                 unfocusedBorderColor = Color.Transparent,
@@ -100,26 +80,29 @@ fun MessageInput(
                 unfocusedTextColor = TextPrimary
             )
         )
-        Spacer(modifier = Modifier.width(4.dp))
-        // While a reply is being produced the button becomes Stop (unless there is text to send).
-        val showStop = isBusy && text.isBlank()
-        FilledIconButton(
-            onClick = if (showStop) onStopClick else onSendClick,
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = NeonCyan,
-                contentColor = OnAccent
-            )
-        ) {
-            if (showStop) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onCameraClick) {
+                Icon(painterResource(LucideR.drawable.lucide_ic_camera), contentDescription = stringResource(R.string.input_camera), tint = TextSecondary)
+            }
+            IconButton(onClick = onGalleryClick) {
+                Icon(painterResource(LucideR.drawable.lucide_ic_image), contentDescription = stringResource(R.string.input_gallery), tint = TextSecondary)
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onMicClick) {
+                Icon(painterResource(LucideR.drawable.lucide_ic_mic), contentDescription = stringResource(R.string.input_voice), tint = TextPrimary)
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            // While a reply is being produced the button becomes Stop (unless there is text to send).
+            val showStop = isBusy && text.isBlank()
+            FilledIconButton(
+                onClick = if (showStop) onStopClick else onSendClick,
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(13.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = NeonCyan, contentColor = OnAccent)
+            ) {
                 Icon(
-                    painter = painterResource(LucideR.drawable.lucide_ic_x),
-                    contentDescription = stringResource(R.string.input_stop)
-                )
-            } else {
-                Icon(
-                    painter = painterResource(LucideR.drawable.lucide_ic_send_horizontal),
-                    contentDescription = stringResource(R.string.input_send)
+                    painter = painterResource(if (showStop) LucideR.drawable.lucide_ic_square else LucideR.drawable.lucide_ic_send_horizontal),
+                    contentDescription = stringResource(if (showStop) R.string.input_stop else R.string.input_send)
                 )
             }
         }

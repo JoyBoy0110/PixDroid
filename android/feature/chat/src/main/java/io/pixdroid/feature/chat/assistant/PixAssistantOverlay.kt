@@ -173,7 +173,7 @@ fun PixAssistantOverlay(
             Column(
                 Modifier
                     .padding(vertical = 8.dp)
-                    .widthIn(max = 320.dp)
+                    .widthIn(max = 330.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .pixPanel(RoundedCornerShape(22.dp))
                     // Tap the answer to continue in the full chat.
@@ -187,6 +187,11 @@ fun PixAssistantOverlay(
                         color = if (state.errorMessage != null) ErrorColor else TextPrimary,
                     )
                 }
+                Text(
+                    androidx.compose.ui.res.stringResource(io.pixdroid.feature.chat.R.string.panel_tap_open),
+                    style = MaterialTheme.typography.labelSmall, color = TextSecondary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }
@@ -223,7 +228,7 @@ fun PixAssistantOverlay(
     val character: @Composable () -> Unit = {
         Box(
             Modifier
-                .size(96.dp)
+                .size(104.dp)
                 .drawBehind {
                     val p = pulse.value
                     drawCircle(
@@ -242,7 +247,7 @@ fun PixAssistantOverlay(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            PixMascot(size = 60.dp, mood = mood, wakeUp = true)
+            PixMascot(size = 80.dp, mood = mood, wakeUp = true)
         }
     }
 
@@ -272,7 +277,7 @@ fun PixAssistantOverlay(
 
 @Composable
 private fun CtrlIcon(res: Int, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
-        Icon(painterResource(res), contentDescription = null, modifier = Modifier.size(19.dp).alpha(if (enabled) 1f else 0.4f), tint = tint)
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(44.dp)) {
+        Icon(painterResource(res), contentDescription = null, modifier = Modifier.size(20.dp).alpha(if (enabled) 1f else 0.4f), tint = tint)
     }
 }

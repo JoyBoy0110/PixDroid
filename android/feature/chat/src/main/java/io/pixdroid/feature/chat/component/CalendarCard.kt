@@ -1,5 +1,6 @@
 package io.pixdroid.feature.chat.component
 
+import io.pixdroid.core.ui.theme.LocalPixPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -136,9 +137,9 @@ internal fun onDay(e: CardEvent, day: LocalDate): Boolean {
     return day >= e.start.toLocalDate() && day <= last
 }
 
-private val CardWhite = Color(0xFFFFFFFF)
-private val CardInk = Color(0xFF1B1B26)
-private val CardInkSoft = Color(0xFF6B6B7B)
+private val CardWhite: Color @Composable get() = LocalPixPalette.current.card
+private val CardInk: Color @Composable get() = TextPrimary
+private val CardInkSoft: Color @Composable get() = TextPrimary.copy(alpha = 0.65f)
 
 @Composable
 private fun eventColor(index: Int): Color =

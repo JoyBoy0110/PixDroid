@@ -87,7 +87,8 @@ object SelfTest {
                 !soundOk -> "the chosen reminder song can no longer be opened (the default alarm sound will play)"
                 else -> "pop-up allowed, lock-screen alert allowed, sound OK (${PixPrefs.from(context).reminderStyle})"
             },
-            "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Features > Reminder alert > Test the alert"
+            if (overlayOk && !fullScreen) "Preferences > Features > Reminder alert > Allow full-screen alerts"
+            else "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Features > Reminder alert > Test the alert"
         )
 
         val mailOn = PixPrefs.from(context).mailEvents
@@ -112,8 +113,9 @@ object SelfTest {
         out += Check("crashes", crashes.isBlank(), if (crashes.isBlank()) "none recorded" else "a crash is recorded: see Debug > Log, top")
 
         val samsung = io.pixdroid.modes.PhoneSignals(context).samsungReport()
+        // A SecurityException is Samsung refusing other apps, which nothing on the phone can change: not a failure.
         out += Check(
-            "mode_detection", !samsung.startsWith("cannot"), "Samsung: $samsung",
+            "mode_detection", !samsung.startsWith("cannot") || "SecurityException" in samsung, "Samsung: $samsung",
             "Use a manual routine or the other conditions in Preferences > Assistant > Assistant modes"
         )
 

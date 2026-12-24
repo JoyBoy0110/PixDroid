@@ -55,6 +55,8 @@ class AssistantConnectionImpl(
                 when (dto.type) {
                     "status" -> _statusText.value = dto.content
                     "status_end" -> _statusText.value = null
+                    // Streamed text is for the chat screen only; here the final reply follows, and speaking both doubled it.
+                    "delta", "delta_end" -> Unit
                     "thought" -> _thoughts.value = (_thoughts.value + dto.content).takeLast(12)
                     "tool_request" -> handleToolRequest(dto.content)
                     "exit" -> onExit?.invoke(dto.content)
@@ -108,7 +110,7 @@ class AssistantConnectionImpl(
             personality = io.pixdroid.core.data.remote.PersonalitySource.current(),
             mode = io.pixdroid.core.data.remote.AssistantModeSource.current()
         )
-        wsClient.send(dto)
+        check(wsClient.send(dto)) { "Not connected" }
     }
 
     companion object {

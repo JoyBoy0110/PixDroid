@@ -78,7 +78,7 @@ func (t *AndroidTool) Execute(ctx context.Context, args map[string]interface{}) 
 	if t.sendCallback == nil {
 		return ErrorResult("android tool: send callback not configured")
 	}
-	if t.channel == "" || t.chatID == "" {
+	if channel, chatID := chatFrom(ctx, t.channel, t.chatID); channel == "" || chatID == "" {
 		return ErrorResult("android tool: no active channel context")
 	}
 
@@ -95,6 +95,12 @@ func (t *AndroidTool) Execute(ctx context.Context, args map[string]interface{}) 
 	// Safety guard: reject UI actions from chat-mode clients
 	if t.clientType == "main" && isUIAction(action) {
 		return ErrorResult(fmt.Sprintf("unknown action: %s", action))
+	}
+
+	// The generic intent actions must not reach what the Communication switch turns off.
+	if (action == "intent" || action == "broadcast") && callsOrMessages(args) &&
+		(!t.cfg.Communication.Enabled || BlockedFrom(ctx)["communication"]) {
+		return ErrorResult("Calls and messages are switched off. Tell the user to enable Communication in Preferences → Tools.")
 	}
 
 	params, err := t.validateAndBuildParams(action, args)
@@ -305,6 +311,22 @@ func (t *AndroidTool) isActionEnabled(action string) bool {
 	return !isActionDisabledByConfig(t.cfg, action)
 }
 
+// callsOrMessages reports whether a raw intent would place a call or write a message.
+func callsOrMessages(args map[string]interface{}) bool {
+	intent, _ := args["intent_action"].(string)
+	data, _ := args["intent_data"].(string)
+	switch intent[strings.LastIndex(intent, ".")+1:] {
+	case "CALL", "CALL_PRIVILEGED", "CALL_EMERGENCY", "DIAL", "SENDTO", "RESPOND_VIA_MESSAGE":
+		return true
+	}
+	scheme, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(data)), ":")
+	switch scheme {
+	case "tel", "sms", "smsto", "mms", "mmsto", "mailto":
+		return true
+	}
+	return false
+}
+
 // isUIAction returns true if the action is a UI-interaction action.
 func isUIAction(action string) bool {
 	return uiActionMap[action]
@@ -349,10 +371,12 @@ func (t *AndroidTool) sendAndWait(ctx context.Context, action string, params map
 		return ErrorResult(fmt.Sprintf("failed to marshal tool request: %v", err))
 	}
 
+	channel, chatID := chatFrom(ctx, t.channel, t.chatID)
+
 	// Register waiter before sending to avoid race
 	respCh := DeviceResponseWaiter.Register(requestID)
 
-	if err := t.sendCallback(t.channel, t.chatID, string(reqJSON), "tool_request"); err != nil {
+	if err := t.sendCallback(channel, chatID, string(reqJSON), "tool_request"); err != nil {
 		DeviceResponseWaiter.Cleanup(requestID)
 		return ErrorResult(fmt.Sprintf("failed to send tool request: %v", err))
 	}

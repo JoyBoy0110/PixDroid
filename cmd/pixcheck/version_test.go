@@ -88,8 +88,9 @@ func TestAppUsesCurrentRepo(t *testing.T) {
 func TestWinkCharacterIsShipped(t *testing.T) {
 	const dir = "../../android/core/ui/src/main/java/io/pixdroid/core/ui/component/"
 	for file, wants := range map[string][]string{
-		"MascotStyle.kt": {"enum class MascotBody", `"nimbus"`, `"lifted"`},
-		"PixMascot.kt":   {"Speaking, Surprised, Confused, Sorry, Sleeping, Love"},
+		"MascotStyle.kt":       {"enum class MascotBody", `"nimbus"`, `"lifted"`},
+		"PixMascot.kt":         {"Speaking, Surprised, Confused, Sorry, Sleeping, Love"},
+		"MascotAccessories.kt": {"private val MascotBody.fit", "fun DrawScope.sproutCrown"},
 	} {
 		src, err := os.ReadFile(dir + file)
 		if err != nil {
@@ -99,6 +100,22 @@ func TestWinkCharacterIsShipped(t *testing.T) {
 			if !strings.Contains(string(src), w) {
 				t.Fatalf("%s lost %s", file, w)
 			}
+		}
+	}
+}
+
+// Both phone bugs are one line each, so keep a guard on them.
+func TestOverlayReplyAndWakeFixes(t *testing.T) {
+	for file, want := range map[string]string{
+		"core/data/src/main/java/io/pixdroid/core/data/repository/AssistantConnectionImpl.kt": `"delta", "delta_end" -> Unit`,
+		"app/src/main/java/io/pixdroid/wake/WakeEngine.kt":                                    "phonetic(spoken[it].word) == phonetic(target[it])",
+	} {
+		src, err := os.ReadFile("../../android/" + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(src), want) {
+			t.Fatalf("%s lost %s", file, want)
 		}
 	}
 }

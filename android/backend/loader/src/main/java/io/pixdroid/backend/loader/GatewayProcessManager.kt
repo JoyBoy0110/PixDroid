@@ -158,13 +158,15 @@ class GatewayProcessManager(
 
     private suspend fun pollHealth(port: Int) {
         val url = "http://127.0.0.1:$port/api/config"
+        var tries = 0
         while (scope.isActive) {
             try {
                 val conn = URL(url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 1000
                 conn.readTimeout = 1000
                 try {
-                    if (conn.responseCode == 200) {
+                    // Any HTTP answer means it is up; with an API key this unauthenticated probe gets 401.
+                    if (conn.responseCode > 0) {
                         if (_state.value == BackendState.STARTING) {
                             _state.value = BackendState.RUNNING
                             Log.i(TAG, "Gateway health check passed")
@@ -177,7 +179,7 @@ class GatewayProcessManager(
             } catch (_: Exception) {
                 // Not ready yet
             }
-            delay(500)
+            delay(if (tries++ < 100) 50L else 500L)
         }
     }
 

@@ -16,7 +16,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
+import io.pixdroid.core.ui.component.pixPanel
+import io.pixdroid.core.ui.theme.LocalPixPalette
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,7 +55,6 @@ import io.pixdroid.feature.chat.component.MessageBubble
 import io.pixdroid.feature.chat.voice.ChatTurn
 import io.pixdroid.feature.chat.voice.VoiceModeState
 
-private val PanelColor = Color(0xF5121226)
 private val ErrorColor = Color(0xFFEF4444)
 
 /** What the panel shows as a message list: the conversation so far plus what is being said or answered right now. */
@@ -88,36 +92,31 @@ fun PixAssistantPanel(
         if (turns.isNotEmpty()) listState.animateScrollToItem(turns.lastIndex + if (busy || state.errorMessage != null) 1 else 0)
     }
 
+    val palette = LocalPixPalette.current
+    val panel = RoundedCornerShape(28.dp)
+    // Pix sits on the top edge of the card; the Box keeps it inside the touchable bounds.
+    Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .padding(top = 34.dp)
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(PanelColor)
+            .clip(panel)
+            .pixPanel(panel)
             .navigationBarsPadding()
             .padding(bottom = 8.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp),
+            Modifier.fillMaxWidth().padding(start = 98.dp, end = 4.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixMascot(size = 28.dp, mood = rememberAssistantMood(state).first, wakeUp = true)
             Text(
                 headerText(state),
                 style = MaterialTheme.typography.labelLarge,
-                color = TextSecondary,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                color = phaseColor(state.phase),
+                modifier = Modifier.weight(1f),
             )
-            PanelIcon(
-                if (state.isCameraActive) LucideR.drawable.lucide_ic_camera_off else LucideR.drawable.lucide_ic_camera,
-                onCameraToggle,
-            )
-            PanelIcon(
-                if (state.isScreenCaptureActive) LucideR.drawable.lucide_ic_monitor_off else LucideR.drawable.lucide_ic_monitor,
-                onScreenCaptureToggle,
-            )
-            PanelIcon(LucideR.drawable.lucide_ic_message_square, onOpenChat)
-            PanelIcon(LucideR.drawable.lucide_ic_x, onClose)
+            PanelIcon(LucideR.drawable.lucide_ic_maximize_2, stringResource(R.string.panel_open_chat), onOpenChat)
+            PanelIcon(LucideR.drawable.lucide_ic_x, stringResource(R.string.panel_close), onClose)
         }
 
         if (turns.isNotEmpty() || busy || state.errorMessage != null) {
@@ -162,54 +161,95 @@ fun PixAssistantPanel(
                             err,
                             style = MaterialTheme.typography.bodyMedium,
                             color = ErrorColor,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp)).background(ErrorColor.copy(alpha = 0.14f)).padding(12.dp),
                         )
                     }
                 }
             }
         }
 
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PanelToggle(LucideR.drawable.lucide_ic_camera, stringResource(R.string.panel_camera), state.isCameraActive, onCameraToggle)
+            PanelToggle(LucideR.drawable.lucide_ic_monitor, stringResource(R.string.panel_screen), state.isScreenCaptureActive, onScreenCaptureToggle)
+        }
+
+        // One capsule, one main key: talk, stop or send.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(28.dp)).background(palette.fill).padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(if (listening) R.string.panel_listening else R.string.panel_hint), color = TextTertiary) },
+                placeholder = { Text(stringResource(if (listening) R.string.panel_listening else R.string.panel_hint), color = TextSecondary) },
                 maxLines = 4,
-                shape = RoundedCornerShape(22.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary,
-                    focusedBorderColor = TextSecondary, unfocusedBorderColor = TextTertiary,
+                    focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (input.isNotBlank()) { onSend(input); input = "" } }),
             )
-            if (input.isNotBlank()) {
-                IconButton(onClick = { onSend(input); input = "" }) {
-                    Icon(painterResource(LucideR.drawable.lucide_ic_send_horizontal), contentDescription = stringResource(R.string.panel_send), tint = TextPrimary)
-                }
-            } else {
+            val stop = busy || state.phase == VoicePhase.SPEAKING
+            val send = input.isNotBlank()
+            FilledIconButton(
                 // Tap to talk; tap again to stop listening, or to stop a reply that is being read.
-                IconButton(onClick = {
+                onClick = {
                     when {
-                        busy || state.phase == VoicePhase.SPEAKING -> onInterrupt()
+                        send -> { onSend(input); input = "" }
+                        stop -> onInterrupt()
                         listening -> onStopListening()
                         else -> onMic()
                     }
-                }) {
-                    Icon(
-                        painterResource(if (busy || state.phase == VoicePhase.SPEAKING) LucideR.drawable.lucide_ic_x else LucideR.drawable.lucide_ic_mic),
-                        contentDescription = stringResource(R.string.panel_mic),
-                        tint = if (listening) Color(0xFF34D399) else TextPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                },
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(13.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (listening && !send) ListeningColor else palette.accent,
+                    contentColor = if (listening && !send) Color(0xFF0B1030) else palette.onAccent,
+                ),
+            ) {
+                Icon(
+                    painterResource(
+                        when {
+                            send -> LucideR.drawable.lucide_ic_send_horizontal
+                            stop -> LucideR.drawable.lucide_ic_square
+                            else -> LucideR.drawable.lucide_ic_mic
+                        }
+                    ),
+                    contentDescription = stringResource(if (send) R.string.panel_send else R.string.panel_mic),
+                )
             }
         }
+    }
+    PixMascot(size = 72.dp, mood = rememberAssistantMood(state).first, modifier = Modifier.padding(start = 16.dp), wakeUp = true)
+    }
+}
+
+private val ListeningColor = Color(0xFF34D399)
+
+@Composable
+private fun phaseColor(phase: VoicePhase): Color = when (phase) {
+    VoicePhase.SPEAKING -> if (LocalPixPalette.current.dark) Color(0xFF2FD17F) else Color(0xFF0E7A45)
+    VoicePhase.ERROR -> ErrorColor
+    VoicePhase.LISTENING -> LocalPixPalette.current.accent
+    else -> TextSecondary
+}
+
+@Composable
+private fun PanelToggle(res: Int, label: String, on: Boolean, onClick: () -> Unit) {
+    val palette = LocalPixPalette.current
+    Row(
+        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (on) palette.accent else palette.fill)
+            .toggleable(value = on, onValueChange = { onClick() }).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val tint = if (on) palette.onAccent else TextPrimary
+        Icon(painterResource(res), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Text(label, color = tint, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -224,8 +264,8 @@ private fun headerText(state: VoiceModeState): String = when (state.phase) {
 }
 
 @Composable
-private fun PanelIcon(res: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
-        Icon(painterResource(res), contentDescription = null, tint = TextSecondary, modifier = Modifier.size(19.dp))
+private fun PanelIcon(res: Int, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(painterResource(res), contentDescription = label, tint = TextSecondary, modifier = Modifier.size(19.dp))
     }
 }

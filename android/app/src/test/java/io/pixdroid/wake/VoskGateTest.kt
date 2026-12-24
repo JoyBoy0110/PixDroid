@@ -44,4 +44,12 @@ class VoskGateTest {
         assert("hey pick" in g && "hey" in g)
         assertEquals(g.size, g.distinct().size)
     }
+
+    @Test
+    fun `a same sounding word wakes, as heard on the phone`() {
+        assertEquals("hey pix", voskAccept(w("hey" to 1.0, "peaks" to 1.0), names, peakLevel = 2659))
+        assertEquals("hey pix", voskAccept(w("hey" to 0.9, "pics" to 0.9), names, peakLevel = 2659))
+        assertNull(voskAccept(w("hey" to 1.0, "peaks" to 0.67), names, peakLevel = 2426))
+        assertNull(voskAccept(w("hey" to 1.0, "bix" to 1.0), names, peakLevel = 2659))
+    }
 }

@@ -1,5 +1,6 @@
 package io.pixdroid.feature.chat.component
 
+import io.pixdroid.core.ui.theme.TextPrimary
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +130,7 @@ private fun CardShell(modifier: Modifier, content: @Composable () -> Unit) {
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black.copy(alpha = 0.28f))
+            .background(TextPrimary.copy(alpha = 0.07f))
             .padding(0.dp)
     ) { content() }
 }
@@ -141,7 +142,7 @@ private fun CopyChip(label: String, textToCopy: String) {
     Text(
         if (done) "✓ Copied" else label,
         fontSize = 12.sp,
-        color = Color.White.copy(alpha = 0.85f),
+        color = TextPrimary.copy(alpha = 0.85f),
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable { clipboard.setText(AnnotatedString(textToCopy)); done = true }
@@ -153,11 +154,11 @@ private fun CopyChip(label: String, textToCopy: String) {
 fun CodeCard(lang: String, code: String, modifier: Modifier = Modifier) {
     CardShell(modifier.padding(vertical = 4.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f)).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().background(TextPrimary.copy(alpha = 0.06f)).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(lang.ifEmpty { "code" }, fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+            Text(lang.ifEmpty { "code" }, fontSize = 12.sp, color = TextPrimary.copy(alpha = 0.6f))
             CopyChip("Copy", code)
         }
         Text(
@@ -165,7 +166,7 @@ fun CodeCard(lang: String, code: String, modifier: Modifier = Modifier) {
             fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            color = Color(0xFFE6E6E6),
+            color = TextPrimary,
             softWrap = false,
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)
         )
@@ -184,22 +185,22 @@ private fun DraftCard(
     val mail = remember(block.body) { if (isMail) parseMailDraft(block.body) else MailDraft(emptyList(), block.body) }
     CardShell(modifier.padding(vertical = 4.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f)).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().background(TextPrimary.copy(alpha = 0.06f)).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(if (isMail) "✉️  Email draft" else "💬  Message draft", fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+            Text(if (isMail) "✉️  Email draft" else "💬  Message draft", fontSize = 12.sp, color = TextPrimary.copy(alpha = 0.7f))
             CopyChip("Copy", mail.body)
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             mail.headers.forEach { (k, v) ->
                 Row {
-                    Text("$k  ", fontSize = 13.sp, color = Color.White.copy(alpha = 0.5f))
-                    Text(v, fontSize = 13.sp, fontWeight = if (k.equals("subject", true)) FontWeight.SemiBold else FontWeight.Normal, color = Color.White)
+                    Text("$k  ", fontSize = 13.sp, color = TextPrimary.copy(alpha = 0.5f))
+                    Text(v, fontSize = 13.sp, fontWeight = if (k.equals("subject", true)) FontWeight.SemiBold else FontWeight.Normal, color = TextPrimary)
                 }
             }
-            if (mail.headers.isNotEmpty()) Box(Modifier.fillMaxWidth().size(1.dp).background(Color.White.copy(alpha = 0.1f)))
-            Text(mail.body, fontSize = 14.sp, lineHeight = 20.sp, color = Color(0xFFE6E6E6))
+            if (mail.headers.isNotEmpty()) Box(Modifier.fillMaxWidth().size(1.dp).background(TextPrimary.copy(alpha = 0.1f)))
+            Text(mail.body, fontSize = 14.sp, lineHeight = 20.sp, color = TextPrimary)
         }
         if (isLatest) {
             Row(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,10 +217,10 @@ private fun ActionPill(label: String, primary: Boolean, onClick: () -> Unit) {
         label,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
-        color = Color.White,
+        color = if (primary) Color.White else TextPrimary,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (primary) Color(0xFF3B82F6) else Color.White.copy(alpha = 0.12f))
+            .background(if (primary) Color(0xFF3B82F6) else TextPrimary.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 7.dp)
     )
@@ -238,7 +239,7 @@ private fun StepsCard(raw: String, modifier: Modifier) {
                     ) { Text("${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White) }
                     Column {
                         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        if (desc.isNotEmpty()) Text(desc, fontSize = 13.sp, lineHeight = 18.sp, color = Color.White.copy(alpha = 0.7f))
+                        if (desc.isNotEmpty()) Text(desc, fontSize = 13.sp, lineHeight = 18.sp, color = TextPrimary.copy(alpha = 0.7f))
                     }
                 }
             }
@@ -279,9 +280,9 @@ private fun LinksCard(raw: String, modifier: Modifier) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1)
-                    Text(url, fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f), maxLines = 1)
+                    Text(url, fontSize = 11.sp, color = TextPrimary.copy(alpha = 0.5f), maxLines = 1)
                 }
-                Text("↗", color = Color.White.copy(alpha = 0.7f))
+                Text("↗", color = TextPrimary.copy(alpha = 0.7f))
             }
         }
     }

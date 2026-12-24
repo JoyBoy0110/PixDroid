@@ -2,6 +2,15 @@ package io.pixdroid.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +68,6 @@ fun PixScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    val large = bigTitle || style == DesignStyle.REFINED || style == DesignStyle.MINIMAL
     val accent = GradientCyan
     Box(
         modifier = Modifier
@@ -72,7 +80,7 @@ fun PixScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    title = { if (!large) Text(title, color = TextPrimary) },
+                    title = {},
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -93,10 +101,10 @@ fun PixScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(if (large) 14.dp else 12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         // One UI style: a big left-aligned title under a quiet back arrow.
-                        if (large) Text(
-                            title, color = TextPrimary, fontSize = 34.sp, fontWeight = FontWeight.SemiBold,
+                        Text(
+                            title, color = TextPrimary, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp),
                         )
                         content()
@@ -141,18 +149,20 @@ fun Modifier.pixBackdrop(style: DesignStyle, accent: Color): Modifier = when (st
 fun GlassCard(
     title: String? = null,
     modifier: Modifier = Modifier,
+    flush: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
     val palette = LocalPixPalette.current
+    val gap = if (flush) 0.dp else 10.dp
+    val inside = if (flush) Modifier else Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
     when (style) {
         DesignStyle.CLASSIC -> Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = GlassWhite,
-            border = BorderStroke(0.5.dp, GlassBorder),
+            shape = RoundedCornerShape(24.dp),
+            color = palette.card,
             modifier = modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(if (flush) Modifier else Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
                 if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = NeonCyan)
                 content()
             }
@@ -162,7 +172,7 @@ fun GlassCard(
             color = palette.card,
             modifier = modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(inside, verticalArrangement = Arrangement.spacedBy(gap)) {
                 if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 content()
             }
@@ -179,15 +189,15 @@ fun GlassCard(
                     .background(sheen, shape)
                     .border(BorderStroke(1.dp, rim), shape)
             ) {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(inside, verticalArrangement = Arrangement.spacedBy(gap)) {
                     if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     content()
                 }
             }
         }
         DesignStyle.MINIMAL -> Column(
-            modifier.fillMaxWidth().padding(vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier.fillMaxWidth().padding(vertical = if (flush) 0.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 8.dp),
         ) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = NeonCyan, fontWeight = FontWeight.SemiBold)
             content()
@@ -215,5 +225,56 @@ fun Modifier.pixPanel(shape: androidx.compose.ui.graphics.Shape): Modifier {
         DesignStyle.MINIMAL -> this
             .background(if (p.dark) Color(0xFF0E0E0E) else Color(0xFFF5F5F7), shape)
             .border(BorderStroke(0.5.dp, p.glassBorder), shape)
+    }
+}
+
+/** A group of settings rows on one card, with an optional small label above it. */
+@Composable
+fun SettingsGroup(label: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label != null) Text(label, color = TextSecondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+        GlassCard(flush = true, content = content)
+    }
+}
+
+/** Icon block, title, one quiet line, and a chevron. The whole row is the button. */
+@Composable
+fun SettingsRow(icon: Int, block: Color, title: String, subtitle: String, divider: Boolean = false, onClick: () -> Unit) {
+    if (divider) HorizontalDivider(Modifier.padding(start = 70.dp), color = LocalPixPalette.current.line)
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(40.dp).background(block, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = Color(0xFF0B1030), modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** One-of-a-few choice as a segmented switch. [options] are value to label. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PixSegmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    val palette = LocalPixPalette.current
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (value, label) ->
+            SegmentedButton(
+                selected = selected == value,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = palette.accent, activeContentColor = palette.onAccent,
+                    inactiveContainerColor = palette.fill, inactiveContentColor = TextPrimary,
+                    activeBorderColor = Color.Transparent, inactiveBorderColor = Color.Transparent,
+                ),
+                icon = {},
+            ) { Text(label, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2) }
+        }
     }
 }

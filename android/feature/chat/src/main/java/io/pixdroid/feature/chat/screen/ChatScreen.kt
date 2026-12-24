@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -256,19 +257,6 @@ fun ChatScreen(
                 )
             }
     ) {
-        // Living glow along the bottom while the assistant works (Siri/Apple Intelligence style).
-        val busyLevel = when {
-            uiState.voiceModeState.isActive -> 0.9f
-            uiState.waitingMs != null -> 0.7f
-            else -> 0f
-        }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = busyLevel > 0f,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(400)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(700)),
-        ) {
-            io.pixdroid.core.ui.component.SiriGlow(intensity = busyLevel)
-        }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -277,7 +265,7 @@ fun ChatScreen(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PixMascot(
-                                size = 34.dp,
+                                size = 40.dp,
                                 mood = when {
                                     uiState.voiceModeState.isActive -> PixMood.Listening
                                     uiState.statusLabel != null -> PixMood.Thinking
@@ -285,7 +273,7 @@ fun ChatScreen(
                                 },
                             )
                             Spacer(Modifier.width(10.dp))
-                            Column {
+                            Column(Modifier.clickable { showChats = true }) {
                                 Text(
                                     uiState.conversations.firstOrNull { it.id == uiState.currentConversationId }
                                         ?.title?.takeIf { it.isNotEmpty() }
@@ -311,8 +299,12 @@ fun ChatScreen(
                         containerColor = Color.Transparent
                     ),
                     actions = {
-                        TextButton(onClick = { showChats = true }) {
-                            Text(stringResource(R.string.chats_open), color = TextSecondary)
+                        IconButton(onClick = { showChats = true }) {
+                            Icon(
+                                painter = painterResource(LucideR.drawable.lucide_ic_messages_square),
+                                contentDescription = stringResource(R.string.chats_open),
+                                tint = TextSecondary
+                            )
                         }
                         IconButton(onClick = onNavigateToSettings) {
                             Icon(

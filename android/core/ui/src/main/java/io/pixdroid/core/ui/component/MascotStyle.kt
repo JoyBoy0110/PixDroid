@@ -8,11 +8,11 @@ import androidx.compose.ui.graphics.Color
 /** Body colours of the pixel character. Ids are stored in preferences, so never rename them. */
 data class MascotPalette(val id: String, val name: String, val top: Color, val bottom: Color, val depth: Color, val glow: Color)
 
-/** Body shapes. [face] is the visor's top and [head] the top of the head, both on the 100x100 grid. Ids are stored in preferences. */
-enum class MascotBody(val id: String, val label: String, val face: Float, val head: Float) {
-    Pix("pix", "Pix", 38f, 14f), Neko("neko", "Neko", 41f, 14f), Orbit("orbit", "Orbit", 38f, 13f),
-    Sprout("sprout", "Sprout", 45f, 28f), Nimbus("nimbus", "Nimbus", 44f, 14f), Bolt("bolt", "Bolt", 38f, 17f),
-    Helmet("helmet", "Helmet", 42f, 12f), Visor("visor", "Visor", 38f, 28f), Lifted("lifted", "Lifted", 52f, 22f);
+/** Body shapes. [face] is the visor's top on the 100x100 grid. Ids are stored in preferences. */
+enum class MascotBody(val id: String, val label: String, val face: Float) {
+    Pix("pix", "Pix", 38f), Neko("neko", "Neko", 41f), Orbit("orbit", "Orbit", 38f),
+    Sprout("sprout", "Sprout", 45f), Nimbus("nimbus", "Nimbus", 44f), Bolt("bolt", "Bolt", 38f),
+    Helmet("helmet", "Helmet", 42f), Visor("visor", "Visor", 38f), Lifted("lifted", "Lifted", 52f);
 
     companion object {
         fun fromId(id: String?): MascotBody = entries.firstOrNull { it.id == id } ?: Pix

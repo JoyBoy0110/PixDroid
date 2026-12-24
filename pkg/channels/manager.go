@@ -115,7 +115,11 @@ func (m *Manager) initChannels() error {
 
 	if m.config.Channels.WebSocket.Enabled {
 		logger.DebugC("channels", "Attempting to initialize WebSocket channel")
-		ws, err := NewWebSocketChannel(m.config.Channels.WebSocket, m.bus, m.configPath)
+		wsCfg := m.config.Channels.WebSocket
+		if wsCfg.APIKey == "" {
+			wsCfg.APIKey = m.config.Gateway.APIKey // never leave the chat socket open when the gateway is locked
+		}
+		ws, err := NewWebSocketChannel(wsCfg, m.bus, m.configPath)
 		if err != nil {
 			logger.ErrorCF("channels", "Failed to initialize WebSocket channel", map[string]interface{}{
 				"error": err.Error(),

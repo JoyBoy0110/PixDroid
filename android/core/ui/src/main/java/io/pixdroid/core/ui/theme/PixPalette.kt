@@ -2,6 +2,7 @@ package io.pixdroid.core.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 
 /** Every mode-dependent colour in one place. Built from the mode (dark/light) and the accent. */
@@ -16,6 +17,11 @@ data class PixPalette(
     val glass: Color,
     val glassBorder: Color
 ) {
+    /** Tonal fill for inputs, segments and quiet buttons; derived so every design style keeps its own tint. */
+    val fill: Color get() = textPrimary.copy(alpha = if (dark) 0.10f else 0.08f).compositeOver(card)
+    /** Hairline dividers. */
+    val line: Color get() = textPrimary.copy(alpha = 0.10f)
+
     companion object {
         /** Text colour with enough contrast on [accent]. */
         fun onColor(accent: Color): Color = if (accent.luminance() > 0.35f) Color(0xFF050510) else Color.White
@@ -53,15 +59,15 @@ data class PixPalette(
         fun of(dark: Boolean, accent: Color): PixPalette = if (dark) {
             PixPalette(
                 dark = true, accent = accent, onAccent = onColor(accent),
-                background = Color(0xFF050510), surface = Color(0xFF0F0F23), card = Color(0xFF141428),
-                textPrimary = Color(0xFFF0F0FF),
+                background = Color(0xFF090D26), surface = Color(0xFF121838), card = Color(0xFF151B40),
+                textPrimary = Color(0xFFEEF1FF),
                 glass = Color(0x14FFFFFF), glassBorder = Color(0x1FFFFFFF)
             )
         } else {
             PixPalette(
                 dark = false, accent = accent.darkenForLight(), onAccent = onColor(accent.darkenForLight()),
-                background = Color(0xFFF6F7FC), surface = Color(0xFFFFFFFF), card = Color(0xFFECEEF8),
-                textPrimary = Color(0xFF12131F),
+                background = Color(0xFFEDF0FA), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+                textPrimary = Color(0xFF0B1030),
                 glass = Color(0x0F000000), glassBorder = Color(0x1F000000)
             )
         }
@@ -70,9 +76,10 @@ data class PixPalette(
 
 /** Bright accents (like cyan) are unreadable as text on a light background, so deepen them a little. */
 internal fun Color.darkenForLight(): Color {
-    if (luminance() <= 0.30f) return this
-    val k = 0.72f
-    return Color(red * k, green * k, blue * k, alpha)
+    var c = this
+    // 0.165 is the brightest that still reads at 4.5:1 on the light background.
+    while (c.luminance() > 0.165f) c = Color(c.red * 0.95f, c.green * 0.95f, c.blue * 0.95f, c.alpha)
+    return c
 }
 
 val LocalPixPalette = staticCompositionLocalOf { PixPalette.of(dark = true, accent = NeonCyanBase) }
@@ -84,12 +91,10 @@ val LocalDesignStyle = staticCompositionLocalOf { DesignStyle.CLASSIC }
 data class BubbleLook(val top: Color, val bottom: Color, val border: Color, val corner: Int)
 
 fun bubbleLook(style: DesignStyle, user: Boolean, p: PixPalette): BubbleLook {
-    val agentBase = Color(0xFFA855F7)
     return when (style) {
         DesignStyle.CLASSIC -> {
-            val c = if (user) p.accent.copy(alpha = 0.10f) else agentBase.copy(alpha = if (p.dark) 0.08f else 0.10f)
-            val b = if (user) p.accent.copy(alpha = 0.20f) else agentBase.copy(alpha = 0.15f)
-            BubbleLook(c.copy(alpha = (c.alpha * 2.2f).coerceAtMost(0.30f)), c, b, 22)
+            val c = if (user) p.accent.copy(alpha = 0.22f).compositeOver(p.card) else Color.Transparent
+            BubbleLook(c, c, Color.Transparent, 20)
         }
         // Solid, calm: your messages in the accent, replies on a plain card.
         DesignStyle.REFINED -> if (user) BubbleLook(p.accent.copy(alpha = 0.26f), p.accent.copy(alpha = 0.26f), Color.Transparent, 24)

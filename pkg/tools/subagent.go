@@ -275,6 +275,8 @@ func (t *SubagentTool) Execute(ctx context.Context, args map[string]interface{})
 		},
 	}
 
+	originChannel, originChatID := chatFrom(ctx, t.originChannel, t.originChatID)
+
 	// Use RunToolLoop to execute with tools (same as async SpawnTool)
 	sm := t.manager
 	sm.mu.RLock()
@@ -290,7 +292,7 @@ func (t *SubagentTool) Execute(ctx context.Context, args map[string]interface{})
 		LLMOptions: map[string]any{
 			"max_tokens": 4096,
 		},
-	}, messages, t.originChannel, t.originChatID)
+	}, messages, originChannel, originChatID)
 
 	if err != nil {
 		return ErrorResult(fmt.Sprintf("Subagent execution failed: %v", err)).WithError(err)

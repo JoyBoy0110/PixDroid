@@ -87,6 +87,7 @@ func (t *MessageTool) Execute(ctx context.Context, args map[string]interface{}) 
 
 	channel, _ := args["channel"].(string)
 	chatID, _ := args["chat_id"].(string)
+	defaultChannel, defaultChatID := chatFrom(ctx, t.defaultChannel, t.defaultChatID)
 
 	// Resolve "app" alias to the last known Android app (main) WebSocket session
 	if channel == "app" && t.stateResolver != nil {
@@ -101,14 +102,14 @@ func (t *MessageTool) Execute(ctx context.Context, args map[string]interface{}) 
 	}
 
 	if channel == "" {
-		channel = t.defaultChannel
+		channel = defaultChannel
 	}
 
 	// Cross-channel send: AI specified a different channel but no chatID.
 	// Look up the last known chatID for the target channel from state,
 	// instead of using the current session's defaultChatID (which belongs
 	// to a different channel and would cause API errors).
-	isCrossChannel := channel != "" && channel != t.defaultChannel
+	isCrossChannel := channel != "" && channel != defaultChannel
 	if chatID == "" && isCrossChannel && t.stateResolver != nil {
 		chatID = t.stateResolver.GetChannelChatID(channel)
 	}
@@ -120,7 +121,7 @@ func (t *MessageTool) Execute(ctx context.Context, args map[string]interface{}) 
 	}
 
 	if chatID == "" {
-		chatID = t.defaultChatID
+		chatID = defaultChatID
 	}
 
 	if channel == "" || chatID == "" {

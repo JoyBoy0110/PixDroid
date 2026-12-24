@@ -2,8 +2,13 @@ package io.pixdroid.feature.chat.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.composables.icons.lucide.R as LucideR
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,28 +37,17 @@ fun ConnectionBanner(
             ConnectionState.DISCONNECTED -> DisconnectedRed to stringResource(R.string.connection_disconnected)
             ConnectionState.CONNECTED -> Color.Transparent to ""
         }
-        Box(
+        Row(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
-                .background(
-                    color = accentColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .border(
-                    width = 0.5.dp,
-                    color = accentColor.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center
+                .background(color = accentColor.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = text,
-                color = accentColor,
-                fontSize = 12.sp,
-                letterSpacing = 0.5.sp
-            )
+            Icon(painterResource(LucideR.drawable.lucide_ic_wifi_off), contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(text = text, color = accentColor, fontSize = 13.sp)
         }
     }
 }

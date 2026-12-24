@@ -55,12 +55,13 @@ func (t *ExitTool) Execute(ctx context.Context, args map[string]interface{}) *To
 	if t.sendCallback == nil {
 		return ErrorResult("exit tool: send callback not configured")
 	}
-	if t.channel == "" || t.chatID == "" {
+	channel, chatID := chatFrom(ctx, t.channel, t.chatID)
+	if channel == "" || chatID == "" {
 		return ErrorResult("exit tool: no active channel context")
 	}
 
 	message, _ := args["message"].(string)
 
-	_ = t.sendCallback(t.channel, t.chatID, message, "exit")
+	_ = t.sendCallback(channel, chatID, message, "exit")
 	return SilentResult("Exit signal sent.")
 }

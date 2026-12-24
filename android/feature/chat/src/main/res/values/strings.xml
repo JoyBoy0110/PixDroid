@@ -105,4 +105,9 @@
     <string name="thought_process">Thought process</string>
     <string name="thought_steps">%1$d steps</string>
     <string name="thought_step_one">1 step</string>
+    <string name="panel_open_chat">Open full chat</string>
+    <string name="panel_close">Close</string>
+    <string name="panel_camera">Camera</string>
+    <string name="panel_screen">Screen</string>
+    <string name="panel_tap_open">Tap to open the full chat</string>
 </resources>

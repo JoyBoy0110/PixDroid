@@ -107,7 +107,8 @@ func NewWebSocketChannel(cfg config.WebSocketConfig, msgBus *bus.MessageBus, con
 		config:      cfg,
 		configPath:  configPath,
 		upgrader: websocket.Upgrader{
-			CheckOrigin: func(r *http.Request) bool { return true },
+			// The app sends no Origin; a web page always does, and none may talk to the agent.
+			CheckOrigin: func(r *http.Request) bool { return r.Header.Get("Origin") == "" },
 		},
 		clients:     make(map[*websocket.Conn]string),
 		chatConns:   make(map[string]*websocket.Conn),

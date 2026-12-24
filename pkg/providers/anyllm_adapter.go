@@ -164,6 +164,9 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 			}
 		}
 		for _, ch := range chunk.Choices {
+			if ch.Delta.Content == "" && onDelta != nil {
+				onDelta("") // any chunk is a sign of life for the stall guard
+			}
 			if ch.Delta.Content != "" {
 				content.WriteString(ch.Delta.Content)
 				if onDelta != nil {

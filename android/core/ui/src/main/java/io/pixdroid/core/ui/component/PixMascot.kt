@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -81,12 +82,13 @@ fun DrawScope.drawPixMascot(
             val pal = style.palette
             val body = style.body
             translate(top = 4f) { drawBody(body, SolidColor(pal.depth)) }
-            drawBody(body, Brush.verticalGradient(listOf(pal.top, pal.bottom), startY = 9f, endY = 86f))
+            val skin = Brush.verticalGradient(listOf(pal.top, pal.bottom), startY = 9f, endY = 86f)
+            drawBody(body, skin)
             if (body == MascotBody.Orbit) box(78f, 8f, 14f, 14f, pal.top, 4f)
             if (body == MascotBody.Lifted) box(66f, 12f, 22f, 22f, pal.top, 6f)
             box(22f, body.face, 56f, 24f, INK, 12f)
             drawEyes(mood, t, wake, body.face + 12f, pal.top)
-            translate(top = body.head - 12f) { drawAccessory(style.accessory, body.face - body.head + 12f) }
+            drawAccessory(style.accessory, body, skin, pal.top)
             drawEffects(mood, t, pal.top)
         }
     }
@@ -261,49 +263,12 @@ private fun DrawScope.drawEffects(mood: PixMood, t: Float, c: Color) {
     }
 }
 
-/** Drawn for a head whose top is at y=12; [face] is the visor's top in that same space. */
-private fun DrawScope.drawAccessory(accessory: MascotAccessory, face: Float) {
-    when (accessory) {
-        MascotAccessory.None -> {}
-        MascotAccessory.Cap -> {
-            box(20f, 2f, 60f, 12f, Color(0xFFE11D48), 6f)
-            box(52f, 11f, 34f, 4f, Color(0xFF9F1239), 2f)
-        }
-        MascotAccessory.Glasses -> {
-            val frame = Stroke(width = 2.5f)
-            drawRoundRect(Color.White, Offset(28f, face + 3f), Size(21f, 18f), CornerRadius(6f, 6f), style = frame)
-            drawRoundRect(Color.White, Offset(51f, face + 3f), Size(21f, 18f), CornerRadius(6f, 6f), style = frame)
-        }
-        MascotAccessory.Antenna -> {
-            box(48f, 4f, 4f, 9f, INK, 1.5f)
-            box(44f, 0f, 12f, 6f, Color(0xFFFF4D6D), 3f)
-        }
-        MascotAccessory.Headphones -> {
-            box(12f, 9f, 76f, 4f, INK, 2f)
-            box(7f, 34f, 9f, 26f, INK, 4f)
-            box(84f, 34f, 9f, 26f, INK, 4f)
-        }
-        MascotAccessory.Crown -> {
-            val gold = Color(0xFFFFC21F)
-            box(26f, 4f, 48f, 9f, gold, 2f)
-            box(26f, 0f, 9f, 6f, gold, 1.5f)
-            box(45.5f, 0f, 9f, 6f, gold, 1.5f)
-            box(65f, 0f, 9f, 6f, gold, 1.5f)
-        }
-        MascotAccessory.Bow -> {
-            box(58f, 4f, 12f, 11f, Color(0xFFFF4FA3), 3f)
-            box(72f, 4f, 12f, 11f, Color(0xFFFF4FA3), 3f)
-            box(68f, 7f, 5f, 5f, Color(0xFFC2347A), 1.5f)
-        }
-    }
-}
-
 /** The character as a bitmap (still pose), for places Compose cannot reach such as home screen widgets. */
 fun renderMascotBitmap(style: MascotStyle, mood: PixMood, px: Int): android.graphics.Bitmap {
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = androidx.compose.ui.graphics.Canvas(bmp.asImageBitmap())
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
         androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(px.toFloat(), px.toFloat())
-    ) { drawPixMascot(style, mood) }
+    ) { inset(px * 0.06f) { drawPixMascot(style, mood) } }
     return bmp
 }

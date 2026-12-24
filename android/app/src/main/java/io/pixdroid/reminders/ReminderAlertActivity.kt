@@ -11,9 +11,11 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.FrameLayout
+import android.widget.TextClock
+import io.pixdroid.prefs.PixPrefs
+import java.text.DateFormat
+import java.util.Date
 
 /**
  * The full-screen face of a reminder, shown over the lock screen like a clock alarm.
@@ -47,29 +49,28 @@ class ReminderAlertActivity : Activity() {
             )
             finish()
         }
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(pad, pad, pad, pad)
-            setBackgroundColor(Color.parseColor("#0B1220"))
+        val prefs = PixPrefs.from(this)
+        val sk = io.pixdroid.widget.skinOf(this)
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val landscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        val card = reminderCard(
+            this, title, text, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), 0,
+            prefs.reminderColor, landscape, 1f,
+            onDone = { send(ReminderScheduler.ACTION_DONE) },
+            onSnooze = { send(ReminderScheduler.ACTION_SNOOZE) },
+        )
+        // Same card, colour and glow as the pop-up, with a clock above it.
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor(if (sk.dark) "#050817" else "#EDF0FA"))
+            addView(ReminderGlowView(this@ReminderAlertActivity, animated = prefs.reminderStyle == "siri", accent = prefs.reminderColor),
+                FrameLayout.LayoutParams(-1, -1))
+            if (!landscape) addView(TextClock(this@ReminderAlertActivity).apply {
+                textSize = 92f; typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                setTextColor(sk.text); gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
+            }, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = dp(72) })
+            addView(card, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(20), 0, dp(20), dp(34)) })
         }
-        root.addView(TextView(this).apply {
-            this.text = title.uppercase(); textSize = 16f; setTextColor(Color.parseColor("#4FD1E8"))
-            gravity = Gravity.CENTER; letterSpacing = 0.2f
-        })
-        root.addView(TextView(this).apply {
-            this.text = text; textSize = 32f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER; setPadding(0, pad, 0, pad * 2)
-        })
-        root.addView(Button(this).apply {
-            this.text = "Done"; textSize = 20f
-            setOnClickListener { send(ReminderScheduler.ACTION_DONE) }
-        }, LinearLayout.LayoutParams(-1, -2))
-        root.addView(Button(this).apply {
-            this.text = "Snooze ${ReminderScheduler.SNOOZE_MINUTES} min"; textSize = 18f
-            setOnClickListener { send(ReminderScheduler.ACTION_SNOOZE) }
-        }, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
 
         val filter = IntentFilter(ACTION_CLOSE)

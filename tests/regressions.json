@@ -1194,5 +1194,95 @@
     "cause": "The character had one body and four moods.",
     "expect": "Body and colour are chosen separately, and every expression has a face.",
     "go_test": "TestWinkCharacterIsShipped"
+  },
+  {
+    "id": "overlay-double-reply",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "The chat-style overlay said and listed an answer twice",
+    "cause": "Streamed text fragments were treated as finished answers, then the final answer arrived too.",
+    "expect": "Only the final answer is shown in history and read aloud.",
+    "go_test": "TestOverlayReplyAndWakeFixes"
+  },
+  {
+    "id": "wake-sound-alike",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "Saying the wake name did nothing",
+    "cause": "The small offline model writes 'hey pix' as 'hey peaks' or 'hey pics', which needed an exact match.",
+    "expect": "A confident, same-sounding phrase wakes the overlay.",
+    "go_test": "TestOverlayReplyAndWakeFixes"
+  },
+  {
+    "id": "fullscreen-alert-button",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "No way in the app to allow lock-screen reminder alerts",
+    "cause": "Android 14+ can switch full-screen notifications off and the self-test pointed at the wrong settings.",
+    "expect": "Reminder alert card shows 'Allow full-screen alerts' when it is off.",
+    "selftest": "reminder_alert"
+  },
+  {
+    "id": "open-chat-socket",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "The chat socket accepted anyone",
+    "cause": "No key by default and every web origin allowed.",
+    "expect": "The gateway key is required and web pages are refused.",
+    "go_test": "TestChatSocketUsesGatewayKeyAndRefusesWebPages"
+  },
+  {
+    "id": "intent-bypass",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "The intent tool could call with Communication off",
+    "cause": "Raw intents were not checked.",
+    "expect": "Call and message intents are refused.",
+    "go_test": "TestIntentCannotBypassCommunicationSwitch"
+  },
+  {
+    "id": "web-fetch-text",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "The assistant could not read fetched pages",
+    "cause": "The model got only the byte count.",
+    "expect": "The model gets the page text.",
+    "go_test": "TestWebFetchGivesModelThePageAndRefusesLocal"
+  },
+  {
+    "id": "summary-loss",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "A failed summary wiped chat history",
+    "cause": "Errors were ignored and the old summary dropped.",
+    "expect": "History and summary stay.",
+    "go_test": "TestFailedSummaryKeepsHistory"
+  },
+  {
+    "id": "wrong-chat-reply",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "A reply could go to another chat",
+    "cause": "Tools shared one current chat.",
+    "expect": "Each call uses its own chat.",
+    "go_test": "TestToolUsesTheRequestsChat"
+  },
+  {
+    "id": "empty-heartbeat",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "The heartbeat called the model for an empty list",
+    "cause": "The untouched template was sent every interval.",
+    "expect": "No call without tasks.",
+    "go_test": "TestEmptyHeartbeatTemplateCallsNoModel"
+  },
+  {
+    "id": "accessories-fit-each-body",
+    "version": "4.0.0",
+    "type": "fix",
+    "title": "Accessories did not fit the character bodies",
+    "cause": "One set of flat rectangles was only shifted up or down per body.",
+    "expect": "Each accessory is drawn with curves and placed per body.",
+    "go_test": "TestWinkCharacterIsShipped"
   }
 ]

@@ -14,7 +14,7 @@ import (
 // far faster than waiting. Guard wraps a provider so EVERY model call (chat, summaries,
 // translate, event extraction, sub-agents) gets that protection:
 //
-//   - Chat: the first attempt is cut after `after`; the retry has no extra limit.
+//   - Chat: the first attempt is cut after 3×`after` (nothing shows whether it is still writing); the retry has no extra limit.
 //   - ChatStream: the first attempt is cut only if no text or tool data has arrived within
 //     `after`; once the model is producing output it is never interrupted.
 //
@@ -45,7 +45,7 @@ func (g *guarded) GetDefaultModel() string { return g.inner.GetDefaultModel() }
 
 func (g *guarded) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
 	start := time.Now()
-	actx, cancel := context.WithTimeout(ctx, g.after)
+	actx, cancel := context.WithTimeout(ctx, 3*g.after)
 	resp, err := g.inner.Chat(actx, messages, tools, model, options)
 	cancel()
 	if err == nil || !slowAttempt(ctx, actx, err) {
@@ -70,7 +70,9 @@ func (g *guardedStream) ChatStream(ctx context.Context, messages []Message, tool
 		if gotOutput.CompareAndSwap(false, true) {
 			timer.Stop()
 		}
-		onDelta(d)
+		if d != "" { // "" only says the model is alive (thinking or writing a tool call)
+			onDelta(d)
+		}
 	})
 	timer.Stop()
 	cancel()
@@ -78,7 +80,11 @@ func (g *guardedStream) ChatStream(ctx context.Context, messages []Message, tool
 		return resp, err
 	}
 	debuglog.Default.Addf("slow", "model produced nothing for %s; asking again", time.Since(start).Round(time.Millisecond))
-	return g.stream.ChatStream(ctx, messages, tools, model, options, onDelta)
+	return g.stream.ChatStream(ctx, messages, tools, model, options, func(d string) {
+		if d != "" {
+			onDelta(d)
+		}
+	})
 }
 
 // slowAttempt reports whether err came from our own per-attempt deadline (not the caller's

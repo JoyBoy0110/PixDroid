@@ -383,6 +383,15 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
+### 4.0.0
+- **Softer accessories.** Curved, fitted to each character body.
+- **A new look.** Redesigned chat and message box, grouped settings, overlay panel and character, and reminder alerts. Each appearance style keeps its own texture.
+- **Safer.** The chat socket now needs the same key as the settings and refuses web pages. The raw "intent" tool can no longer call or message while Communication is off. Fetched pages can't reach this phone or your home network.
+- **Reading web pages works.** The assistant now gets the page text, not only its size.
+- **Long chats keep their memory** when a summary is made or fails, and replies no longer go to the wrong chat when two run at once.
+- **Faster.** The app notices the backend is ready right away, a message sent while it starts is no longer lost, simple actions answer without a second model call (voice too), slow but working model calls are not restarted, and an empty heartbeat list costs no model calls.
+- **Overlay.** Answers are no longer doubled, "hey Pix" is heard even when written as a sound-alike, and you can allow full-screen reminder alerts from the alert card.
+
 ### 3.22.0
 - **New logo.** A winking droid with a dark visor, on the app icon and every icon colour.
 - **Pick the character's body and colour separately** (Preferences → Display → Pixel character): nine bodies (Pix, Neko, Orbit, Sprout, Nimbus, Bolt, Helmet, Visor, Lifted) and eight colours, including the new White. Accessories are still there.

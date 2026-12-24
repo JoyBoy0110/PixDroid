@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.URLEncoder
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import android.content.Context
@@ -59,7 +62,8 @@ class WebSocketClient(
                     val currentWsUrl = wsUrl
                     val separator = if ('?' in currentWsUrl) '&' else '?'
                     val locale = context.resources.configuration.locales[0].language
-                    val url = "${currentWsUrl}${separator}client_id=$clientId&client_type=$clientType&locale=$locale"
+                    val auth = if (gatewayKey.isEmpty() || "api_key=" in currentWsUrl) "" else "&api_key=${URLEncoder.encode(gatewayKey, "UTF-8")}"
+                    val url = "${currentWsUrl}${separator}client_id=$clientId&client_type=$clientType&locale=$locale$auth"
                     client.webSocket(url) {
                         session = this
                         _connectionState.value = ConnectionState.CONNECTED
@@ -99,7 +103,12 @@ class WebSocketClient(
 
     suspend fun send(dto: WsIncoming): Boolean {
         return try {
-            session?.send(Frame.Text(json.encodeToString(dto)))
+            // Right after a cold start the socket may still be opening: wait a moment instead of dropping the message.
+            val open = session ?: withTimeoutOrNull(SEND_WAIT) {
+                connectionState.first { it == ConnectionState.CONNECTED }
+                session
+            } ?: return false
+            open.send(Frame.Text(json.encodeToString(dto)))
             true
         } catch (e: Exception) {
             Log.w(TAG, "Failed to send WebSocket message", e)
@@ -109,7 +118,10 @@ class WebSocketClient(
 
     companion object {
         private const val TAG = "WebSocketClient"
-        private const val INITIAL_DELAY = 1000L
-        private const val MAX_DELAY = 30000L
+        /** The chat socket accepts the gateway's key; set by the app from its settings, shared by every client. */
+        @Volatile var gatewayKey: String = ""
+        private const val INITIAL_DELAY = 250L
+        private const val MAX_DELAY = 2000L // the backend is on this phone
+        private const val SEND_WAIT = 3000L
     }
 }

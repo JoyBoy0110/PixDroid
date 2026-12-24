@@ -67,6 +67,7 @@ class PixDroidApp : Application() {
                 .latestAgentMessage(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID)
                 .distinctUntilChanged().collect { io.pixdroid.widget.PixDailyWidget.updateAll(this@PixDroidApp) }
         }
+        scope.launch { settingsStore.settings.collect { WebSocketClient.gatewayKey = it.apiKey } }
         scope.launch {
             // Wait for backend to be running before connecting WebSocket
             combine(

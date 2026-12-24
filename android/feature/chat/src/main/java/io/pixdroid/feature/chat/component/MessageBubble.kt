@@ -3,9 +3,15 @@ package io.pixdroid.feature.chat.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import io.pixdroid.core.ui.theme.NeonCyan
+import com.composables.icons.lucide.R as LucideR
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -70,6 +76,9 @@ fun MessageBubble(
         bottomEnd = if (isUser) 6.dp else corner
     )
 
+    // A reply with no fill (Classic, Minimal) uses the full width, like text on the page.
+    val bare = !isUser && look.top == androidx.compose.ui.graphics.Color.Transparent
+
     var menuOpen by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
 
@@ -84,7 +93,7 @@ fun MessageBubble(
             color = androidx.compose.ui.graphics.Color.Transparent,
             border = BorderStroke(0.5.dp, borderColor),
             modifier = Modifier
-                .widthIn(max = 300.dp)
+                .then(if (bare) Modifier.fillMaxWidth() else Modifier.widthIn(max = 300.dp))
                 // Soft top-lit gradient instead of a flat fill: the glassy, layered look of iMessage.
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(listOf(look.top, look.bottom)),
@@ -95,7 +104,7 @@ fun MessageBubble(
                     onLongClick = { if (showMenu && message.content.isNotEmpty()) menuOpen = true }
                 )
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = if (bare) 4.dp else 14.dp, vertical = if (bare) 4.dp else 11.dp)) {
                 if (!isUser && message.thoughts.isNotEmpty()) {
                     ThoughtProcess(message.thoughts, message.thinkingMs, Modifier.padding(bottom = 4.dp))
                 }
@@ -118,7 +127,7 @@ fun MessageBubble(
                 // A reply that answers a calendar lookup carries its events; show them as a day view.
                 val (shownText, cardEvents) = remember(message.content) { splitCalendarCard(message.content) }
                 if (shownText.isNotEmpty()) {
-                    val baseStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary)
+                    val baseStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
                     val mdColors = markdownColor(text = TextPrimary)
                     val mdTypography = markdownTypography(
                         h1 = baseStyle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
@@ -146,34 +155,21 @@ fun MessageBubble(
                     CalendarCard(cardEvents, Modifier.padding(top = if (shownText.isNotEmpty()) 8.dp else 0.dp))
                 }
                 val stamp = messageTimeLabel(message.timestamp)
+                val stampColor = TextPrimary.copy(alpha = 0.45f)
                 if (!isUser && showMenu && message.content.isNotEmpty()) {
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.padding(top = 6.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
-                    ) {
-                        Text(
-                            "\uD83D\uDC4D",
-                            fontSize = 16.sp,
-                            modifier = Modifier
-                                .alpha(if (rating == 1) 1f else 0.45f)
-                                .clickable { onRate(if (rating == 1) 0 else 1) }
-                                .padding(2.dp)
-                        )
-                        Text(
-                            "\uD83D\uDC4E",
-                            fontSize = 16.sp,
-                            modifier = Modifier
-                                .alpha(if (rating == -1) 1f else 0.45f)
-                                .clickable { onRate(if (rating == -1) 0 else -1) }
-                                .padding(2.dp)
-                        )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        ReplyAction(LucideR.drawable.lucide_ic_copy, stringResource(R.string.message_copy), false) {
+                            clipboard.setText(AnnotatedString(stripCalendarCard(message.content)))
+                        }
+                        ReplyAction(LucideR.drawable.lucide_ic_thumbs_up, "\uD83D\uDC4D", rating == 1) { onRate(if (rating == 1) 0 else 1) }
+                        ReplyAction(LucideR.drawable.lucide_ic_thumbs_down, "\uD83D\uDC4E", rating == -1) { onRate(if (rating == -1) 0 else -1) }
+                        Spacer(Modifier.weight(1f))
+                        Text(stamp, fontSize = 10.sp, color = stampColor)
                     }
-                }
-                // Small timestamp in the bottom corner: yours on the right, the assistant's on the left.
-                if (stamp.isNotEmpty()) Text(
+                } else if (stamp.isNotEmpty()) Text(
                     stamp,
                     fontSize = 10.sp,
-                    color = TextPrimary.copy(alpha = 0.45f),
+                    color = stampColor,
                     modifier = Modifier.align(if (isUser) Alignment.End else Alignment.Start).padding(top = 4.dp),
                 )
             }
@@ -202,5 +198,15 @@ fun MessageBubble(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun ReplyAction(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(
+            painterResource(icon), contentDescription = label, modifier = Modifier.size(18.dp),
+            tint = if (on) NeonCyan else TextPrimary.copy(alpha = 0.55f),
+        )
     }
 }

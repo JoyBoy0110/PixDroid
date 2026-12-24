@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.component.PixScreen
+import io.pixdroid.core.ui.component.PixSegmented
+import io.pixdroid.core.ui.component.SettingsGroup
+import io.pixdroid.core.ui.component.SettingsRow
+import androidx.compose.ui.graphics.Color
+import com.composables.icons.lucide.R as LucideR
 import io.pixdroid.core.ui.theme.TextPrimary
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
@@ -180,15 +184,24 @@ fun PreferencesScreen(
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
-            MenuRow("Daily brief", icon = "🌅", tint = 0xFFF97316, subtitle = "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
-            MenuRow("Display", icon = "🎨", tint = 0xFF8B5CF6, subtitle = "Theme, colors, accent and the Pixel character") { onOpenSection("display") }
-            MenuRow("Chat", icon = "💬", tint = 0xFF22D3EE, subtitle = "Assistant overlay, replies read aloud, ratings") { onOpenSection("chat") }
-            MenuRow("Assistant", icon = "✨", tint = 0xFFEC4899, subtitle = "General and vision models, voice, personality, memory, wake-up") { onOpenSection("assistant") }
-            MenuRow("Features", icon = "⚡", tint = 0xFF3B82F6, subtitle = "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
-            MenuRow("Defaults and storage", icon = "📁", tint = 0xFF22C55E, subtitle = "Calendar, default apps, storage folder") { onOpenSection("defaults") }
-            MenuRow("You and accounts", icon = "👤", tint = 0xFF14B8A6, subtitle = "Your name, connected accounts, email sending") { onOpenSection("accounts") }
-            MenuRow("Permissions", icon = "🔐", tint = 0xFFEF4444, subtitle = "What PixDroid may do, default assistant, assistant button") { onOpenSection("permissions") }
-            MenuRow("Developer options", icon = "🛠️", tint = 0xFF64748B, subtitle = "Self-test, debug log, app updates") { onOpenSection("developer") }
+            val gold = Color(0xFFFFC04D); val cyan = Color(0xFF4FD6F7); val green = Color(0xFF5FE3A1); val violet = Color(0xFFB09CFF)
+            SettingsGroup {
+                SettingsRow(LucideR.drawable.lucide_ic_sunrise, gold, "Daily brief", "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
+            }
+            SettingsGroup {
+                SettingsRow(LucideR.drawable.lucide_ic_sparkles, cyan, "Assistant", "General and vision models, voice, personality, memory, wake-up") { onOpenSection("assistant") }
+                SettingsRow(LucideR.drawable.lucide_ic_message_circle, cyan, "Chat", "Assistant overlay, replies read aloud, ratings", divider = true) { onOpenSection("chat") }
+                SettingsRow(LucideR.drawable.lucide_ic_palette, cyan, "Display", "Theme, colors, accent and the Pixel character", divider = true) { onOpenSection("display") }
+            }
+            SettingsGroup {
+                SettingsRow(LucideR.drawable.lucide_ic_zap, green, "Features", "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
+                SettingsRow(LucideR.drawable.lucide_ic_folder, green, "Defaults and storage", "Calendar, default apps, storage folder", divider = true) { onOpenSection("defaults") }
+            }
+            SettingsGroup {
+                SettingsRow(LucideR.drawable.lucide_ic_user, violet, "You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
+                SettingsRow(LucideR.drawable.lucide_ic_shield, violet, "Permissions", "What PixDroid may do, default assistant, assistant button", divider = true) { onOpenSection("permissions") }
+                SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFFC9D6F5), "Developer options", "Self-test, debug log, app updates", divider = true) { onOpenSection("developer") }
+            }
         }
 
         if (section == "display") {
@@ -200,23 +213,11 @@ fun PreferencesScreen(
         if (section == "chat") {
         GlassCard("Assistant overlay") {
             Text("Look", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("chat" to "Chat panel", "character" to "Pixel character").forEach { (k, label) ->
-                    FilterChip(selected = ovStyle == k, onClick = { ovStyle = k; prefs.overlayStyle = k }, label = { Text(label) })
-                }
-            }
+            PixSegmented(listOf("chat" to "Chat panel", "character" to "Pixel character"), ovStyle) { ovStyle = it; prefs.overlayStyle = it }
             Text("Microphone", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening").forEach { (k, label) ->
-                    FilterChip(selected = ovMic == k, onClick = { ovMic = k; prefs.overlayMic = k }, label = { Text(label) })
-                }
-            }
+            PixSegmented(listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening"), ovMic) { ovMic = it; prefs.overlayMic = it }
             Text("Read answers aloud", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("voice" to "After I speak", "always" to "Always", "never" to "Never").forEach { (k, label) ->
-                    FilterChip(selected = ovSpeak == k, onClick = { ovSpeak = k; prefs.overlaySpeak = k }, label = { Text(label) })
-                }
-            }
+            PixSegmented(listOf("voice" to "After I speak", "always" to "Always", "never" to "Never"), ovSpeak) { ovSpeak = it; prefs.overlaySpeak = it }
             Text(
                 "The chat panel has a text box and shows the whole answer; only the first sentences are read aloud. " +
                     "Auto means the panel waits for a tap on the mic and the character keeps listening. " +
@@ -235,24 +236,12 @@ fun PreferencesScreen(
         }
 
         if (section == "assistant") {
-        GlassCard("General model") {
-            Text("The AI models for chatting and everything written. Save several, switch in one tap, and let PixDroid move to the next one by itself when one is rate limited or down.", color = TextPrimary)
-            Button(onClick = onOpenModels) { Text("Open general models") }
-        }
-
-        GlassCard("Vision model") {
-            Text("Separate AI models used only for pictures (tickets, screenshots, pictures in emails). They don't depend on your general models: own list, own order, own automatic swap.", color = TextPrimary)
-            Button(onClick = onOpenVisionModels) { Text("Open vision models") }
-        }
-
-        GlassCard("Voice") {
-            Text("How PixDroid sounds when it reads replies aloud: speech engine, voice, speed and pitch, with a test button.", color = TextPrimary)
-            Button(onClick = onOpenVoice) { Text("Open voice settings") }
-        }
-
-        GlassCard("Assistant modes") {
-            Text("Change how PixDroid behaves while you drive, work out or in any situation you describe. Switch by hand or by rules.", color = TextPrimary)
-            Button(onClick = onOpenModes) { Text("Open assistant modes") }
+        SettingsGroup {
+            SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFF4FD6F7), "General model", "Chatting and everything written") { onOpenModels() }
+            SettingsRow(LucideR.drawable.lucide_ic_eye, Color(0xFF4FD6F7), "Vision model", "Tickets, screenshots, photos", divider = true) { onOpenVisionModels() }
+            SettingsRow(LucideR.drawable.lucide_ic_volume_2, Color(0xFFFF8FC2), "Voice", "Engine, voice, speed and pitch", divider = true) { onOpenVoice() }
+            SettingsRow(LucideR.drawable.lucide_ic_layers, Color(0xFFFF8FC2), "Assistant modes", "Driving, workout or your own", divider = true) { onOpenModes() }
+            SettingsRow(LucideR.drawable.lucide_ic_brain, Color(0xFFB09CFF), "Memory", "See, edit and export", divider = true) { onOpenMemory() }
         }
 
         GlassCard("Personality") {
@@ -293,11 +282,6 @@ fun PreferencesScreen(
                 personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
                 newPersonaName = ""; newPersonaText = ""
             }) { Text("Add personality") }
-        }
-
-        GlassCard("Memory") {
-            Text("See, edit and export what PixDroid remembers about you.", color = TextPrimary)
-            Button(onClick = onOpenMemory) { Text("Open memory") }
         }
         }
 
@@ -343,18 +327,9 @@ fun PreferencesScreen(
                 supportingText = { Text(if (prefix.isBlank()) "Say just the name." else "Say: “${prefix.trim()} ${names.firstOrNull() ?: "name"}”") },
             )
             Text("Listen for the wake word", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("always" to "Always", "screen" to "Only while the screen is on").forEach { (k, label) ->
-                    FilterChip(selected = wakeWhen == k, onClick = { wakeWhen = k; prefs.wakeWhen = k }, label = { Text(label) })
-                }
-            }
+            PixSegmented(listOf("always" to "Always", "screen" to "Only while the screen is on"), wakeWhen) { wakeWhen = it; prefs.wakeWhen = it }
             Text("Engine", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Auto", "offline" to "Offline").forEach { (k, label) ->
-                    FilterChip(selected = engine == k, onClick = { engine = k; prefs.wakeEngine = k },
-                        label = { Text(label) })
-                }
-            }
+            PixSegmented(listOf("auto" to "Auto", "offline" to "Offline"), engine) { engine = it; prefs.wakeEngine = it }
             Text(
                 "Both use the silent offline model for your language (downloaded automatically, below). Hebrew and other " +
                     "unsupported names have to use the phone's speech recognizer, which can open the microphone repeatedly.",
@@ -415,15 +390,9 @@ fun PreferencesScreen(
 
         if (section == "features") {
         BriefCard(prefs)
-        GlassCard("Tools") {
-            Text("Turn abilities on or off: contacts, calling, calendar, notifications and more.", color = TextPrimary)
-            Button(onClick = onOpenTools) { Text("Open tools") }
-        }
+        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFF5FE3A1), "Tools", "Turn abilities on or off") { onOpenTools() } }
 
-        GlassCard("Translate") {
-            Text("Speak and hear the translation, or paste text. Works in both directions, Hebrew included.", color = TextPrimary)
-            Button(onClick = onOpenTranslate) { Text("Open translate") }
-        }
+        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_message_circle, Color(0xFF5FE3A1), "Translate", "Speak or paste, both directions") { onOpenTranslate() } }
 
         GlassCard("Reminders") {
             var items by remember { mutableStateOf(io.pixdroid.reminders.Reminders.all(context)) }
@@ -452,10 +421,7 @@ fun PreferencesScreen(
 
         ReminderAlertCard(prefs)
 
-        GlassCard("Routines") {
-            Text("Say \"good night\" or \"leaving home\" and PixDroid runs the steps you saved. Can also run daily at a set time.", color = TextPrimary)
-            Button(onClick = onOpenRoutines) { Text("Open routines") }
-        }
+        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_layers, Color(0xFF5FE3A1), "Routines", "Saved steps by phrase or time") { onOpenRoutines() } }
 
         GlassCard("Email to calendar") {
             var mailOn by remember { mutableStateOf(prefs.mailEvents) }
@@ -616,10 +582,7 @@ fun PreferencesScreen(
             Button(onClick = { io.pixdroid.brief.BriefPopup.show(context, force = true) }) { Text("Test daily brief overlay") }
         }
 
-        GlassCard("Gateway connection") {
-            Text("How the app reaches the assistant's backend (address and key). Only change this if you run the backend somewhere else.", color = TextPrimary)
-            OutlinedButton(onClick = onOpenAppSettings) { Text("Open connection settings") }
-        }
+        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFFC9D6F5), "Gateway connection", "Backend address and key") { onOpenAppSettings() } }
 
         GlassCard("Debug") {
             Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)
@@ -684,42 +647,5 @@ fun PreferencesScreen(
             },
             confirmButton = { TextButton(onClick = { appPicker = null }) { Text("Cancel") } },
         )
-    }
-}
-
-@Composable
-private fun MenuRow(title: String, subtitle: String, icon: String = "", tint: Long = 0xFF22D3EE, onClick: () -> Unit) {
-    val style = io.pixdroid.core.ui.theme.LocalDesignStyle.current
-    if (style == io.pixdroid.core.ui.theme.DesignStyle.CLASSIC) {
-        GlassCard(title) {
-            Row(
-                Modifier.fillMaxWidth().clickable(onClick = onClick),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(subtitle, color = TextSecondary, modifier = Modifier.weight(1f))
-                Text("\u203A", color = TextSecondary, style = MaterialTheme.typography.titleLarge)
-            }
-        }
-        return
-    }
-    // Samsung "AI features" style row: a colour tile with an icon, the title, one quiet line, a chevron.
-    GlassCard {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(tint).copy(alpha = 0.95f), androidx.compose.ui.graphics.Color(tint).copy(alpha = 0.6f)))),
-                contentAlignment = Alignment.Center,
-            ) { Text(icon, fontSize = 22.sp) }
-            Column(Modifier.weight(1f)) {
-                Text(title, color = TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Text(subtitle, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-            }
-            Text("\u203A", color = TextSecondary, style = MaterialTheme.typography.titleLarge)
-        }
     }
 }

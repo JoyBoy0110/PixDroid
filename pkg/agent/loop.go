@@ -1311,7 +1311,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 		// Every call was a simple device action that succeeded: answer with the results
 		// instead of paying for another model round trip.
-		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && opts.InputMode != "voice" && !isDailyReview(opts) {
+		if al.fastActions && len(fastTexts) == len(response.ToolCalls) && !isDailyReview(opts) {
 			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
 			break
@@ -1594,8 +1594,11 @@ func (al *AgentLoop) summarizeSession(sessionKey string) {
 		part1 := validMessages[:mid]
 		part2 := validMessages[mid:]
 
-		s1, _ := al.summarizeBatch(ctx, part1, "")
-		s2, _ := al.summarizeBatch(ctx, part2, "")
+		s1, err1 := al.summarizeBatch(ctx, part1, summary) // the old summary is carried forward
+		s2, err2 := al.summarizeBatch(ctx, part2, "")
+		if err1 != nil || err2 != nil {
+			return // keep the history; the next turn tries again
+		}
 
 		// Merge them
 		mergePrompt := fmt.Sprintf("Merge these two conversation summaries into one cohesive summary:\n\n1: %s\n\n2: %s", s1, s2)
@@ -1608,20 +1611,29 @@ func (al *AgentLoop) summarizeSession(sessionKey string) {
 			finalSummary = s1 + " " + s2
 		}
 	} else {
-		finalSummary, _ = al.summarizeBatch(ctx, validMessages, summary)
+		var err error
+		if finalSummary, err = al.summarizeBatch(ctx, validMessages, summary); err != nil {
+			return
+		}
+	}
+	if strings.TrimSpace(finalSummary) == "" {
+		return
 	}
 
 	if omitted && finalSummary != "" {
 		finalSummary += "\n[Note: Some oversized messages were omitted from this summary for efficiency.]"
 	}
 
-	if finalSummary != "" {
-		// Clean up media files from messages being summarized
-		CleanupMediaFiles(toSummarize)
-		al.sessions.SetSummary(sessionKey, finalSummary)
-		al.sessions.TruncateHistory(sessionKey, 4)
-		_ = al.sessions.Save(sessionKey)
+	// Messages that arrived while the model was summarizing are not in the summary: keep them too.
+	keep := 4 + len(al.sessions.GetHistory(sessionKey)) - len(history)
+	if keep < 4 {
+		return // history was cut or cleared meanwhile
 	}
+	// Clean up media files from messages being summarized
+	CleanupMediaFiles(toSummarize)
+	al.sessions.SetSummary(sessionKey, finalSummary)
+	al.sessions.TruncateHistory(sessionKey, keep)
+	_ = al.sessions.Save(sessionKey)
 }
 
 // summarizeBatch summarizes a batch of messages.
@@ -1839,6 +1851,9 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 		}
 	}
 	resp, err := sp.ChatStream(ctx, messages, defs, al.modelFor(messages), llmOpts, func(d string) {
+		if d == "" {
+			return
+		}
 		streamed = true
 		pending.WriteString(d)
 		if time.Since(last) > 60*time.Millisecond {

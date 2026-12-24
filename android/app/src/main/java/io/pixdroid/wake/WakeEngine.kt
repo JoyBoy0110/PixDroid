@@ -109,7 +109,8 @@ internal fun voskGrammar(names: List<String>): List<String> {
 
 /**
  * Is this finished Vosk phrase really the wake name? The name's words must appear in order,
- * each with high confidence, and the microphone must have heard real sound (not hiss).
+ * each with high confidence, and the microphone must have heard real sound (not hiss). Words that sound
+ * the same count: the small model writes "pix" as "peaks" or "pics".
  */
 internal fun voskAccept(
     words: List<HeardWord>,
@@ -123,7 +124,7 @@ internal fun voskAccept(
     return names.firstOrNull { n ->
         val target = normalize(n).split(' ').filter { it.isNotEmpty() }
         target.isNotEmpty() && spoken.size == target.size &&
-            target.indices.all { spoken[it].word == target[it] && spoken[it].conf >= minConf }
+            target.indices.all { phonetic(spoken[it].word) == phonetic(target[it]) && spoken[it].conf >= minConf }
     }
 }
 

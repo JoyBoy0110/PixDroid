@@ -222,6 +222,8 @@ func (hs *HeartbeatService) executeHeartbeat() {
 	hs.logInfo("Heartbeat completed: %s", result.ForLLM)
 }
 
+const tasksMarker = "Add your heartbeat tasks below this line:"
+
 // buildPrompt builds the heartbeat prompt from HEARTBEAT.md
 func (hs *HeartbeatService) buildPrompt() string {
 	heartbeatPath := filepath.Join(hs.dataDir, "HEARTBEAT.md")
@@ -237,6 +239,10 @@ func (hs *HeartbeatService) buildPrompt() string {
 	}
 
 	content := string(data)
+	// The untouched template holds no tasks: do not pay for a model call every interval.
+	if _, tasks, found := strings.Cut(content, tasksMarker); found && strings.TrimSpace(tasks) == "" {
+		return ""
+	}
 	if len(content) == 0 {
 		return ""
 	}
@@ -279,7 +285,7 @@ This file contains tasks for the heartbeat service to check periodically.
 
 ---
 
-Add your heartbeat tasks below this line:
+` + tasksMarker + `
 `
 
 	if err := os.WriteFile(heartbeatPath, []byte(defaultContent), 0644); err != nil {

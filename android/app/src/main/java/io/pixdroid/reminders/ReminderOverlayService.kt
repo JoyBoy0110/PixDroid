@@ -10,8 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
@@ -26,9 +24,6 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import io.pixdroid.AppLog
 import io.pixdroid.prefs.PixPrefs
@@ -118,74 +113,21 @@ class ReminderOverlayService : Service() {
         val landscape = wDp > hDp
         val cardWidthDp = if (landscape) minOf(wDp - 48, 560) else minOf(wDp - 40, 520)
         val scale = (minOf(wDp, hDp) / 360f).coerceIn(0.8f, 1.6f)
-        val textSp = (if (landscape) 24f else 28f) * scale
-        val fg = if (Color.luminance(accent) > 0.6f) Color.BLACK else Color.WHITE
-
         val first = items.first()
-        val sk = io.pixdroid.widget.skinOf(this)
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(24), dp(24), dp(20))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(28).toFloat()
-                // The card follows the app's design style (classic, refined, liquid glass, minimal) and light/dark.
-                when (sk.style) {
-                    io.pixdroid.core.ui.theme.DesignStyle.CLASSIC -> { setColor(if (sk.dark) Color.parseColor("#F2101A2B") else Color.parseColor("#F5FFFFFF")); setStroke(dp(2), accent) }
-                    io.pixdroid.core.ui.theme.DesignStyle.REFINED -> setColor(if (sk.dark) Color.parseColor("#FA1D1E25") else Color.WHITE)
-                    io.pixdroid.core.ui.theme.DesignStyle.GLASS -> {
-                        colors = if (sk.dark) intArrayOf(Color.parseColor("#F02B2860"), Color.parseColor("#F0161A3B")) else intArrayOf(Color.parseColor("#F5FFFFFF"), Color.parseColor("#F0DCE6FF"))
-                        orientation = GradientDrawable.Orientation.TOP_BOTTOM
-                        setStroke(dp(1), if (sk.dark) Color.parseColor("#80FFFFFF") else Color.WHITE)
-                    }
-                    io.pixdroid.core.ui.theme.DesignStyle.MINIMAL -> { setColor(if (sk.dark) Color.BLACK else Color.WHITE); setStroke(dp(1), if (sk.dark) Color.parseColor("#33FFFFFF") else Color.parseColor("#22000000")) }
-                }
-            }
-        }
-        card.addView(TextView(this).apply {
-            text = first.title.uppercase(); textSize = 13f * scale; letterSpacing = 0.2f
-            setTextColor(accent); gravity = Gravity.CENTER
-        })
-        card.addView(TextView(this).apply {
-            text = first.text; textSize = textSp; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(sk.text); gravity = Gravity.CENTER
-            maxLines = if (landscape) 3 else 6; ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(14), 0, dp(8))
-        })
-        card.addView(TextView(this).apply {
-            text = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) +
-                if (items.size > 1) "  ·  +${items.size - 1} more" else ""
-            textSize = 14f * scale; setTextColor(sk.textSoft); gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(16))
-        })
-        fun accentButton(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
-            text = label; textSize = (if (filled) 18f else 16f) * scale; isAllCaps = false
-            setTextColor(if (filled) fg else sk.text)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(26).toFloat()
-                if (filled) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(dp(2), accent) }
-            }
-            setOnClickListener { onClick() }
-        }
-        val done = accentButton("Done", true) { act(ReminderScheduler.ACTION_DONE, first) }
-        val snooze = accentButton("Snooze ${ReminderScheduler.SNOOZE_MINUTES} min", false) { act(ReminderScheduler.ACTION_SNOOZE, first) }
-        val btnH = dp((52 * scale).toInt())
-        if (landscape) { // side by side, so the card stays short
-            card.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                addView(snooze, LinearLayout.LayoutParams(0, btnH, 1f).apply { marginEnd = dp(8) })
-                addView(done, LinearLayout.LayoutParams(0, btnH, 1f).apply { marginStart = dp(8) })
-            }, LinearLayout.LayoutParams(-1, -2))
-        } else {
-            card.addView(done, LinearLayout.LayoutParams(-1, btnH))
-            card.addView(snooze, LinearLayout.LayoutParams(-1, btnH).apply { topMargin = dp(10) })
-        }
+        val card = reminderCard(
+            this, first.title, first.text, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()),
+            items.size - 1, accent, landscape, scale,
+            onDone = { act(ReminderScheduler.ACTION_DONE, first) },
+            onSnooze = { act(ReminderScheduler.ACTION_SNOOZE, first) },
+        )
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#B3000000"))
+            setBackgroundColor(Color.parseColor("#B8050817"))
             addView(ReminderGlowView(this@ReminderOverlayService, animated = siri, accent = accent),
                 FrameLayout.LayoutParams(-1, -1))
-            addView(card, FrameLayout.LayoutParams(dp(cardWidthDp), -2, Gravity.CENTER))
+            // At the bottom, under the thumb.
+            addView(card, FrameLayout.LayoutParams(dp(cardWidthDp), -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                .apply { bottomMargin = dp(if (landscape) 16 else 34) })
             // Keep the card clear of the status bar, navigation bar and camera cut-out.
             setOnApplyWindowInsetsListener { v, ins ->
                 @Suppress("DEPRECATION")

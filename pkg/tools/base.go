@@ -86,3 +86,24 @@ func ToolToSchema(tool Tool) map[string]interface{} {
 		},
 	}
 }
+
+type chatKey struct{}
+
+type chatRef struct{ channel, chatID string }
+
+// withChat ties a tool call to the chat that asked for it. Tools are shared by all chats,
+// so the chat must travel with the request, not live in the tool.
+func withChat(ctx context.Context, channel, chatID string) context.Context {
+	if channel == "" || chatID == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, chatKey{}, chatRef{channel, chatID})
+}
+
+// chatFrom returns the request's chat, or the fallback set with SetContext.
+func chatFrom(ctx context.Context, channel, chatID string) (string, string) {
+	if c, ok := ctx.Value(chatKey{}).(chatRef); ok {
+		return c.channel, c.chatID
+	}
+	return channel, chatID
+}

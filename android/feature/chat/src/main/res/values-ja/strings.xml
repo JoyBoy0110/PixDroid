@@ -105,4 +105,9 @@
     <string name="thought_process">思考プロセス</string>
     <string name="thought_steps">%1$d ステップ</string>
     <string name="thought_step_one">1 ステップ</string>
+    <string name="panel_open_chat">チャットを開く</string>
+    <string name="panel_close">閉じる</string>
+    <string name="panel_camera">カメラ</string>
+    <string name="panel_screen">画面</string>
+    <string name="panel_tap_open">タップしてチャットを開く</string>
 </resources>
