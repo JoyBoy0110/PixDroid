@@ -3,6 +3,7 @@ package agent
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
@@ -15,6 +16,9 @@ type ledgerStep struct {
 	label, reason string
 	ok            bool
 	round         int
+	event         string // title, for a created event
+	start         time.Time
+	allDay        bool
 }
 
 const (
@@ -22,7 +26,8 @@ const (
 	maxProgressRunes = 600
 )
 
-func (l *stepLedger) add(round int, label, result string, ok bool) {
+func (l *stepLedger) add(round int, tool string, args map[string]interface{}, result string, ok bool) {
+	label := stepLabel(tool, args)
 	reason, _, _ := strings.Cut(strings.TrimSpace(result), "\n")
 	if ok {
 		// A retry that worked replaces the earlier failure of the same step.
@@ -32,7 +37,13 @@ func (l *stepLedger) add(round int, label, result string, ok bool) {
 			}
 		}
 	}
-	*l = append(*l, ledgerStep{label: label, reason: clipRunes(reason, 80), ok: ok, round: round})
+	step := ledgerStep{label: label, reason: clipRunes(reason, 80), ok: ok, round: round}
+	if tool == "android" && args["action"] == "create_event" {
+		step.event, _ = args["title"].(string)
+		step.start, _ = parseEventArg(args["start_time"])
+		step.allDay, _ = args["all_day"].(bool)
+	}
+	*l = append(*l, step)
 }
 
 // stepLabel names a change in a few words: the action plus its title or main id.
@@ -78,6 +89,44 @@ func (l stepLedger) split() (done, failed []string) {
 func (l stepLedger) needsReport() bool {
 	_, failed := l.split()
 	return len(l) > 1 || len(failed) > 0
+}
+
+// summary is the reply when the model said nothing is left to do: it covers every round of the turn.
+func (l stepLedger) summary(locale string) string {
+	done, failed := l.split()
+	if len(failed) > 0 {
+		return strings.TrimSpace(l.report(locale, ""))
+	}
+	if line, ok := l.series(locale); ok {
+		return line
+	}
+	return i18n.Tf(locale, "agent.steps_done", len(done), len(l)) + " " + listSteps(locale, done)
+}
+
+// series is one line for more than 3 events with the same title, when every change worked.
+func (l stepLedger) series(locale string) (string, bool) {
+	if len(l) <= 3 {
+		return "", false
+	}
+	first, last := l[0], l[0]
+	for _, s := range l {
+		if !s.ok || s.event == "" || s.event != l[0].event || s.start.IsZero() {
+			return "", false
+		}
+		if s.start.Before(first.start) {
+			first = s
+		}
+		if s.start.After(last.start) {
+			last = s
+		}
+	}
+	when := func(s ledgerStep) string {
+		if s.allDay {
+			return s.start.Format("Mon 2 Jan")
+		}
+		return s.start.Format("Mon 2 Jan 15:04")
+	}
+	return i18n.Tf(locale, "agent.series_added", len(l), l[0].event, when(first), when(last)), true
 }
 
 // report is the reply for a task that stopped before the model could finish it. why says what stopped it.

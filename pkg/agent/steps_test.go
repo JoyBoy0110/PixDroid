@@ -262,3 +262,27 @@ func TestWrongWeekdaysAreRefusedBeforeRunning(t *testing.T) {
 		t.Fatalf("ran %v", ran)
 	}
 }
+
+func TestFinalReplyCoversTheWholeTurn(t *testing.T) {
+	got, _, _, _ := runSteps(t, 0, stepsReply(false, "a", "b"), stepsReply(true, "c"))
+	if !strings.HasPrefix(got, "Done: 3 of 3.") || !strings.Contains(got, "create event a ") {
+		t.Errorf("two rounds: %q", got)
+	}
+	got, _, _, _ = runSteps(t, 0, stepsReply(false, "bad"), stepsReply(true, "c"))
+	if !strings.HasPrefix(got, "1 of 2 steps done. Not done: create event bad") {
+		t.Errorf("earlier failure: %q", got)
+	}
+}
+
+func TestRepeatIsReportedAsOneLine(t *testing.T) {
+	p := &scriptProvider{replies: []*providers.LLMResponse{{ToolCalls: []providers.ToolCall{{ID: "c", Name: "android",
+		Arguments: map[string]interface{}{"action": "create_event", "title": "not a daily", "start_time": "2026-12-28T09:15:00",
+			"end_time": "2026-12-28T10:00:00", "repeat_days": "MO,WE", "repeat_until": "2027-02-18"}}}}}}
+	al := NewAgentLoop(testConfig(t), bus.NewMessageBus(), p)
+	var ran []string
+	al.RegisterTool(phoneStub{ran: &ran})
+	got, err := al.ProcessDirect(context.Background(), "every Monday and Wednesday until 18.2.2027", "k")
+	if err != nil || len(p.seen) != 1 || len(ran) != 16 || got != "Added 16 events: not a daily, Mon 28 Dec 09:15 to Wed 17 Feb 09:15." {
+		t.Fatalf("calls=%d ran=%d reply=%q err=%v", len(p.seen), len(ran), got, err)
+	}
+}

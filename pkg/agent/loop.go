@@ -1165,7 +1165,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		if !fromSteps && len(calls) == len(modelCalls) && len(refused) == 0 { // steps and repeats run strictly in order
 			prefetched = al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
 		}
-		stepFailed, allChanges, recorded := false, true, []string(nil)
+		stepFailed, allChanges, recorded := false, true, 0
 		outputs, media := make([][]string, len(modelCalls)), make([][]string, len(modelCalls))
 		record := func(idx int, content string, files []string) {
 			i := origin[idx]
@@ -1201,7 +1201,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				record(idx, content, nil)
 				stepFailed = true
 				if tools.ChangesSomething(tc.Name, tc.Arguments) {
-					ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), content, false)
+					ledger.add(iteration, tc.Name, tc.Arguments, content, false)
 				}
 				continue
 			}
@@ -1215,7 +1215,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 			if fromSteps && stepFailed && tools.IsDeletion(tc.Arguments) {
 				record(idx, tools.SkippedDeletion, nil)
-				ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), tools.SkippedDeletion, false)
+				ledger.add(iteration, tc.Name, tc.Arguments, tools.SkippedDeletion, false)
 				continue
 			}
 
@@ -1311,9 +1311,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			if !tools.ChangesSomething(tc.Name, tc.Arguments) {
 				allChanges = false
 			} else if toolResult.ForLLM != "Already added." {
-				label := stepLabel(tc.Name, tc.Arguments)
-				ledger.add(iteration, label, toolResult.ForLLM, !failed)
-				recorded = append(recorded, label)
+				ledger.add(iteration, tc.Name, tc.Arguments, toolResult.ForLLM, !failed)
+				recorded++
 			}
 
 			// Send ForUser content to user immediately if not Silent
@@ -1386,11 +1385,12 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		saveResults()
 
 		// The model said these steps were all that was left, and they all worked: code writes the report.
-		if al.fastActions && lastSteps && allChanges && !stepFailed && len(recorded) > 0 && !isDailyReview(opts) {
-			if len(fastTexts) == len(response.ToolCalls) && len(response.ToolCalls) <= 3 {
+		if al.fastActions && lastSteps && allChanges && !stepFailed && recorded > 0 && !isDailyReview(opts) {
+			// Their own wording only when these few steps are the whole turn.
+			if len(fastTexts) == len(response.ToolCalls) && len(response.ToolCalls) <= 3 && len(ledger) == recorded {
 				finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			} else {
-				finalContent = i18n.Tf(locale, "agent.steps_done", len(recorded), len(recorded)) + " " + listSteps(locale, recorded)
+				finalContent = ledger.summary(locale)
 			}
 			answered = true
 			debuglog.Default.Addf("fast", "all steps done, replied without another model call: %q", debuglog.Clip(finalContent, 300))
@@ -1401,6 +1401,9 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// instead of paying for another model round trip. Later steps, or a steps call not marked last, mean a longer task that may not be done.
 		if al.fastActions && iteration == 1 && fromSteps == lastSteps && len(fastTexts) == len(response.ToolCalls) && !isDailyReview(opts) {
 			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
+			if line, ok := ledger.series(locale); ok { // a repeat: one line, not a sentence per date
+				finalContent = line
+			}
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
 			answered = true
 			break
