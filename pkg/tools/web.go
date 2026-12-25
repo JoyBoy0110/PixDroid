@@ -1,9 +1,11 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	htmlpkg "html"
 	"io"
 	"net"
 	"net/http"
@@ -145,24 +147,17 @@ func (p *DuckDuckGoSearchProvider) extractResults(html string, count int, query 
 
 	for i := 0; i < maxItems; i++ {
 		urlStr := matches[i][1]
-		title := stripTags(matches[i][2])
+		title := htmlpkg.UnescapeString(stripTags(matches[i][2]))
 		title = strings.TrimSpace(title)
 
 		// URL decoding if needed
-		if strings.Contains(urlStr, "uddg=") {
-			if u, err := url.QueryUnescape(urlStr); err == nil {
-				idx := strings.Index(u, "uddg=")
-				if idx != -1 {
-					urlStr = u[idx+5:]
-				}
-			}
-		}
+		urlStr = resultURL(urlStr)
 
 		lines = append(lines, fmt.Sprintf("%d. %s\n   %s", i+1, title, urlStr))
 
 		// Attempt to attach snippet if available and index aligns
 		if i < len(snippetMatches) {
-			snippet := stripTags(snippetMatches[i][1])
+			snippet := htmlpkg.UnescapeString(stripTags(snippetMatches[i][1]))
 			snippet = strings.TrimSpace(snippet)
 			if snippet != "" {
 				lines = append(lines, fmt.Sprintf("   %s", snippet))
@@ -173,10 +168,25 @@ func (p *DuckDuckGoSearchProvider) extractResults(html string, count int, query 
 	return strings.Join(lines, "\n"), nil
 }
 
-func stripTags(content string) string {
-	re := regexp.MustCompile(`<[^>]+>`)
-	return re.ReplaceAllString(content, "")
+// resultURL takes the real address out of DuckDuckGo's redirect link, without its tracking parameter.
+func resultURL(href string) string {
+	href = htmlpkg.UnescapeString(href)
+	if u, err := url.Parse(href); err == nil {
+		if target := u.Query().Get("uddg"); target != "" {
+			return target
+		}
+	}
+	return href
 }
+
+func stripTags(content string) string {
+	return reTag.ReplaceAllString(content, "")
+}
+
+var (
+	rePageNoise = regexp.MustCompile(`(?is)<script[\s\S]*?</script>|<style[\s\S]*?</style>|<nav\b[\s\S]*?</nav>|<footer\b[\s\S]*?</footer>|<svg[\s\S]*?</svg>|<!--[\s\S]*?-->`)
+	reTag       = regexp.MustCompile(`<[^>]+>`)
+)
 
 type WebSearchTool struct {
 	provider   SearchProvider
@@ -422,35 +432,21 @@ func (t *WebFetchTool) Execute(ctx context.Context, args map[string]interface{})
 		"text":      text,
 	}
 
-	resultJSON, _ := json.MarshalIndent(result, "", "  ")
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false) // "&" as \u0026 only wastes tokens
+	_ = enc.Encode(result)
+	resultJSON := strings.TrimSpace(buf.String())
 
 	return &ToolResult{
-		ForLLM:  string(resultJSON),
-		ForUser: string(resultJSON),
+		ForLLM:  resultJSON,
+		ForUser: resultJSON,
 	}
 }
 
 func (t *WebFetchTool) extractText(htmlContent string) string {
-	re := regexp.MustCompile(`<script[\s\S]*?</script>`)
-	result := re.ReplaceAllLiteralString(htmlContent, "")
-	re = regexp.MustCompile(`<style[\s\S]*?</style>`)
-	result = re.ReplaceAllLiteralString(result, "")
-	re = regexp.MustCompile(`<[^>]+>`)
-	result = re.ReplaceAllLiteralString(result, "")
-
-	result = strings.TrimSpace(result)
-
-	re = regexp.MustCompile(`\s+`)
-	result = re.ReplaceAllLiteralString(result, " ")
-
-	lines := strings.Split(result, "\n")
-	var cleanLines []string
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line != "" {
-			cleanLines = append(cleanLines, line)
-		}
-	}
-
-	return strings.Join(cleanLines, "\n")
+	result := rePageNoise.ReplaceAllLiteralString(htmlContent, " ")
+	// A space per tag keeps neighbouring words apart.
+	result = reTag.ReplaceAllLiteralString(result, " ")
+	return strings.Join(strings.Fields(htmlpkg.UnescapeString(result)), " ")
 }

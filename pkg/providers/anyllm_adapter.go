@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -174,7 +175,7 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 				}
 			}
 			for _, tc := range ch.Delta.ToolCalls {
-				if tc.ID != "" || len(calls) == 0 {
+				if len(calls) == 0 || (tc.ID != "" && tc.ID != calls[len(calls)-1].ID) {
 					calls = append(calls, &ToolCall{
 						ID:       tc.ID,
 						Name:     tc.Function.Name,
@@ -187,7 +188,12 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 					last.Name = tc.Function.Name
 					last.Function.Name = tc.Function.Name
 				}
-				last.Function.Arguments += tc.Function.Arguments
+				// Anthropic repeats the ID with everything so far; others send only the new piece.
+				if tc.ID != "" && strings.HasPrefix(tc.Function.Arguments, last.Function.Arguments) {
+					last.Function.Arguments = tc.Function.Arguments
+				} else {
+					last.Function.Arguments += tc.Function.Arguments
+				}
 			}
 			if ch.FinishReason != "" {
 				resp.FinishReason = ch.FinishReason
@@ -210,6 +216,10 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 		return nil, ctx.Err()
 	}
 
+	// A provider that never streamed the call it stopped for: let the caller ask again without streaming.
+	if resp.FinishReason == "tool_calls" && len(calls) == 0 {
+		return nil, errors.New("stream: tool call missing")
+	}
 	resp.Content = content.String()
 	for _, c := range calls {
 		args := map[string]interface{}{}

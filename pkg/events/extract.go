@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -60,6 +61,17 @@ func Parse(reply string) (Event, error) {
 	return e, nil
 }
 
+var reNotEvent = regexp.MustCompile(`(?i)\d\s*%\s*off|\bsale\b|\boffer\b|\bdiscount\b|\bstatement\b|unsubscribe|מבצע|הנחה`)
+
+// fallback is the rule reading for when no model answered. Adverts and statements carry dates too,
+// and a wrong calendar entry is worse than a missed one.
+func fallback(text string, now time.Time) Event {
+	if reNotEvent.MatchString(text) {
+		return Event{}
+	}
+	return Rules(text, now)
+}
+
 // Extract asks the model whether text describes an event.
 func Extract(ctx context.Context, p providers.LLMProvider, model, text string, now time.Time) (Event, error) {
 	text = strings.TrimSpace(text)
@@ -77,14 +89,14 @@ func Extract(ctx context.Context, p providers.LLMProvider, model, text string, n
 	}, nil, model, map[string]interface{}{"temperature": 0})
 	if err != nil {
 		// Rate limits and outages must not cost the user the event: read the plain dates and times ourselves.
-		if ev := Rules(text, now); ev.IsEvent {
+		if ev := fallback(text, now); ev.IsEvent {
 			return ev, nil
 		}
 		return Event{}, err
 	}
 	ev, perr := Parse(resp.Content)
 	if perr != nil {
-		if r := Rules(text, now); r.IsEvent {
+		if r := fallback(text, now); r.IsEvent {
 			return r, nil
 		}
 	}

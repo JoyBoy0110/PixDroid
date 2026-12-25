@@ -57,6 +57,10 @@ func (ms *MemoryStore) ReadLongTerm() string {
 
 // WriteLongTerm writes content to the long-term memory file (MEMORY.md).
 func (ms *MemoryStore) WriteLongTerm(content string) error {
+	// The whole file is replaced, so keep the previous one in case the model dropped something.
+	if old, err := os.ReadFile(ms.memoryFile); err == nil && len(old) > 0 {
+		_ = os.WriteFile(ms.memoryFile+".bak", old, 0600)
+	}
 	return os.WriteFile(ms.memoryFile, []byte(content), 0644)
 }
 

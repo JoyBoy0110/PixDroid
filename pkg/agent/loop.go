@@ -13,6 +13,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -119,7 +120,7 @@ func createToolRegistry(workspace string, restrict bool, cfg *config.Config, msg
 	}); searchTool != nil {
 		registry.Register(searchTool)
 	}
-	registry.Register(tools.NewWebFetchTool(50000))
+	registry.Register(tools.NewWebFetchTool(12000))
 	registry.Register(tools.NewWeatherTool())
 	registry.Register(tools.NewEmailTool(cfg))
 	registry.Register(tools.NewReadEmailTool(cfg))
@@ -350,7 +351,16 @@ func (al *AgentLoop) Run(ctx context.Context) error {
 					procCancel()
 				}()
 
-				response, err := al.processMessage(procCtx, m)
+				// One panic must not take the whole backend down.
+				response, err := func() (reply string, err error) {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.ErrorCF("agent", "Turn crashed", map[string]interface{}{"panic": fmt.Sprint(r), "stack": string(debug.Stack())})
+							err = fmt.Errorf("internal error: %v", r)
+						}
+					}()
+					return al.processMessage(procCtx, m)
+				}()
 
 				if procCtx.Err() != nil {
 					return

@@ -180,3 +180,24 @@ func TestCancelledStreamIsAnErrorSoTheStallIsRetried(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "second", resp.Content)
 }
+
+// repeatedID streams like the anthropic provider: every fragment carries the call's ID and everything so far.
+type repeatedID struct{ anyllm.Provider }
+
+func (repeatedID) CompletionStream(context.Context, anyllm.CompletionParams) (<-chan anyllm.ChatCompletionChunk, <-chan error) {
+	chunks, errs := make(chan anyllm.ChatCompletionChunk, 2), make(chan error)
+	for _, args := range []string{`{"city":`, `{"city":"Haifa"}`} {
+		chunks <- anyllm.ChatCompletionChunk{Choices: []anyllm.ChunkChoice{{Delta: anyllm.ChunkDelta{ToolCalls: []anyllm.ToolCall{
+			{ID: "t1", Function: anyllm.FunctionCall{Name: "weather", Arguments: args}}}}}}}
+	}
+	close(chunks)
+	close(errs)
+	return chunks, errs
+}
+
+func TestStreamedToolCallWithRepeatedIDIsOneCall(t *testing.T) {
+	resp, err := (&AnyLLMAdapter{provider: repeatedID{}}).ChatStream(context.Background(), nil, nil, "m", nil, nil)
+	require.NoError(t, err)
+	require.Len(t, resp.ToolCalls, 1)
+	assert.Equal(t, "Haifa", resp.ToolCalls[0].Arguments["city"])
+}

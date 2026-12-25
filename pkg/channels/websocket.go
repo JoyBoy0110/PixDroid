@@ -3,6 +3,7 @@ package channels
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -80,6 +81,7 @@ const DailyReviewConversation = "daily-review"
 // WebSocketChannel is a server-side WebSocket channel that accepts
 // connections from clients (e.g. a Google Assistant replacement APK).
 type WebSocketChannel struct {
+	writeMu sync.Mutex
 	*BaseChannel
 	config      config.WebSocketConfig
 	configPath  string
@@ -214,7 +216,7 @@ func (c *WebSocketChannel) Send(ctx context.Context, msg bus.OutboundMessage) er
 		return c.maybeBroadcast(msg, conversation, c.clientTypes[msg.ChatID], fmt.Errorf("connection for chat %s no longer active", msg.ChatID))
 	}
 
-	if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+	if err := c.write(conn, data); err != nil {
 		logger.ErrorCF("websocket", "Failed to send message", map[string]interface{}{
 			"chat_id": msg.ChatID,
 			"error":   err.Error(),
@@ -312,7 +314,7 @@ func (c *WebSocketChannel) handleWS(w http.ResponseWriter, r *http.Request) {
 				Type:    "setup_required",
 			}
 			if data, err := json.Marshal(setupMsg); err == nil {
-				if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+				if err := c.write(conn, data); err != nil {
 					logger.ErrorCF("websocket", "Failed to send setup_required", map[string]interface{}{
 						"client_id": clientID,
 						"error":     err.Error(),
@@ -339,7 +341,9 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 	defer func() {
 		c.mu.Lock()
 		delete(c.clients, conn)
-		delete(c.chatConns, chatID)
+		if c.chatConns[chatID] == conn { // a reconnect may already own this chat
+			delete(c.chatConns, chatID)
+		}
 		c.mu.Unlock()
 		_ = conn.Close()
 
@@ -404,7 +408,7 @@ func (c *WebSocketChannel) readPump(conn *websocket.Conn, clientID, chatID, clie
 
 		// Convert base64 images directly to data URLs.
 		for _, imgData := range incoming.Images {
-			dataURL := "data:image/png;base64," + imgData
+			dataURL := "data:" + imageType(imgData) + ";base64," + imgData
 			media = append(media, dataURL)
 		}
 
@@ -460,5 +464,26 @@ func asksForDailyBrief(text string) bool {
 	if len(t) > 80 {
 		return false
 	}
-	return regexp.MustCompile(`(?i)\bdaily\s+(brief|briefing|review|report|recap)\b|\bmy\s+(brief|briefing)\b|\bbrief\s+me\b`).MatchString(t)
+	return reDailyBrief.MatchString(t)
+}
+
+var reDailyBrief = regexp.MustCompile(`(?i)\bdaily\s+(brief|briefing|review|report|recap)\b|\bmy\s+(brief|briefing)\b|\bbrief\s+me\b`)
+
+// writeWait stops a client that no longer reads from blocking every other reply.
+const writeWait = 10 * time.Second
+
+func (c *WebSocketChannel) write(conn *websocket.Conn, data []byte) error {
+	c.writeMu.Lock() // gorilla allows one writer at a time
+	defer c.writeMu.Unlock()
+	_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
+	return conn.WriteMessage(websocket.TextMessage, data)
+}
+
+// imageType reads the picture's real format from its first bytes; strict providers reject a wrong label.
+func imageType(b64 string) string {
+	head, _ := base64.StdEncoding.DecodeString(b64[:min(len(b64), 64)/4*4])
+	if t := http.DetectContentType(head); strings.HasPrefix(t, "image/") {
+		return t
+	}
+	return "image/jpeg"
 }

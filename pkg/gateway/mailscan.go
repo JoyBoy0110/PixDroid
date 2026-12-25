@@ -78,8 +78,10 @@ func (s *Server) handleMailScan(w http.ResponseWriter, r *http.Request) {
 			fresh = append(fresh, m)
 		}
 	}
+	// Over the limit: take the oldest and only move the mark that far, so the rest come next time.
 	if len(fresh) > scanMaxMails {
-		fresh = fresh[:scanMaxMails]
+		fresh = fresh[len(fresh)-scanMaxMails:]
+		resp.MaxUID = fresh[0].UID
 	}
 	seen := map[string]bool{}
 	add := func(ev events.Event) {
@@ -107,6 +109,7 @@ func (s *Server) scanOneMail(ctx context.Context, f *mail.Full, now time.Time) [
 	var out []events.Event
 	text := fmt.Sprintf("From: %s\nSubject: %s\nDate: %s\n\n%s", f.From, f.Subject, f.Date.Format("Mon 2 Jan 2006 15:04"), f.Text)
 	var images []string
+	docs := ""
 	n := 0
 	for _, a := range f.Attachments {
 		if n >= scanMaxAttachments {
@@ -124,12 +127,17 @@ func (s *Server) scanOneMail(ctx context.Context, f *mail.Full, now time.Time) [
 			continue
 		}
 		if t, err := docread.Text(a.Name, a.Type, a.Data); err == nil {
-			if r := []rune(t); len(r) > 6000 {
-				t = string(r[:6000])
+			if r := []rune(t); len(r) > 2000 {
+				t = string(r[:2000])
 			}
-			text += "\n\n[Attachment " + a.Name + "]\n" + t
+			docs += "[Attachment " + a.Name + "]\n" + t + "\n\n"
 			n++
 		}
+	}
+	// Documents go before the body: only the start of the text is read, and the ticket is in the file.
+	if docs != "" {
+		head, body, _ := strings.Cut(text, "\n\n")
+		text = head + "\n\n" + docs + body
 	}
 	if ev, err := s.extractor(ctx, text, "", now); err == nil && ev.IsEvent {
 		out = append(out, ev)

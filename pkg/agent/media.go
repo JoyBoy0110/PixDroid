@@ -22,7 +22,7 @@ func PersistMedia(media []string, mediaDir string) []string {
 	}
 
 	var paths []string
-	ts := time.Now().Format("20060102_150405")
+	ts := time.Now().Format("20060102_150405.000000")
 
 	for i, item := range media {
 		if !strings.HasPrefix(item, "data:") {

@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"fmt"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -75,7 +76,7 @@ func (r *ToolRegistry) ExecuteWithContext(ctx context.Context, name string, args
 	}
 
 	start := time.Now()
-	result := tool.Execute(ctx, args)
+	result := capResult(safeExecute(ctx, tool, args))
 	duration := time.Since(start)
 
 	// Log based on result type
@@ -215,4 +216,29 @@ func firstLine(s string, max int) string {
 		s = s[:max-1] + "…"
 	}
 	return s
+}
+
+// maxResultRunes bounds what one tool call can add to the next request.
+const maxResultRunes = 24000
+
+func safeExecute(ctx context.Context, tool Tool, args map[string]interface{}) (result *ToolResult) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.ErrorCF("tool", "Tool crashed", map[string]interface{}{"tool": tool.Name(), "panic": fmt.Sprint(r), "stack": string(debug.Stack())})
+			result = ErrorResult(fmt.Sprintf("%s crashed: %v", tool.Name(), r))
+		}
+	}()
+	return tool.Execute(ctx, args)
+}
+
+func capResult(r *ToolResult) *ToolResult {
+	if r == nil {
+		return ErrorResult("the tool returned nothing")
+	}
+	if len(r.ForLLM) > maxResultRunes {
+		if runes := []rune(r.ForLLM); len(runes) > maxResultRunes {
+			r.ForLLM = string(runes[:maxResultRunes]) + "\n[cut: the result was too long]"
+		}
+	}
+	return r
 }
