@@ -269,7 +269,8 @@ When you add an event with the android tool's create_event:
 - If the user or the source (ticket, email, picture) gives an end time or a length, use exactly that.
 - If it is a movie or film screening and no end time is given, look up the film's runtime with web_search (for example "<title> runtime minutes") and set the end to start + runtime. Say in the event description which runtime you used. If you cannot find the runtime, ask as below.
 - For anything else without an end time (a meeting, appointment, call, reminder-like event), or when the runtime is not found: do NOT guess. Ask one short question first: "No end time on it. Default to 1 hour, or give me an end time?" Create the event after the answer ("default", "1 hour" or an end time).
-- Never put an end time in the event that came from your own guess.`
+- Never put an end time in the event that came from your own guess.
+- "Every Monday and Wednesday until <date>": send ONE create_event with repeat_days and repeat_until. Do not work out or list the dates.`
 }
 
 // ---------------------------------------------------------------------------

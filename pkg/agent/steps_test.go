@@ -211,3 +211,54 @@ func TestCancelMidListKeepsWhatRan(t *testing.T) {
 	}
 	t.Fatalf("results not saved: %+v", al.sessions.GetHistory("k"))
 }
+
+func TestAsksWeeklyRepeat(t *testing.T) {
+	for text, want := range map[string]bool{
+		"set every Monday and Wednesday until the 18.2.2027 a meeting": true,
+		"a class each friday": true,
+		"תקבע כל יום שני ורביעי פגישה": true,
+		"בכל שלישי":                        true,
+		"every day until Monday":           false,
+		"כל יום עד שני":                    false,
+		"כל שני ימים":                      false,
+		"a meeting on Monday":              false,
+		"every Monday to Wednesday":        false,
+		"lunch with every one next monday": false,
+	} {
+		if got := asksWeeklyRepeat(text); got != want {
+			t.Errorf("%q: got %v", text, got)
+		}
+	}
+}
+
+// Listed Sunday and Tuesday dates are refused with nothing run; the corrected call then runs.
+func TestWrongWeekdaysAreRefusedBeforeRunning(t *testing.T) {
+	var steps []interface{}
+	for _, d := range []string{"2026-12-28", "2026-12-29", "2027-01-03"} {
+		steps = append(steps, map[string]interface{}{"action": "create_event", "title": "not a daily", "start_time": d + "T09:15:00"})
+	}
+	call := func(args map[string]interface{}) *providers.LLMResponse {
+		return &providers.LLMResponse{ToolCalls: []providers.ToolCall{{ID: "c", Name: "android", Arguments: args}}}
+	}
+	p := &scriptProvider{replies: []*providers.LLMResponse{
+		call(map[string]interface{}{"action": "steps", "steps": steps, "last": true}),
+		call(map[string]interface{}{"action": "create_event", "title": "not a daily", "start_time": "2026-12-28T09:15:00",
+			"end_time": "2026-12-28T10:00:00", "repeat_days": "MO,WE", "repeat_until": "2027-01-06"}),
+		{Content: "Added."},
+	}}
+	al := NewAgentLoop(testConfig(t), bus.NewMessageBus(), p)
+	var ran []string
+	al.RegisterTool(phoneStub{ran: &ran})
+	if _, err := al.ProcessDirect(context.Background(), `every Monday and Wednesday until 6.1.2027 a meeting "not a daily"`, "k"); err != nil {
+		t.Fatal(err)
+	}
+	refusal := p.seen[1][len(p.seen[1])-1].Content
+	for _, want := range []string{"2026-12-29 is a Tuesday, 2027-01-03 is a Sunday", "asked for Monday and Wednesday", "Nothing from this call was added"} {
+		if !strings.Contains(refusal, want) {
+			t.Errorf("refusal %q lacks %q", refusal, want)
+		}
+	}
+	if len(ran) != 4 { // 28 Dec, 30 Dec, 4 Jan, 6 Jan
+		t.Fatalf("ran %v", ran)
+	}
+}

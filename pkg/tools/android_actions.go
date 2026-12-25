@@ -116,6 +116,8 @@ var allActions = []androidAction{
 		{Name: "location", Type: "string", Desc: "Event location"},
 		{Name: "all_day", Type: "boolean", Desc: "All-day event flag"},
 		{Name: "calendar", Type: "string", Desc: "Calendar name or ID, only when the user names one (see list_calendars)"},
+		{Name: "repeat_days", Type: "string", Desc: "For an event every week on set days: send ONE create_event with repeat_days and repeat_until, never list the dates yourself; start_time and end_time are those of the first one. Weekdays, comma separated, e.g. MO,WE. Not for every other week: list those dates"},
+		{Name: "repeat_until", Type: "string", Desc: "Last date of the repeat, inclusive, e.g. 2027-02-18"},
 	}},
 	{Name: "query_events", Category: "calendar", Desc: "Query calendar events in a date range", Params: []androidParam{
 		{Name: "start_time", Type: "string", Desc: "Range start in ISO 8601 format", Required: true},

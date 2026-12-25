@@ -24,6 +24,13 @@ func validateCalendarParams(action string, args map[string]interface{}) (map[str
 		if startTime == "" {
 			return nil, fmt.Errorf("create_event requires start_time")
 		}
+		// Valid repeats were already expanded into one call per date; one that is left cannot run.
+		if hasRepeat(args) {
+			if _, err := expandRepeat(args); err != nil {
+				return nil, err
+			}
+			return nil, fmt.Errorf("too many events at once (limit %d): send this repeat in a request of its own", maxRepeatEvents)
+		}
 		params["title"] = title
 		params["start_time"] = startTime
 		if v := toString(args["end_time"]); v != "" {

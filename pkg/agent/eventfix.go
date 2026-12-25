@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 // A model that is rate limited falls back to a small one, and small models get "next week Wednesday and
@@ -90,14 +92,7 @@ func weekdaysAsRange(text string) bool {
 	words := reWordToken.FindAllString(t, -1)
 	prev := -1
 	for i, w := range words {
-		isDay := false
-		for _, cand := range []string{w, strings.TrimPrefix(w, "ב"), strings.TrimPrefix(w, "ו"), strings.TrimPrefix(strings.TrimPrefix(w, "ו"), "ב")} {
-			if _, ok := weekdayWords[cand]; ok {
-				isDay = true
-				break
-			}
-		}
-		if !isDay {
+		if !isWeekday(w) {
 			continue
 		}
 		if prev >= 0 {
@@ -115,8 +110,73 @@ func weekdaysAsRange(text string) bool {
 	return false
 }
 
+func isWeekday(word string) bool {
+	for _, cand := range []string{word, strings.TrimPrefix(word, "ב"), strings.TrimPrefix(word, "ו"), strings.TrimPrefix(strings.TrimPrefix(word, "ו"), "ב")} {
+		if _, ok := weekdayWords[cand]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// Words that, directly before a weekday, ask for a weekly repeat. Japanese is not covered: the weekday
+// table has no Japanese words.
+var everyWords = map[string]bool{"every": true, "each": true, "כל": true, "בכל": true, "וכל": true, "ובכל": true}
+
+// asksWeeklyRepeat reports "every Monday", "each Friday", "כל יום שני".
+func asksWeeklyRepeat(text string) bool {
+	if weekdaysAsRange(text) {
+		return false
+	}
+	words := reWordToken.FindAllString(strings.ToLower(text), -1)
+	for i := 0; i+1 < len(words); i++ {
+		if !everyWords[words[i]] {
+			continue
+		}
+		j := i + 1
+		if words[j] == "יום" && j+1 < len(words) {
+			j++
+		}
+		// "כל שני ימים" is "every two days", not Monday.
+		if isWeekday(words[j]) && !(j+1 < len(words) && (words[j+1] == "ימים" || words[j+1] == "שבועות")) {
+			return true
+		}
+	}
+	return false
+}
+
+// offDayRefusals checks the events of a weekly repeat before any of them is made: it returns, for each
+// model call (index from origin) that puts an event on a weekday the user did not name, what to tell the model.
+func offDayRefusals(userText string, calls []providers.ToolCall, origin []int) map[int]string {
+	if !asksWeeklyRepeat(userText) {
+		return nil
+	}
+	named := weekdaysIn(userText)
+	wanted := map[time.Weekday]bool{}
+	var names []string
+	for _, d := range named {
+		wanted[d] = true
+		names = append(names, d.String())
+	}
+	wrong := map[int][]string{}
+	for i, tc := range calls {
+		if tc.Name != "android" || tc.Arguments["action"] != "create_event" || tc.Arguments["repeat_days"] != nil {
+			continue
+		}
+		if start, ok := parseEventArg(tc.Arguments["start_time"]); ok && !wanted[start.Weekday()] {
+			wrong[origin[i]] = append(wrong[origin[i]], start.Format("2006-01-02")+" is a "+start.Weekday().String())
+		}
+	}
+	out := map[int]string{}
+	for i, dates := range wrong {
+		out[i] = "Not added: " + strings.Join(dates, ", ") + ", but the user asked for " + strings.Join(names, " and ") +
+			". Nothing from this call was added. Send one create_event with repeat_days and repeat_until instead of listing dates."
+	}
+	return out
+}
+
 // planWeekdayEvents returns the create_event calls that match the weekdays in the user's message, or nil when
-// the model's call is fine or there is nothing safe to say.
+// the model's call is fine or there is nothing safe to say. A weekly repeat is never re-planned: see offDayRefusals.
 //   - one weekday, model picked another: that day
 //   - several weekdays as a list, all-day: one event per day
 //   - several weekdays as a stretch ("from Wednesday to Friday"): one event over the stretch
@@ -125,7 +185,7 @@ func planWeekdayEvents(userText string, args map[string]interface{}, now time.Ti
 		return nil
 	}
 	days := weekdaysIn(userText)
-	if len(days) == 0 {
+	if len(days) == 0 || asksWeeklyRepeat(userText) {
 		return nil
 	}
 	start, ok := parseEventArg(args["start_time"])

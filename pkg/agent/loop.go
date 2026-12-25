@@ -1159,8 +1159,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		for i := range response.ToolCalls {
 			limitErrs[i] = callErrs[origin[i]]
 		}
+		// Events of a weekly repeat on the wrong weekday are refused before anything of their call runs.
+		refused := offDayRefusals(opts.UserMessage, calls, origin)
 		var prefetched map[int]*tools.ToolResult
-		if !fromSteps { // steps run strictly in order
+		if !fromSteps && len(calls) == len(modelCalls) && len(refused) == 0 { // steps and repeats run strictly in order
 			prefetched = al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
 		}
 		stepFailed, allChanges, recorded := false, true, []string(nil)
@@ -1201,6 +1203,14 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				if tools.ChangesSomething(tc.Name, tc.Arguments) {
 					ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), content, false)
 				}
+				continue
+			}
+			if why, ok := refused[origin[idx]]; ok {
+				if len(outputs[origin[idx]]) == 0 {
+					record(idx, why, nil)
+					debuglog.Default.Addf("fix", "events refused: %s", debuglog.Clip(why, 240))
+				}
+				stepFailed = true
 				continue
 			}
 			if fromSteps && stepFailed && tools.IsDeletion(tc.Arguments) {
