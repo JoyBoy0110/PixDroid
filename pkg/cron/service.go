@@ -315,12 +315,29 @@ func (cs *CronService) computeNextRun(schedule *CronSchedule, nowMS int64) *int6
 	return nil
 }
 
+// overdueLimit is how late a missed one-time job may still fire.
+const overdueLimit = 7 * 24 * time.Hour
+
+// nextRunOnLoad also covers what was missed while the process was off: an overdue one-time job fires at
+// once, and an interval counts from its last run instead of starting over at every restart.
+func (cs *CronService) nextRunOnLoad(job *CronJob, now int64) *int64 {
+	s := &job.Schedule
+	if s.Kind == "at" && s.AtMS != nil && *s.AtMS <= now && job.State.LastRunAtMS == nil && now-*s.AtMS < overdueLimit.Milliseconds() {
+		return &now
+	}
+	if s.Kind == "every" && s.EveryMS != nil && *s.EveryMS > 0 && job.State.LastRunAtMS != nil {
+		next := max(*job.State.LastRunAtMS+*s.EveryMS, now)
+		return &next
+	}
+	return cs.computeNextRun(s, now)
+}
+
 func (cs *CronService) recomputeNextRuns() {
 	now := time.Now().UnixMilli()
 	for i := range cs.store.Jobs {
 		job := &cs.store.Jobs[i]
 		if job.Enabled {
-			job.State.NextRunAtMS = cs.computeNextRun(&job.Schedule, now)
+			job.State.NextRunAtMS = cs.nextRunOnLoad(job, now)
 		}
 	}
 }
