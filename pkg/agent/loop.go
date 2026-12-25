@@ -1338,6 +1338,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			if !toolResult.IsError && toolResult.Err == nil && isEventQuery(tc.Name, tc.Arguments) {
 				cardEvents = parseEventsResult(toolResult.ForLLM)
 			}
+			if a, _ := tc.Arguments["action"].(string); !failed && tc.Name == "android" &&
+				tools.ActionCategory(a) == "calendar" && tools.ChangesSomething(tc.Name, tc.Arguments) {
+				cardEvents = nil // the looked up events have changed: the app must not draw them
+			}
 
 			if plannedText != "" {
 				fastTexts = append(fastTexts, plannedText)
@@ -1347,7 +1351,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			} else if txt, ok := fastReplyFor(tc.Name, tc.Arguments, toolResult.ForLLM, toolResult.IsError || toolResult.Err != nil); ok {
 				fastTexts = append(fastTexts, txt)
 				doneNotes = append(doneNotes, txt)
-			} else if txt, ok := fastCalendarReply(locale, opts.Channel, opts.InputMode, cardEvents, isEventQuery(tc.Name, tc.Arguments) && !toolResult.IsError && toolResult.Err == nil); ok {
+			} else if txt, ok := fastCalendarReply(locale, opts.Channel, opts.InputMode, cardEvents, isEventQuery(tc.Name, tc.Arguments) && !failed && !asksForChange(opts.UserMessage)); ok {
 				// The app draws the events as a day view, so a one-line lead-in is enough.
 				fastTexts = append(fastTexts, txt)
 				doneNotes = append(doneNotes, txt)

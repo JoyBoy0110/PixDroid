@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
@@ -54,6 +55,26 @@ func fastReplyFor(toolName string, args map[string]interface{}, result string, i
 		}
 	}
 	return r, true
+}
+
+// Words that ask for a change. A lookup made on the way to one must not end the turn with a list of events.
+// A miss only costs the instant reply or keeps the lookup's list, so the list stays short.
+var (
+	reChangeWord = regexp.MustCompile(`(?i)\b(delete|remove|cancel|clear|move|reschedule|postpone|change|update|rename|add|create|set|copy)\b`)
+	changeStems  = []string{"מחק", "למחוק", "בטל", "הזז", "זיז", "העבר", "עביר", "לשנות", "תשנה", "דחה", "לדחות", "הוסף", "וסיף",
+		"削除", "消して", "移動", "変更", "キャンセル", "追加"}
+)
+
+func asksForChange(text string) bool {
+	if reChangeWord.MatchString(text) {
+		return true
+	}
+	for _, stem := range changeStems {
+		if strings.Contains(text, stem) {
+			return true
+		}
+	}
+	return false
 }
 
 // fastCalendarReply answers a successful calendar lookup in the app with a short lead-in, because the

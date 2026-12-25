@@ -286,3 +286,37 @@ func TestRepeatIsReportedAsOneLine(t *testing.T) {
 		t.Fatalf("calls=%d ran=%d reply=%q err=%v", len(p.seen), len(ran), got, err)
 	}
 }
+
+// eventStub answers a lookup with one event and reports deletions.
+type eventStub struct{ calendarStub }
+
+func (s eventStub) Execute(ctx context.Context, args map[string]interface{}) *tools.ToolResult {
+	if args["action"] == "query_events" {
+		return &tools.ToolResult{ForLLM: "Events found: 1\n---\nID: 7\nTitle: not a daily\nStart: 2026-12-28T09:15:00\nEnd: 2026-12-28T10:00:00"}
+	}
+	return s.calendarStub.Execute(ctx, args)
+}
+
+func TestDeleteRequestDoesNotEndWithTheEventList(t *testing.T) {
+	ask := func(text string, replies ...*providers.LLMResponse) (string, int) {
+		p := &scriptProvider{replies: replies}
+		al := NewAgentLoop(testConfig(t), bus.NewMessageBus(), p)
+		al.RegisterTool(eventStub{})
+		got, err := al.ProcessDirectWithChannel(context.Background(), text, "k", "websocket", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got, len(p.seen)
+	}
+	query := &providers.LLMResponse{ToolCalls: []providers.ToolCall{{ID: "q", Name: "android",
+		Arguments: map[string]interface{}{"action": "query_events", "start_time": "2026-12-28T00:00:00", "end_time": "2027-02-19T00:00:00"}}}}
+
+	got, calls := ask(`delete all the "not a daily" entries in my calender`, query, stepsReply(true, "-"))
+	if calls != 2 || strings.Contains(got, "<pixcal>") || !strings.HasPrefix(got, "Done: 1 of 1.") {
+		t.Errorf("delete: calls=%d reply=%q", calls, got)
+	}
+	got, calls = ask("what do I have next week", query)
+	if calls != 1 || !strings.HasPrefix(got, "You have 1 event:") || !strings.Contains(got, "not a daily") {
+		t.Errorf("lookup: calls=%d reply=%q", calls, got)
+	}
+}
