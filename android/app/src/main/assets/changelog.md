@@ -276,6 +276,10 @@
 ### 4.6.0
 - **Where chats are saved**: keep them on this phone, or also in your Google Drive (a hidden PixDroid folder). Chats and memory follow your account to another phone. Keys, passwords and pictures stay on the phone.
 
+### 4.7.0
+- **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
+- **Faster mail**: the inbox list is read in one request instead of one per email.
+
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.
 

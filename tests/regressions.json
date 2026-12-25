@@ -1518,5 +1518,14 @@
     "cause": "Chats and memory existed only on one phone.",
     "expect": "Chats and memory save to Drive and merge without losing anything.",
     "selftest": "drive_sync"
+  },
+  {
+    "id": "mail-list-slow",
+    "version": "4.7.0",
+    "type": "fix",
+    "title": "Listing emails was slow",
+    "cause": "Each email in the list was fetched with its own request.",
+    "expect": "The whole list is fetched in one request.",
+    "go_test": "TestRecentReadsHeadersBodyAndFlags"
   }
 ]

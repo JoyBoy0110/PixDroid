@@ -34,12 +34,19 @@ func fakeIMAP(t *testing.T, conn net.Conn) {
 		case "SEARCH":
 			fmt.Fprint(conn, "* SEARCH 4 7\r\n")
 		case "FETCH":
-			id := strings.Fields(f[2])[0]
-			body, flags := plainMail, `(\Seen)`
-			if id == "7" {
-				body, flags = multiMail, "()"
+			// All ids must come in one request.
+			ids := strings.Split(strings.Fields(f[2])[0], ",")
+			if strings.Contains(f[2], "<0.6000>") && len(ids) != 2 {
+				fmt.Fprintf(conn, "%s BAD one request expected\r\n", tag)
+				continue
 			}
-			fmt.Fprintf(conn, "* 1 FETCH (UID %s FLAGS %s BODY[]<0> {%d}\r\n%s)\r\n", id, flags, len(body), body)
+			for _, id := range ids {
+				body, flags := plainMail, `(\Seen)`
+				if id == "7" {
+					body, flags = multiMail, "()"
+				}
+				fmt.Fprintf(conn, "* 1 FETCH (UID %s FLAGS %s BODY[]<0> {%d}\r\n%s)\r\n", id, flags, len(body), body)
+			}
 		}
 		fmt.Fprintf(conn, "%s OK done\r\n", tag)
 	}

@@ -49,13 +49,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.koin.compose.koinInject
 
-private val SERVICES = listOf("gmail", "drive_read", "drive_write")
+private val DRIVE = setOf("drive_read", "drive_write")
 
-private fun labelOf(service: String) = when (service) {
-    "gmail" -> "Gmail: read and send"
-    "drive_read" -> "Drive: find and read files"
-    else -> "Drive: save new files"
-}
+/** The services behind a switch name. */
+private fun servicesOf(what: String) = if (what == "drive") DRIVE else setOf(what)
 
 /** Restarts the app so it opens another account's space. */
 private suspend fun restartApp(context: Context, backend: BackendLifecycle) {
@@ -153,7 +150,7 @@ fun GoogleCard(signInOnly: Boolean = false) {
     }
 
     fun granted(what: String) {
-        if (what != "appdata") return apply(on + what)
+        if (what != "appdata") return apply(on + servicesOf(what))
         drive = true
         prefs.saveToDrive = true
         status = ""
@@ -176,7 +173,7 @@ fun GoogleCard(signInOnly: Boolean = false) {
     fun ask(what: String) {
         status = "Asking Google…"
         val signing = what == "signin"
-        GoogleAccount.authorize(context, if (signing) null else email, listOf(if (signing) "appdata" else what))
+        GoogleAccount.authorize(context, if (signing) null else email, if (signing) listOf("appdata") else servicesOf(what).toList())
             .addOnSuccessListener { r ->
                 val intent = r.pendingIntent
                 when {
@@ -215,7 +212,8 @@ fun GoogleCard(signInOnly: Boolean = false) {
         )
     }
 
-    GlassCard("Google account") {
+    GlassCard(if (signInOnly) "Google account" else "You") {
+        if (!signInOnly) CallNameField()
         val address = email
         if (address == null) {
             Text("Optional. Sign in to keep your own chats and settings, and to save them to your Google Drive if you want.", color = TextPrimary)
@@ -223,10 +221,10 @@ fun GoogleCard(signInOnly: Boolean = false) {
         } else {
             Text("Signed in: $address", color = TextPrimary)
             if (!signInOnly) {
-                SERVICES.forEach { service ->
+                listOf("gmail" to "Gmail: read and send", "drive" to "Drive: find, read and save files").forEach { (what, label) ->
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(labelOf(service), color = TextPrimary)
-                        Switch(checked = service in on, onCheckedChange = { if (it) ask(service) else apply(on - service) })
+                        Text(label, color = TextPrimary)
+                        Switch(checked = on.any { it in servicesOf(what) }, onCheckedChange = { if (it) ask(what) else apply(on - servicesOf(what)) })
                     }
                 }
                 Text("Calendar and contacts already sync with Google through your phone.", color = TextSecondary)

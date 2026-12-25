@@ -5,9 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.view.accessibility.AccessibilityNodeInfo
 import io.pixdroid.AppLog
+import io.pixdroid.account.UserSpace
 import io.pixdroid.assistant.DeviceController
-import io.pixdroid.feature.chat.UserProfile
-import io.pixdroid.feature.chat.accounts
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -19,18 +18,17 @@ object EmailSender {
     private const val OUTLOOK = "com.microsoft.office.outlook"
     private val SEND_WORDS = listOf("send", "שלח", "enviar", "envoyer", "senden", "отправить", "إرسال")
 
-    /** Which mail app to use: the account the user named, else their first linked Google, then Microsoft account. */
+    /** Which mail app to use: the one the user named, else Gmail when signed in with Google, else any. */
     fun packageFor(context: Context, account: String?): String? {
-        val linked = UserProfile.accounts(context)
+        val signedIn = UserSpace.of(context).email()
         val wanted = account?.trim().orEmpty()
-        val provider = when {
-            wanted.isEmpty() -> (linked.firstOrNull { it.provider == "Google" } ?: linked.firstOrNull { it.provider == "Microsoft" })?.provider
-            wanted.contains('@') -> linked.firstOrNull { it.name.equals(wanted, true) }?.provider
-            else -> wanted.replaceFirstChar { it.uppercase() }
+        val pkg = when {
+            wanted.equals("google", true) || wanted.equals("gmail", true) -> GMAIL
+            wanted.equals("microsoft", true) || wanted.equals("outlook", true) -> OUTLOOK
+            signedIn != null && (wanted.isEmpty() || wanted.equals(signedIn, true)) -> GMAIL
+            else -> null
         }
-        val pm = context.packageManager
-        val pkg = when (provider) { "Google" -> GMAIL; "Microsoft" -> OUTLOOK; else -> null }
-        return pkg?.takeIf { pm.getLaunchIntentForPackage(it) != null }
+        return pkg?.takeIf { context.packageManager.getLaunchIntentForPackage(it) != null }
     }
 
     suspend fun send(

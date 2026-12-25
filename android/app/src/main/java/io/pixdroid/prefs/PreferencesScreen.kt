@@ -206,7 +206,7 @@ fun PreferencesScreen(
                 SettingsRow(LucideR.drawable.lucide_ic_folder, green, "Defaults and storage", "Calendar, default apps, storage folder", divider = true) { onOpenSection("defaults") }
             }
             SettingsGroup {
-                SettingsRow(LucideR.drawable.lucide_ic_user, violet, "You and accounts", "Your name, connected accounts, email sending") { onOpenSection("accounts") }
+                SettingsRow(LucideR.drawable.lucide_ic_user, violet, "You and accounts", "Your name, Google account, email") { onOpenSection("accounts") }
                 SettingsRow(LucideR.drawable.lucide_ic_shield, violet, "Permissions", "What PixDroid may do, default assistant, assistant button", divider = true) { onOpenSection("permissions") }
                 SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFFC9D6F5), "Developer options", "Self-test, debug log, app updates", divider = true) { onOpenSection("developer") }
             }
@@ -557,14 +557,9 @@ fun PreferencesScreen(
         }
 
         if (section == "accounts") {
-            AccountCard()
-            if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard()
-            ConnectedAccountsCard()
-            var ownServer by remember { mutableStateOf(false) }
-            if (ownServer) EmailCard() else GlassCard("Own mail server (optional)") {
-                Text("Connect Google above to use Gmail. Only use this for another mail server, or an app password.", color = TextSecondary)
-                OutlinedButton(onClick = { ownServer = true }) { Text("Set up") }
-            }
+            if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard() else AccountCard()
+            var otherMail by remember { mutableStateOf(false) }
+            if (otherMail) EmailCard() else TextButton(onClick = { otherMail = true }) { Text("Use a mail address that isn't Google") }
         }
 
         if (section == "permissions") {

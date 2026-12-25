@@ -151,16 +151,3 @@ func TestSystemPromptUsesCallName(t *testing.T) {
 		t.Fatal("name missing from the prompt")
 	}
 }
-
-func TestSystemPromptListsAccounts(t *testing.T) {
-	cb := NewContextBuilder(t.TempDir(), t.TempDir())
-	var acc []string
-	cb.SetAccounts(func() []string { return acc })
-	if strings.Contains(cb.BuildSystemPrompt(), "Accounts connected") {
-		t.Fatal("no accounts: nothing should be added")
-	}
-	acc = []string{"Google: a@gmail.com"}
-	if !strings.Contains(cb.BuildSystemPrompt(), "Google: a@gmail.com") {
-		t.Fatal("account missing from the prompt")
-	}
-}

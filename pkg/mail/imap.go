@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/mail"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -168,14 +169,19 @@ func recentOver(conn io.ReadWriter, acct config.EmailConfig, opts ReadOptions, n
 		ids = ids[len(ids)-opts.Limit:]
 	}
 	var out []Summary
-	for i := len(ids) - 1; i >= 0; i-- { // newest first
-		resp, err := c.run("UID FETCH " + ids[i] + " (FLAGS BODY.PEEK[]<0.6000>)")
+	if len(ids) > 0 {
+		// One request for all of them: a round trip per message was most of the wait.
+		resp, err := c.run("UID FETCH " + strings.Join(ids, ",") + " (FLAGS BODY.PEEK[]<0.6000>)")
 		if err != nil {
-			continue
+			return nil, err
 		}
-		if s, ok := parseFetch(strings.Join(resp, "\n")); ok {
-			out = append(out, s)
+		for _, line := range resp {
+			if s, ok := parseFetch(line); ok {
+				out = append(out, s)
+			}
 		}
+		// Newest first; the server answers in its own order.
+		slices.SortFunc(out, func(a, b Summary) int { return b.UID - a.UID })
 	}
 	_, _ = c.run("LOGOUT")
 	return out, nil

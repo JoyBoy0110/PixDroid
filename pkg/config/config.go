@@ -116,8 +116,6 @@ type Config struct {
 	FastActions bool `json:"fast_actions" label:"Fast Actions" env:"PIXDROID_FAST_ACTIONS"`
 	// UserName is what the assistant should call the user. Set from the app's Account settings.
 	UserName string `json:"user_name" label:"Call me" env:"PIXDROID_USER_NAME"`
-	// Accounts lists accounts the user connected on the phone, e.g. "Google: me@gmail.com". Set from the app.
-	Accounts []string `json:"accounts" label:"Accounts"`
 	// DebugLog keeps an on-device trail of what the agent did (see Preferences → Debug).
 	DebugLog   bool             `json:"debug_log" label:"Debug Log" env:"PIXDROID_DEBUG_LOG"`
 	RateLimits RateLimitsConfig `json:"rate_limits" label:"Rate Limits"`
@@ -667,7 +665,6 @@ func (c *Config) CopyFrom(src *Config) {
 	c.DebugLog = src.DebugLog
 	c.FastActions = src.FastActions
 	c.UserName = src.UserName
-	c.Accounts = append([]string(nil), src.Accounts...)
 	c.RateLimits = src.RateLimits
 }
 
