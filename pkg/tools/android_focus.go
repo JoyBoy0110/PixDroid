@@ -30,6 +30,7 @@ var optionalGroups = []struct{ tools, words []string }{
 	{[]string{"read_email", "open_email_attachment", "send_email"}, []string{"mail", "inbox", "attachment", "ticket", "invit", "booking", "reservation", "receipt", "מייל", "דוא", "כרטיס", "הזמנ", "צרופה", "קובץ מצורף", "メール", "受信", "添付", "招待", "予約", "チケット"}},
 	{[]string{"google_drive"}, []string{"drive", "file", "document", "doc ", "sheet", "slide", "pdf", "save", "upload", "דרייב", "קובץ", "קבצ", "מסמך", "מסמכ", "גיליון", "שמור", "תשמור", "ドライブ", "ファイル", "書類", "保存"}},
 	{[]string{"read_file", "write_file", "append_file", "edit_file", "list_dir", "copy_file"}, []string{"file", "folder", "director", "document", "note", "save", "pdf", "write", "קובץ", "קבצ", "תיקי", "מסמך", "מסמכ", "שמור", "תשמור", "פתק", "ファイル", "フォルダ", "保存", "メモ", "書類"}},
+	{[]string{"track_packages"}, []string{"package", "parcel", "deliver", "shipment", "shipping", "shipped", "tracking", "courier", "order", "aliexpress", "shop", "ksp", "חביל", "משלוח", "מעקב", "שליח", "הזמנ", "荷物", "配送", "追跡"}},
 	{[]string{"user"}, []string{"user", "profile", "member", "my name", "משתמש", "פרופיל", "ユーザー", "プロフィール"}},
 	{[]string{"spawn", "subagent"}, []string{"sub-agent", "subagent", "agent", "spawn", "background", "in parallel", "research", "investigate", "ברקע", "תחקור", "מחקר", "במקביל", "バックグラウンド", "並行", "調査"}},
 }
