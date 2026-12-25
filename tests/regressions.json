@@ -1457,6 +1457,15 @@
     "selftest": "next_alarm"
   },
   {
+    "id": "brief-widget-any-size",
+    "version": "4.2.0",
+    "type": "feature",
+    "title": "Brief widget adapts to any size",
+    "cause": "The small brief widget had one 4x2 layout that did not fit other sizes.",
+    "expect": "Resizing it from 1x1 up to 4x4 and more shows the most important things for that size.",
+    "selftest": "widgets"
+  },
+  {
     "id": "google-token-login",
     "version": "4.3.0",
     "type": "feature",

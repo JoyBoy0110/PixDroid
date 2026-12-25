@@ -397,12 +397,15 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Tidier weather card.** Rain chance is part of the hourly forecast, the long list replaces the 7-day strip, and humidity and dew point, sun and moon, and air quality and pollen share a box.
 - **Test the pop-up** from the Daily brief settings.
 
-### 4.1.1
-- **Next alarm says which app set it.** Android reports alarms from any app, so the brief and its widgets now name the app, and the brief card has a button to open it. An alarm from an app that is not a clock is no longer called yours.
+### 4.2.0
+- **The brief widget fits any size.** Resize it from 1×1 up to the full brief: it shows the next thing first, then the weather, then the rest of your day. A tall one scrolls.
 
 ### 4.3.0
 - **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
 - **Google Drive**: ask PixDroid to find a file, read it or save a new one.
+
+### 4.1.1
+- **Next alarm says which app set it.** Android reports alarms from any app, so the brief and its widgets now name the app, and the brief card has a button to open it. An alarm from an app that is not a clock is no longer called yours.
 
 ### 4.0.3
 - **"What mode are you in?"** is answered at once: the mode that is on, or why none is.

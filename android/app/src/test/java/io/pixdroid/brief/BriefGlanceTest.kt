@@ -1,5 +1,6 @@
 package io.pixdroid.brief
 
+import io.pixdroid.widget.afterNext
 import io.pixdroid.widget.nextUp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -16,6 +17,7 @@ class BriefGlanceTest {
     fun summaryAndNextUpSkipWhatIsOver() {
         assertEquals("2 things left today, the first at 14:00.", brief.summary())
         assertEquals("14:00" to "Dentist", nextUp(brief).let { it.big to it.title })
+        assertEquals("18:30  Dinner", afterNext(brief))
     }
 
     @Test
