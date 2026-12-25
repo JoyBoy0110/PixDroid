@@ -82,8 +82,9 @@ class CalendarPickerActivity : ComponentActivity() {
 
         return cursor.use {
             val result = mutableListOf<CalendarInfo>()
+            val blocked = io.pixdroid.prefs.PixPrefs.from(this).blockedCalendarIds
             while (it.moveToNext()) {
-                result += CalendarInfo(it.getLong(0), it.getString(1) ?: "")
+                if (it.getString(0) !in blocked) result += CalendarInfo(it.getLong(0), it.getString(1) ?: "")
             }
             result
         }

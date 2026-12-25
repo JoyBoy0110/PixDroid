@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.DatabaseUtils
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import io.pixdroid.CalendarPickerActivity
@@ -22,16 +23,18 @@ import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
+private const val BLOCKED = "The user switched this calendar off for the assistant (Preferences, Calendar)."
+
 class CalendarActionHandler : ActionHandler {
     override val supportedActions = setOf(
         "create_event", "query_events", "update_event",
-        "delete_event", "list_calendars", "add_reminder"
+        "delete_event", "move_events", "list_calendars", "add_reminder"
     )
 
     override fun requiredPermissions(action: String): List<PermissionRequirement> = when (action) {
         "query_events", "list_calendars" ->
             listOf(PermissionRequirement.Runtime(Manifest.permission.READ_CALENDAR, "Calendar read access"))
-        "create_event", "update_event", "delete_event", "add_reminder" ->
+        "create_event", "update_event", "delete_event", "move_events", "add_reminder" ->
             listOf(
                 PermissionRequirement.Runtime(Manifest.permission.READ_CALENDAR, "Calendar read access"),
                 PermissionRequirement.Runtime(Manifest.permission.WRITE_CALENDAR, "Calendar write access")
@@ -44,28 +47,37 @@ class CalendarActionHandler : ActionHandler {
             timeZone = TimeZone.getDefault()
         }
 
-    private val writeActions = setOf("create_event", "update_event", "add_reminder")
-
     override suspend fun handle(request: ToolRequest, context: Context): ToolResponse {
-        // For write actions without calendar_id, launch picker
-        val prefs = io.pixdroid.prefs.PixPrefs.from(context)
-        val preferredId = prefs.defaultCalendarId?.takeIf { id ->
-            try {
-                io.pixdroid.prefs.PixPrefs.writableCalendars(context).any { it.id == id }
-            } catch (_: Exception) {
-                false
-            }
+        // A calendar the user switched off is out of reach for every change.
+        val eventId = request.stringParam("event_id")?.toLongOrNull()
+        if (eventId != null && calendarOf(context, eventId) in io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds) {
+            return ToolResponse(request.requestId, false, error = BLOCKED)
         }
-        val resolvedRequest = if (request.action in writeActions && request.stringParam("calendar_id") == null && preferredId != null) {
-            request.withParam("calendar_id", preferredId)
-        } else if (request.action in writeActions && request.stringParam("calendar_id") == null) {
-            val picked = pickCalendar(context)
-                ?: return ToolResponse(
-                    request.requestId, false,
-                    error = "Calendar selection cancelled or no writable calendar found. " +
-                        "Check that calendar permission is granted and a calendar account is set up."
-                )
-            request.withParam("calendar_id", picked.first)
+
+        // New events go to the calendar the user named, else the default, else the picker.
+        val resolvedRequest = if (request.action == "create_event") {
+            val writable = try {
+                io.pixdroid.prefs.PixPrefs.writableCalendars(context)
+            } catch (_: SecurityException) {
+                return ToolResponse(request.requestId, false, error = "Calendar permission not granted.")
+            }
+            val named = request.stringParam("calendar")
+            val calendarId = if (named != null) {
+                findCalendar(writable, named)?.id
+                    ?: return ToolResponse(request.requestId, false, error = noSuchCalendar(named, writable))
+            } else {
+                val preferred = listOfNotNull(
+                    request.stringParam("calendar_id"),
+                    io.pixdroid.prefs.PixPrefs.from(context).defaultCalendarId,
+                ).firstOrNull { id -> writable.any { it.id == id } }
+                preferred ?: pickCalendar(context)?.first
+                    ?: return ToolResponse(
+                        request.requestId, false,
+                        error = "Calendar selection cancelled or no writable calendar found. " +
+                            "Check that calendar permission is granted and a calendar account is set up."
+                    )
+            }
+            request.withParam("calendar_id", calendarId)
         } else {
             request
         }
@@ -75,6 +87,7 @@ class CalendarActionHandler : ActionHandler {
             "query_events" -> handleQueryEvents(resolvedRequest, context)
             "update_event" -> handleUpdateEvent(resolvedRequest, context)
             "delete_event" -> handleDeleteEvent(resolvedRequest, context)
+            "move_events" -> handleMoveEvents(resolvedRequest, context)
             "list_calendars" -> handleListCalendars(resolvedRequest, context)
             "add_reminder" -> handleAddReminder(resolvedRequest, context)
             else -> ToolResponse(resolvedRequest.requestId, false, error = "Unknown calendar action")
@@ -145,7 +158,6 @@ class CalendarActionHandler : ActionHandler {
         } ?: (startMillis + 3600_000L) // default 1 hour
 
         val calendarId = request.stringParam("calendar_id")?.toLongOrNull()
-            ?: getDefaultCalendarId(context)
             ?: return ToolResponse(request.requestId, false, error = "No calendar found. Please add a Google account first.")
 
         // All-day events are stored in UTC (see AllDayTime); anything else keeps the phone's time zone.
@@ -180,24 +192,99 @@ class CalendarActionHandler : ActionHandler {
         }
     }
 
-    private fun getDefaultCalendarId(context: Context): Long? {
-        val projection = arrayOf(CalendarContract.Calendars._ID)
-        val selection = "${CalendarContract.Calendars.IS_PRIMARY} = 1"
-        val cursor = context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI, projection, selection, null, null
-        )
-        cursor?.use {
-            if (it.moveToFirst()) return it.getLong(0)
+    private fun findCalendar(list: List<io.pixdroid.prefs.DeviceCalendar>, named: String) =
+        list.firstOrNull { it.id == named.trim() }
+            ?: list.filter { it.name.equals(named.trim(), ignoreCase = true) }.singleOrNull()
+
+    private fun noSuchCalendar(named: String, list: List<io.pixdroid.prefs.DeviceCalendar>) =
+        "No single writable calendar called \"$named\". Nothing was changed. Use one of these IDs: " +
+            list.joinToString { "${it.id} = ${it.name} (${it.account})" }
+
+    private fun calendarOf(context: Context, eventId: Long): String? = try {
+        context.contentResolver.query(
+            ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+            arrayOf(CalendarContract.Events.CALENDAR_ID), null, null, null
+        )?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (_: SecurityException) {
+        null // the action itself reports the missing permission
+    }
+
+    /** Copies each event to the target calendar and deletes the original only after the copy exists. */
+    private fun handleMoveEvents(request: ToolRequest, context: Context): ToolResponse {
+        val ids = request.stringParam("event_ids")?.split(",")?.mapNotNull { it.trim().toLongOrNull() }?.distinct()
+        if (ids.isNullOrEmpty()) return ToolResponse(request.requestId, false, error = "event_ids required")
+        val named = request.stringParam("calendar")
+            ?: return ToolResponse(request.requestId, false, error = "calendar required")
+
+        return try {
+            val writable = io.pixdroid.prefs.PixPrefs.writableCalendars(context)
+            val target = findCalendar(writable, named)
+                ?: return ToolResponse(request.requestId, false, error = noSuchCalendar(named, writable))
+            val problems = ids.mapNotNull { id ->
+                val why = try { moveEvent(context, id, target.id) } catch (e: Exception) { e.message ?: "failed" }
+                why?.let { "$id: $it" }
+            }
+            val moved = ids.size - problems.size
+            val summary = "Moved $moved of ${ids.size} events to ${target.name}." +
+                if (problems.isEmpty()) "" else "\nNot moved (left where they were): " + problems.joinToString("; ")
+            ToolResponse(request.requestId, moved > 0, result = summary, error = summary.takeIf { moved == 0 })
+        } catch (e: SecurityException) {
+            ToolResponse(request.requestId, false, error = "Calendar permission not granted.")
         }
-        // Fallback: first writable calendar
-        val fallbackCursor = context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(CalendarContract.Calendars._ID),
-            "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}",
-            null, null
+    }
+
+    /** Returns null when the event is now on [targetId], otherwise why it was left alone. */
+    private fun moveEvent(context: Context, id: Long, targetId: String): String? {
+        val resolver = context.contentResolver
+        val events = CalendarContract.Events.CONTENT_URI
+        val original = ContentUris.withAppendedId(events, id)
+        val columns = arrayOf(
+            CalendarContract.Events.CALENDAR_ID, CalendarContract.Events.TITLE, CalendarContract.Events.DESCRIPTION,
+            CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.DTSTART, CalendarContract.Events.DTEND,
+            CalendarContract.Events.DURATION, CalendarContract.Events.RRULE, CalendarContract.Events.RDATE,
+            CalendarContract.Events.EXRULE, CalendarContract.Events.EXDATE, CalendarContract.Events.ALL_DAY,
+            CalendarContract.Events.EVENT_TIMEZONE, CalendarContract.Events.EVENT_END_TIMEZONE,
+            CalendarContract.Events.AVAILABILITY, CalendarContract.Events.ACCESS_LEVEL,
+            CalendarContract.Events.ORIGINAL_ID,
         )
-        fallbackCursor?.use {
-            if (it.moveToFirst()) return it.getLong(0)
+        val values = ContentValues()
+        resolver.query(original, columns, "${CalendarContract.Events.DELETED} = 0", null, null)?.use {
+            if (it.moveToFirst()) DatabaseUtils.cursorRowToContentValues(it, values)
+        }
+        val source = values.getAsString(CalendarContract.Events.CALENDAR_ID) ?: return "not found"
+        if (source == targetId) return null
+        if (source in io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds) return BLOCKED
+        // A copy would lose guests and hand-edited occurrences, so those stay.
+        fun count(uri: android.net.Uri, where: String) =
+            resolver.query(uri, arrayOf("_id"), where, arrayOf(id.toString()), null)?.use { it.count } ?: 0
+        if (values.getAsString(CalendarContract.Events.ORIGINAL_ID) != null ||
+            count(events, "${CalendarContract.Events.ORIGINAL_ID} = ?") > 0
+        ) return "part of an edited repeating series"
+        if (count(CalendarContract.Attendees.CONTENT_URI, "${CalendarContract.Attendees.EVENT_ID} = ?") > 1) {
+            return "has guests"
+        }
+
+        values.remove(CalendarContract.Events.ORIGINAL_ID)
+        values.keySet().filter { values.get(it) == null }.forEach { values.remove(it) }
+        values.put(CalendarContract.Events.CALENDAR_ID, targetId)
+        val copy = resolver.insert(events, values) ?: return "the target calendar refused it"
+
+        resolver.query(
+            CalendarContract.Reminders.CONTENT_URI,
+            arrayOf(CalendarContract.Reminders.MINUTES, CalendarContract.Reminders.METHOD),
+            "${CalendarContract.Reminders.EVENT_ID} = ?", arrayOf(id.toString()), null
+        )?.use {
+            while (it.moveToNext()) {
+                resolver.insert(CalendarContract.Reminders.CONTENT_URI, ContentValues().apply {
+                    put(CalendarContract.Reminders.EVENT_ID, ContentUris.parseId(copy))
+                    put(CalendarContract.Reminders.MINUTES, it.getInt(0))
+                    put(CalendarContract.Reminders.METHOD, it.getInt(1))
+                })
+            }
+        }
+        if (resolver.delete(original, null, null) == 0) {
+            resolver.delete(copy, null, null) // no duplicates
+            return "the original could not be removed"
         }
         return null
     }
@@ -223,7 +310,9 @@ class CalendarActionHandler : ActionHandler {
             CalendarContract.Instances.END,
             CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.DESCRIPTION,
-            CalendarContract.Instances.ALL_DAY
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.CALENDAR_ID,
+            CalendarContract.Instances.CALENDAR_DISPLAY_NAME
         )
 
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
@@ -238,8 +327,10 @@ class CalendarActionHandler : ActionHandler {
         return try {
             val cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, "${CalendarContract.Instances.BEGIN} ASC")
             val blocks = mutableListOf<String>()
+            val blocked = io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds
             cursor?.use {
                 while (it.moveToNext()) {
+                    if (it.getString(7) in blocked) continue
                     val eventId = it.getLong(0)
                     val title = it.getString(1) ?: "(no title)"
                     val begin = it.getLong(2)
@@ -250,10 +341,12 @@ class CalendarActionHandler : ActionHandler {
                     // All-day events live in UTC; drop the ones that only touch the range by the time-zone offset.
                     if (allDay && !AllDayTime.overlapsLocalDates(begin, end, startMillis, endMillis)) continue
 
+                    val calendarName = it.getString(8).orEmpty()
                     blocks += buildString {
                         appendLine("---")
                         appendLine("ID: $eventId")
                         appendLine("Title: $title")
+                        if (calendarName.isNotEmpty()) appendLine("Calendar: $calendarName")
                         // All-day events are stored as UTC midnight to midnight; read them in UTC so a
                         // one-day event stays on its date instead of showing as 02:00 to 02:00.
                         val shown = if (allDay) isoFormat().apply { timeZone = TimeZone.getTimeZone("UTC") } else fmt
@@ -339,10 +432,13 @@ class CalendarActionHandler : ActionHandler {
             val cursor = context.contentResolver.query(
                 CalendarContract.Calendars.CONTENT_URI, projection, null, null, null
             )
-            val calendars = buildString {
-                appendLine("Calendars found: ${cursor?.count ?: 0}")
+            val blocked = io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds
+            var shown = 0
+            val entries = buildString {
                 cursor?.use {
                     while (it.moveToNext()) {
+                        if (it.getString(0) in blocked) continue
+                        shown++
                         appendLine("---")
                         appendLine("ID: ${it.getLong(0)}")
                         appendLine("Name: ${it.getString(1)}")
@@ -350,7 +446,7 @@ class CalendarActionHandler : ActionHandler {
                     }
                 }
             }
-            ToolResponse(request.requestId, true, result = calendars)
+            ToolResponse(request.requestId, true, result = "Calendars found: $shown\n$entries")
         } catch (e: SecurityException) {
             ToolResponse(request.requestId, false, error = "Calendar permission not granted. Please grant READ_CALENDAR permission.")
         } catch (e: Exception) {

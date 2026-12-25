@@ -103,10 +103,12 @@ object BriefRepository {
         val out = ArrayList<Triple<Long, Boolean, String>>()
         context.contentResolver.query(
             uri,
-            arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY),
+            arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.CALENDAR_ID),
             null, null, CalendarContract.Instances.BEGIN + " ASC"
         )?.use { c ->
+            val blocked = io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds
             while (c.moveToNext()) {
+                if (c.getString(4) in blocked) continue
                 val allDay = c.getInt(3) == 1
                 val b = c.getLong(1)
                 val e = c.getLong(2)

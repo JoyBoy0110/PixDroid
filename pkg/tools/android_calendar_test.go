@@ -17,3 +17,17 @@ func TestNormalizeAllDay(t *testing.T) {
 		}
 	}
 }
+
+func TestMoveEventsAndCalendarParams(t *testing.T) {
+	p, err := validateCalendarParams("move_events", map[string]interface{}{"event_ids": []interface{}{float64(702), "694"}, "calendar": "צבאי"})
+	if err != nil || p["event_ids"] != "702,694" || p["calendar"] != "צבאי" {
+		t.Fatalf("%v %v", p, err)
+	}
+	if _, err := validateCalendarParams("move_events", map[string]interface{}{"event_ids": "1"}); err == nil {
+		t.Fatal("move without a calendar must fail")
+	}
+	p, _ = validateCalendarParams("create_event", map[string]interface{}{"title": "a", "start_time": "s", "calendar": "Work"})
+	if p["calendar"] != "Work" {
+		t.Fatalf("calendar dropped: %v", p)
+	}
+}

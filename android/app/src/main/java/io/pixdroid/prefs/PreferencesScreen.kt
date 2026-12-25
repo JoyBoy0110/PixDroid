@@ -1,5 +1,7 @@
 package io.pixdroid.prefs
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -139,6 +141,12 @@ fun PreferencesScreen(
     var newPersonaText by remember { mutableStateOf("") }
     var recordingName by remember { mutableStateOf<String?>(null) }
     var sampleTick by remember { mutableIntStateOf(0) }
+
+    var allowList by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
+    var blockedCals by remember { mutableStateOf(prefs.blockedCalendarIds) }
+    val allowPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) allowList = PixPrefs.calendars(context) else message = "Calendar permission is needed to list calendars."
+    }
 
     fun loadCalendars() {
         try {
@@ -502,6 +510,11 @@ fun PreferencesScreen(
                     prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
                 }) { Text("Clear") }
             }
+            OutlinedButton(onClick = {
+                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
+                    == PackageManager.PERMISSION_GRANTED) allowList = PixPrefs.calendars(context)
+                else allowPermission.launch(Manifest.permission.READ_CALENDAR)
+            }) { Text("Calendars PixDroid can use") }
         }
 
         GlassCard("Default apps") {
@@ -613,6 +626,30 @@ fun PreferencesScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { calendars = null }) { Text("Cancel") } },
+        )
+    }
+    allowList?.let { list ->
+        AlertDialog(
+            onDismissRequest = { allowList = null },
+            title = { Text("Calendars PixDroid can use") },
+            text = {
+                androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
+                    list.forEach { c ->
+                        val toggle = {
+                            blockedCals = if (c.id in blockedCals) blockedCals - c.id else blockedCals + c.id
+                            prefs.blockedCalendarIds = blockedCals
+                            if (prefs.defaultCalendarId in blockedCals) {
+                                prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().clickable { toggle() }, verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = c.id !in blockedCals, onCheckedChange = { toggle() })
+                            Text("${c.name}  (${c.account})")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { allowList = null }) { Text("Done") } },
         )
     }
     appPicker?.let { (label, list) ->

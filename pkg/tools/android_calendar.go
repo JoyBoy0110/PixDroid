@@ -1,10 +1,13 @@
 package tools
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 func init() {
 	registerCategoryValidator(validateCalendarParams,
-		"create_event", "query_events", "update_event", "delete_event",
+		"create_event", "query_events", "update_event", "delete_event", "move_events",
 		"list_calendars", "add_reminder")
 }
 
@@ -25,6 +28,9 @@ func validateCalendarParams(action string, args map[string]interface{}) (map[str
 		params["start_time"] = startTime
 		if v := toString(args["end_time"]); v != "" {
 			params["end_time"] = v
+		}
+		if v := toString(args["calendar"]); v != "" {
+			params["calendar"] = v
 		}
 		if v := toString(args["description"]); v != "" {
 			params["description"] = v
@@ -70,6 +76,26 @@ func validateCalendarParams(action string, args map[string]interface{}) (map[str
 			return nil, fmt.Errorf("delete_event requires event_id")
 		}
 		params["event_id"] = eventID
+
+	case "move_events":
+		ids := toString(args["event_ids"])
+		if list, ok := args["event_ids"].([]interface{}); ok { // some models send an array anyway
+			parts := make([]string, 0, len(list))
+			for _, v := range list {
+				if s, ok := v.(string); ok {
+					parts = append(parts, s)
+				} else if n, ok := v.(float64); ok {
+					parts = append(parts, fmt.Sprintf("%.0f", n))
+				}
+			}
+			ids = strings.Join(parts, ",")
+		}
+		calendar := toString(args["calendar"])
+		if ids == "" || calendar == "" {
+			return nil, fmt.Errorf("move_events requires event_ids and calendar")
+		}
+		params["event_ids"] = ids
+		params["calendar"] = calendar
 
 	case "list_calendars":
 		// No params needed

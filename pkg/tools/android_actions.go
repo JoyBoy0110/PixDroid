@@ -115,6 +115,7 @@ var allActions = []androidAction{
 		{Name: "description", Type: "string", Desc: "Event description"},
 		{Name: "location", Type: "string", Desc: "Event location"},
 		{Name: "all_day", Type: "boolean", Desc: "All-day event flag"},
+		{Name: "calendar", Type: "string", Desc: "Calendar name or ID, only when the user names one (see list_calendars)"},
 	}},
 	{Name: "query_events", Category: "calendar", Desc: "Query calendar events in a date range", Params: []androidParam{
 		{Name: "start_time", Type: "string", Desc: "Range start in ISO 8601 format", Required: true},
@@ -129,8 +130,12 @@ var allActions = []androidAction{
 		{Name: "description", Type: "string", Desc: "New description"},
 		{Name: "location", Type: "string", Desc: "New location"},
 	}},
-	{Name: "delete_event", Category: "calendar", Desc: "Delete a calendar event", Params: []androidParam{
+	{Name: "delete_event", Category: "calendar", Desc: "Delete a calendar event. Never delete and recreate to move events: use move_events", Params: []androidParam{
 		{Name: "event_id", Type: "string", Desc: "Event ID to delete", Required: true},
+	}},
+	{Name: "move_events", Category: "calendar", Desc: "Move events to another calendar. Pass every event ID in one call", Params: []androidParam{
+		{Name: "event_ids", Type: "string", Desc: "Comma-separated event IDs to move", Required: true},
+		{Name: "calendar", Type: "string", Desc: "Calendar name or ID, only when the user names one (see list_calendars)", Required: true},
 	}},
 	{Name: "list_calendars", Category: "calendar", Desc: "List available calendar accounts"},
 	{Name: "add_reminder", Category: "calendar", Desc: "Add a reminder to a calendar event", Params: []androidParam{
@@ -356,6 +361,8 @@ func isActionDisabledByConfig(cfg config.AndroidToolsConfig, action string) bool
 		return !cfg.Calendar.Actions.UpdateEvent
 	case "delete_event":
 		return !cfg.Calendar.Actions.DeleteEvent
+	case "move_events":
+		return !cfg.Calendar.Actions.MoveEvents
 	case "list_calendars":
 		return !cfg.Calendar.Actions.ListCalendars
 	case "add_reminder":

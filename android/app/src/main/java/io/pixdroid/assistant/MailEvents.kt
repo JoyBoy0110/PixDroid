@@ -202,7 +202,7 @@ object MailEvents {
             AppLog.add("mail", "calendar permission missing for \"$title\"")
             return "calendar permission is missing"
         }
-        val calId = PixPrefs.from(context).defaultCalendarId?.toLongOrNull() ?: firstWritableCalendar(context)
+        val calId = PixPrefs.from(context).defaultCalendarId?.toLongOrNull() ?: PixPrefs.writableCalendars(context).firstOrNull()?.id?.toLongOrNull()
             ?: run { notify(context, "Event found: $title", "No calendar to add it to."); return "no writable calendar" }
         if (alreadyExists(context, calId, title, start)) { AppLog.add("mail", "\"$title\" already in the calendar"); return "\"$title\" is already in the calendar" }
 
@@ -232,13 +232,6 @@ object MailEvents {
         notify(context, "Added to calendar: $title", whenText + if (location.isNotBlank()) " · $location" else "", uri)
         return "added \"$title\", $whenText"
     }
-
-    private fun firstWritableCalendar(context: Context): Long? =
-        context.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI, arrayOf(CalendarContract.Calendars._ID),
-            "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}",
-            null, null
-        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
 
     private fun alreadyExists(context: Context, calId: Long, title: String, start: Long): Boolean =
         context.contentResolver.query(

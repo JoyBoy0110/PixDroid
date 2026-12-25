@@ -27,6 +27,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_CAL_NAME, null)
         set(v) = sp.edit { if (v == null) remove(KEY_CAL_NAME) else putString(KEY_CAL_NAME, v) }
 
+    /** Calendars the assistant may not read or change. Empty (and every new calendar) means allowed. */
+    var blockedCalendarIds: Set<String>
+        get() = sp.getStringSet("blocked_calendars", emptySet()).orEmpty()
+        set(v) = sp.edit { putStringSet("blocked_calendars", v) }
+
     /** Newest mail (IMAP uid) already checked for events; 0 until the first scan sets the starting point. */
     var mailLastUid: Int
         get() = sp.getInt("mail_last_uid", 0)
@@ -288,8 +293,14 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         fun from(context: Context): PixPrefs =
             PixPrefs(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
 
-        /** Lists calendars the user can write to. Throws SecurityException without READ_CALENDAR. */
+        /** Calendars the user lets the assistant write to. Throws SecurityException without READ_CALENDAR. */
         fun writableCalendars(context: Context): List<DeviceCalendar> {
+            val blocked = from(context).blockedCalendarIds
+            return calendars(context, writableOnly = true).filter { it.id !in blocked }
+        }
+
+        /** Every calendar on the phone, including ones switched off for the assistant. */
+        fun calendars(context: Context, writableOnly: Boolean = false): List<DeviceCalendar> {
             val projection = arrayOf(
                 CalendarContract.Calendars._ID,
                 CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
@@ -299,7 +310,8 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
             val args = arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString())
             val out = mutableListOf<DeviceCalendar>()
             context.contentResolver.query(
-                CalendarContract.Calendars.CONTENT_URI, projection, selection, args, null
+                CalendarContract.Calendars.CONTENT_URI, projection,
+                selection.takeIf { writableOnly }, args.takeIf { writableOnly }, null
             )?.use { c ->
                 while (c.moveToNext()) {
                     out += DeviceCalendar(c.getString(0), c.getString(1) ?: "", c.getString(2) ?: "")

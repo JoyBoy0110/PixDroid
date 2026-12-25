@@ -288,6 +288,7 @@ type CalendarActions struct {
 	UpdateEvent   bool `json:"update_event"   label:"Update Event"`
 	DeleteEvent   bool `json:"delete_event"   label:"Delete Event"`
 	ListCalendars bool `json:"list_calendars" label:"List Calendars"`
+	MoveEvents    bool `json:"move_events"    label:"Move Events"`
 	AddReminder   bool `json:"add_reminder"   label:"Add Reminder"`
 }
 
@@ -679,7 +680,7 @@ func DefaultAndroidToolsConfig() AndroidToolsConfig {
 	allUI := UIActions{Screenshot: true, GetUITree: true, Tap: true, Swipe: true, Text: true, KeyEvent: true, ReadScreen: true}
 	allIntent := IntentActions{Broadcast: true, Intent: true}
 	allAlarm := AlarmActions{SetAlarm: true, SetTimer: true, DismissAlarm: true, ShowAlarms: true, SetReminder: true, ListReminders: true, DeleteReminder: true}
-	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true}
+	allCalendar := CalendarActions{CreateEvent: true, QueryEvents: true, UpdateEvent: true, DeleteEvent: true, ListCalendars: true, AddReminder: true, MoveEvents: true}
 	allContacts := ContactsActions{SearchContacts: true, GetContactDetail: true, AddContact: true}
 	allComm := CommunicationActions{Dial: true, Call: true, ComposeSMS: true, ComposeEmail: true, SendWhatsApp: true}
 	allMedia := MediaActions{PlayPause: true, Next: true, Previous: true, PlayMusicSearch: true, NowPlaying: true}

@@ -1284,5 +1284,23 @@
     "cause": "One set of flat rectangles was only shifted up or down per body.",
     "expect": "Each accessory is drawn with curves and placed per body.",
     "go_test": "TestWinkCharacterIsShipped"
+  },
+  {
+    "id": "calendar-move",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "Moving events to another calendar deleted some and added one to the wrong calendar",
+    "cause": "No way to choose a calendar; the model deleted first and recreated one event at a time.",
+    "expect": "move_events copies to the named calendar before deleting.",
+    "go_test": "TestMoveEventsAndCalendarParams"
+  },
+  {
+    "id": "fast-reply-mid-task",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "A long task ended after the first event it added",
+    "cause": "The instant reply fired after any successful create_event.",
+    "expect": "Instant reply only on the first step.",
+    "go_test": "TestFastReplyDoesNotEndMultiStepTask"
   }
 ]

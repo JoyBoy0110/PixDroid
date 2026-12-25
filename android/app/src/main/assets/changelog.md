@@ -257,6 +257,12 @@
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
+### 4.0.1
+- **Moving events**: PixDroid moves events to another calendar in one step. The original is removed only after the copy exists.
+- **Choose the calendar**: name a calendar when adding an event.
+- **Calendars PixDroid can use** (Preferences → Calendar): switch any calendar off; all are on by default.
+- Fixed: a long task no longer stops after the first event it adds.
+
 ### 4.0.0
 - **Softer accessories.** Curved, fitted to each character body.
 - **A new look.** Redesigned chat and message box, grouped settings, overlay panel and character, and reminder alerts. Each appearance style keeps its own texture.
