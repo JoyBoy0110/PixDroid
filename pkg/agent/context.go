@@ -381,7 +381,7 @@ func (cb *ContextBuilder) BuildSystemPrompt() string {
 	if cb.accounts != nil {
 		if a := cb.accounts(); len(a) > 0 {
 			parts = append(parts, "## Accounts connected on this phone\n- "+strings.Join(a, "\n- ")+
-				"\nThese are signed in on the phone. For that service use its app (Gmail, Outlook, Calendar…) through the android tool; you cannot read their data any other way. Never ask for these passwords.")
+				"\nThese are signed in on the phone. Use your own tools for that service when you have them (read_email, send_email, google_drive); otherwise use its app (Gmail, Outlook, Calendar…) through the android tool. Never ask for these passwords.")
 		}
 	}
 

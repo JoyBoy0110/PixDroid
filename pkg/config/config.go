@@ -71,11 +71,19 @@ type EmailConfig struct {
 	Password string `json:"password"`
 	// From is the sender address; blank means Username.
 	From string `json:"from"`
+	// Google means the account is signed in with Google on the phone, so there is no password.
+	Google bool `json:"google,omitempty"`
+}
+
+// GoogleConfig holds the Google services switched on beyond mail (Preferences → You and accounts).
+type GoogleConfig struct {
+	DriveRead  bool `json:"drive_read"`
+	DriveWrite bool `json:"drive_write"`
 }
 
 // Configured reports whether a mail account is set up.
 func (e EmailConfig) Configured() bool {
-	return e.Host != "" && e.Username != "" && e.Password != ""
+	return e.Host != "" && e.Username != "" && (e.Password != "" || e.Google)
 }
 
 // ModelsConfig holds the saved model profiles. When Profiles is empty the plain llm.* fields are used.
@@ -97,6 +105,7 @@ type Config struct {
 	Vision ModelsConfig `json:"vision"`
 	// Email is the SMTP account behind the send_email tool (Preferences → Email).
 	Email       EmailConfig       `json:"email"`
+	Google      GoogleConfig      `json:"google"`
 	Agents      AgentsConfig      `json:"agents" label:"Agent Defaults"`
 	Channels    ChannelsConfig    `json:"channels" label:"Messaging Channels"`
 	Gateway     GatewayConfig     `json:"gateway" label:"Gateway"`
@@ -648,6 +657,7 @@ func (c *Config) CopyFrom(src *Config) {
 	c.Models = src.Models
 	c.Vision = src.Vision
 	c.Email = src.Email
+	c.Google = src.Google
 	c.Agents = src.Agents
 	c.Channels = src.Channels
 	c.Gateway = src.Gateway

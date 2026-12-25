@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/config"
 )
 
 const plainMail = "From: =?UTF-8?Q?Dana_Levi?= <dana@example.com>\r\nSubject: Dentist appointment\r\nDate: Thu, 17 Dec 2026 09:30:00 +0200\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nYour appointment is on Sunday 20 Dec at 10:00=2C clinic on Herzl 5.\r\n"
@@ -48,7 +50,7 @@ func TestRecentReadsHeadersBodyAndFlags(t *testing.T) {
 	defer a.Close()
 	go fakeIMAP(t, b)
 	_ = a.SetDeadline(time.Now().Add(5 * time.Second))
-	got, err := recentOver(a, "me@example.com", `pa"ss`, ReadOptions{}, time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC))
+	got, err := recentOver(a, config.EmailConfig{Username: "me@example.com", Password: `pa"ss`}, ReadOptions{}, time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC))
 	if err != nil || len(got) != 2 {
 		t.Fatalf("%v %+v", err, got)
 	}

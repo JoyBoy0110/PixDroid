@@ -45,7 +45,7 @@ func (t *ReadEmailTool) Execute(ctx context.Context, args map[string]interface{}
 	acct := t.cfg.Email
 	t.cfg.RUnlock()
 	if !acct.Configured() {
-		return ErrorResult("No mail account is set up. Tell the user to add their email address and an app password in Preferences → You and accounts, and to switch IMAP on in their mail settings.")
+		return ErrorResult("No mail account is set up. Tell the user to connect Google (or add an email address and app password) in Preferences → You and accounts.")
 	}
 	if id, ok := toInt(args["id"]); ok && id > 0 {
 		f, err := mail.Get(acct, id)

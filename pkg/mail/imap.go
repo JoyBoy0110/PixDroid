@@ -60,14 +60,19 @@ func Recent(acct config.EmailConfig, opts ReadOptions) ([]Summary, error) {
 	if !acct.Configured() {
 		return nil, errors.New("no mail account is set up")
 	}
-	d := &net.Dialer{Timeout: 15 * time.Second}
-	conn, err := tls.DialWithDialer(d, "tcp", net.JoinHostPort(IMAPHost(acct.Host), "993"), &tls.Config{MinVersion: tls.VersionTLS12})
-	if err != nil {
-		return nil, fmt.Errorf("could not reach the mail server: %w", err)
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(45 * time.Second))
-	return recentOver(conn, acct.Username, acct.Password, opts, time.Now())
+	var out []Summary
+	err := withSecret(acct, func(a config.EmailConfig) error {
+		d := &net.Dialer{Timeout: 15 * time.Second}
+		conn, err := tls.DialWithDialer(d, "tcp", net.JoinHostPort(IMAPHost(a.Host), "993"), &tls.Config{MinVersion: tls.VersionTLS12})
+		if err != nil {
+			return fmt.Errorf("could not reach the mail server: %w", err)
+		}
+		defer conn.Close()
+		_ = conn.SetDeadline(time.Now().Add(45 * time.Second))
+		out, err = recentOver(conn, a, opts, time.Now())
+		return err
+	})
+	return out, err
 }
 
 type imapConn struct {
@@ -91,6 +96,13 @@ func (c *imapConn) run(cmd string) ([]string, error) {
 			return out, err
 		}
 		line = strings.TrimRight(line, "\r\n")
+		// We send no literals, so "+" is a refused XOAUTH2 login waiting for an empty line.
+		if line == "+" || strings.HasPrefix(line, "+ ") {
+			if _, err := io.WriteString(c.w, "\r\n"); err != nil {
+				return out, err
+			}
+			continue
+		}
 		// A literal "{n}" at the end means n raw bytes follow, then the rest of the line.
 		for {
 			i := strings.LastIndex(line, "{")
@@ -127,14 +139,14 @@ func quoteIMAP(s string) string {
 
 var reSearch = regexp.MustCompile(`^\* SEARCH ?(.*)$`)
 
-func recentOver(conn io.ReadWriter, user, pass string, opts ReadOptions, now time.Time) ([]Summary, error) {
+func recentOver(conn io.ReadWriter, acct config.EmailConfig, opts ReadOptions, now time.Time) ([]Summary, error) {
 	if opts.Days <= 0 {
 		opts.Days = 3
 	}
 	if opts.Limit <= 0 || opts.Limit > 30 {
 		opts.Limit = 15
 	}
-	c, err := openInbox(conn, user, pass, 1<<20)
+	c, err := openInbox(conn, acct, 1<<20)
 	if err != nil {
 		return nil, err
 	}
@@ -169,13 +181,17 @@ func recentOver(conn io.ReadWriter, user, pass string, opts ReadOptions, now tim
 	return out, nil
 }
 
-func openInbox(conn io.ReadWriter, user, pass string, maxLit int) (*imapConn, error) {
+func openInbox(conn io.ReadWriter, acct config.EmailConfig, maxLit int) (*imapConn, error) {
 	c := &imapConn{r: bufio.NewReader(conn), w: conn, maxLit: maxLit}
 	if _, err := c.r.ReadString('\n'); err != nil { // greeting
 		return nil, err
 	}
-	if _, err := c.run("LOGIN " + quoteIMAP(user) + " " + quoteIMAP(pass)); err != nil {
-		return nil, fmt.Errorf("the mail server refused the login (Gmail needs an app password and IMAP switched on): %w", err)
+	login := "LOGIN " + quoteIMAP(acct.Username) + " " + quoteIMAP(acct.Password)
+	if acct.Google {
+		login = "AUTHENTICATE XOAUTH2 " + xoauthB64(acct.Username, acct.Password)
+	}
+	if _, err := c.run(login); err != nil {
+		return nil, fmt.Errorf("%w (for Gmail: connect Google or use an app password, and switch IMAP on): %w", errLogin, err)
 	}
 	if _, err := c.run("EXAMINE INBOX"); err != nil {
 		return nil, err

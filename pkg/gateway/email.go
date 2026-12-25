@@ -15,13 +15,14 @@ type emailView struct {
 	Username   string `json:"username"`
 	From       string `json:"from"`
 	Configured bool   `json:"configured"`
+	Google     bool   `json:"google"`
 }
 
 func (s *Server) emailView() emailView {
 	s.cfg.RLock()
 	defer s.cfg.RUnlock()
 	e := s.cfg.Email
-	return emailView{Host: e.Host, Port: e.Port, Username: e.Username, From: e.From, Configured: e.Configured()}
+	return emailView{Host: e.Host, Port: e.Port, Username: e.Username, From: e.From, Configured: e.Configured(), Google: e.Google}
 }
 
 // GET /api/email → the saved mail account without its password.
@@ -46,9 +47,12 @@ func (s *Server) handlePutEmail(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "invalid port")
 		return
 	}
+	if in.Google {
+		in.Host, in.Port, in.Password = "smtp.gmail.com", 587, ""
+	}
 	s.cfg.Lock()
 	next := copyConfig(s.cfg)
-	if in.Password == "" {
+	if in.Password == "" && !in.Google {
 		in.Password = next.Email.Password
 	}
 	if in.Host != "" && in.Username == "" {

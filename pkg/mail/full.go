@@ -43,18 +43,23 @@ func Get(acct config.EmailConfig, uid int) (*Full, error) {
 	if !acct.Configured() {
 		return nil, errors.New("no mail account is set up")
 	}
-	d := &net.Dialer{Timeout: 15 * time.Second}
-	conn, err := tls.DialWithDialer(d, "tcp", net.JoinHostPort(IMAPHost(acct.Host), "993"), &tls.Config{MinVersion: tls.VersionTLS12})
-	if err != nil {
-		return nil, fmt.Errorf("could not reach the mail server: %w", err)
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(90 * time.Second))
-	return getOver(conn, acct.Username, acct.Password, uid)
+	var out *Full
+	err := withSecret(acct, func(a config.EmailConfig) error {
+		d := &net.Dialer{Timeout: 15 * time.Second}
+		conn, err := tls.DialWithDialer(d, "tcp", net.JoinHostPort(IMAPHost(a.Host), "993"), &tls.Config{MinVersion: tls.VersionTLS12})
+		if err != nil {
+			return fmt.Errorf("could not reach the mail server: %w", err)
+		}
+		defer conn.Close()
+		_ = conn.SetDeadline(time.Now().Add(90 * time.Second))
+		out, err = getOver(conn, a, uid)
+		return err
+	})
+	return out, err
 }
 
-func getOver(conn io.ReadWriter, user, pass string, uid int) (*Full, error) {
-	c, err := openInbox(conn, user, pass, maxMessage)
+func getOver(conn io.ReadWriter, acct config.EmailConfig, uid int) (*Full, error) {
+	c, err := openInbox(conn, acct, maxMessage)
 	if err != nil {
 		return nil, err
 	}

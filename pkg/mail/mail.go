@@ -73,7 +73,7 @@ func oneLine(s string) string {
 
 // Send delivers m through the configured account: implicit TLS on port 465, STARTTLS otherwise.
 func Send(cfg config.EmailConfig, m Message) error {
-	return send(cfg, m, false)
+	return withSecret(cfg, func(c config.EmailConfig) error { return send(c, m, false) })
 }
 
 // send is Send; plain skips TLS and login (for tests against a local fake server).
@@ -122,8 +122,12 @@ func send(cfg config.EmailConfig, m Message, plain bool) error {
 				return fmt.Errorf("secure connection failed: %w", err)
 			}
 		}
-		if err := c.Auth(smtp.PlainAuth("", cfg.Username, cfg.Password, cfg.Host)); err != nil {
-			return fmt.Errorf("the mail server refused the login (for Gmail use an app password): %w", err)
+		auth := smtp.PlainAuth("", cfg.Username, cfg.Password, cfg.Host)
+		if cfg.Google {
+			auth = xoauth{cfg.Username, cfg.Password}
+		}
+		if err := c.Auth(auth); err != nil {
+			return fmt.Errorf("%w (for Gmail: connect Google, or use an app password): %w", errLogin, err)
 		}
 	}
 	if err := c.Mail(from); err != nil {
