@@ -389,7 +389,8 @@ fun ChatScreen(
                             val msgs = uiState.messages
                             scope.launch {
                                 val log = if (includeDebug) runCatching { debugText() }.getOrNull() else null
-                                HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, msgs, log))
+                                val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+                                HandOff.share(context, HandOff.buildFeedbackText(reason, note, bad, msgs, log, version.orEmpty()))
                             }
                             badRated = null
                         }

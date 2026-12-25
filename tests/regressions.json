@@ -1338,5 +1338,14 @@
     "cause": "Nothing but the chat history told the next model or the user how far the work got.",
     "expect": "The next model gets a progress note; with no model left, the reply says what was and was not done.",
     "go_test": "TestModelFailureMidTaskReportsFromLedger"
+  },
+  {
+    "id": "report-shows-hidden-failures",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "Bad-answer report missed failures nobody noticed",
+    "cause": "The log was cut to its last 12000 characters, dropping crashes and the start of a task, and nothing listed errors.",
+    "expect": "Reports list failures and phone changes, keep whole turns and crash traces.",
+    "go_test": "TestBugReportListsHiddenFailures"
   }
 ]

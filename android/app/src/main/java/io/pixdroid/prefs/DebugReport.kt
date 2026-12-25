@@ -16,9 +16,9 @@ object DebugReport {
     suspend fun text(api: ConfigApiClient): String = buildString {
         append(crashBlock())
         appendLine("Backend log:")
-        appendLine(runCatching { api.getDebugText("log") }.getOrElse { "(backend not reachable: ${it.message})" }.takeLast(8_000))
+        appendLine(runCatching { api.getDebugText("log") }.getOrElse { "(backend not reachable: ${it.message})" })
         appendLine()
         appendLine("App events:")
-        append(AppLog.text().takeLast(4_000))
+        append(AppLog.text())
     }
 }

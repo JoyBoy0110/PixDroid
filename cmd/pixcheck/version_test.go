@@ -119,3 +119,16 @@ func TestOverlayReplyAndWakeFixes(t *testing.T) {
 		}
 	}
 }
+
+func TestBugReportListsHiddenFailures(t *testing.T) {
+	const dir = "../../android/feature/chat/src/main/java/io/pixdroid/feature/chat/"
+	for file, want := range map[string]string{"HandOff.kt": "ReportCheck.problems(log)", "ReportCheck.kt": "Check the skills you have available"} {
+		src, err := os.ReadFile(dir + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(src), want) {
+			t.Fatalf("%s lost %s", file, want)
+		}
+	}
+}

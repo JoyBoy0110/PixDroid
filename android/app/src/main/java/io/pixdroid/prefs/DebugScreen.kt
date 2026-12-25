@@ -88,7 +88,7 @@ fun DebugScreen(onBack: () -> Unit) {
         text = "Loading…"
         if (tab == "app") { text = io.pixdroid.AppLog.text(); return@LaunchedEffect }
         if (tab == "selftest") {
-            text = runCatching { SelfTest.format(SelfTest.run(context, api, controller)) }.getOrElse { "Self-test failed: ${it.message}" }
+            text = runCatching { SelfTest.format(SelfTest.run(context, api, controller), DebugReport.text(api)) }.getOrElse { "Self-test failed: ${it.message}" }
             return@LaunchedEffect
         }
         text = runCatching {

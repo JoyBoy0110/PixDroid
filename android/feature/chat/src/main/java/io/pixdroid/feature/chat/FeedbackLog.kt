@@ -89,6 +89,8 @@ object FeedbackLog {
                 appendLine("I asked: ${e.question.take(300)}")
                 appendLine("It answered: ${e.answer.take(300)}")
             }
+            appendLine()
+            appendLine(ReportCheck.FIXER_ASK)
         }.trim()
     }
 }

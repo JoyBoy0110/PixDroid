@@ -37,35 +37,63 @@ object HandOff {
         }
     }
 
-    private const val MAX_DEBUG = 12_000
+    private const val MAX_DEBUG = 30_000
+    private const val REPORT_MESSAGES = 6
 
     /** Report for a badly rated answer. [messages] is newest first; [answer] is the rated message. */
-    fun buildFeedbackText(reason: String, note: String, answer: ChatMessage, messages: List<ChatMessage>, debugLog: String? = null): String {
+    fun buildFeedbackText(
+        reason: String, note: String, answer: ChatMessage, messages: List<ChatMessage>,
+        debugLog: String? = null, version: String = ""
+    ): String {
         val idx = messages.indexOfFirst { it.id == answer.id }
         val question = if (idx >= 0) messages.drop(idx + 1).firstOrNull { it.sender == MessageSender.USER }?.content.orEmpty() else ""
+        val earlier = if (idx >= 0) messages.drop(idx + 1).take(REPORT_MESSAGES).reversed() else emptyList()
+        val log = debugLog.orEmpty()
         return buildString {
-            appendLine("I rated an answer from my phone assistant (PixDroid) as BAD. Please review it and tell me how to fix the assistant (prompt, tool use or code).")
+            appendLine("I rated an answer from my phone assistant (PixDroid) as BAD.")
+            if (version.isNotBlank()) appendLine("App version: $version")
+            ReportCheck.models(log).takeIf { it.isNotEmpty() }?.let { appendLine("Models asked: ${it.joinToString(", ")}") }
             appendLine("Problem: $reason")
             if (note.isNotBlank()) appendLine("My note: ${note.take(MAX_PER_MESSAGE)}")
             appendLine()
+            if (earlier.size > 1) {
+                appendLine("Conversation before the answer (oldest first):")
+                earlier.forEach { m ->
+                    val who = if (m.sender == MessageSender.USER) "Me" else "PixDroid"
+                    appendLine("$who: ${m.content.take(MAX_PER_MESSAGE)}")
+                }
+                appendLine()
+            }
             appendLine("What I asked:")
             appendLine(question.take(MAX_PER_MESSAGE))
             appendLine()
             appendLine("What it answered:")
             appendLine(answer.content.take(MAX_PER_MESSAGE * 2))
             appendLine()
+            section("Problems found automatically (all recorded turns)", ReportCheck.problems(log))
+            section("Changes made on the phone", ReportCheck.changes(log))
             if (answer.thoughts.isNotEmpty()) {
                 appendLine("Thought process (what the assistant did, in order${if (answer.thinkingMs > 0) ", %.1f s total".format(answer.thinkingMs / 1000f) else ""}):")
                 answer.thoughts.forEachIndexed { i, t -> appendLine("${i + 1}. $t") }
                 appendLine()
             }
-            if (!debugLog.isNullOrBlank()) {
-                appendLine("Debug log (newest part):")
-                appendLine(debugLog.takeLast(MAX_DEBUG))
+            if (log.isNotBlank()) {
+                appendLine("Debug log:")
+                appendLine(ReportCheck.trim(log, MAX_DEBUG))
+                appendLine()
+            } else {
+                appendLine("No debug log was attached, so hidden failures could not be checked.")
                 appendLine()
             }
-            append("Explain what went wrong and what to change. If it is a bug, say which part (Go backend tool, Android action or prompt).")
+            append(ReportCheck.FIXER_ASK)
         }
+    }
+
+    private fun StringBuilder.section(title: String, lines: List<String>) {
+        if (lines.isEmpty()) return
+        appendLine("$title:")
+        lines.forEach { appendLine("- $it") }
+        appendLine()
     }
 
     /** Opens the Claude app if installed, otherwise the system share sheet. */

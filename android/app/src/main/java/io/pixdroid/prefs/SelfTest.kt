@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import io.pixdroid.AppLog
 import io.pixdroid.assistant.DeviceController
 import io.pixdroid.backend.config.ConfigApiClient
+import io.pixdroid.feature.chat.ReportCheck
 import io.pixdroid.wake.VoskModelManager
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -160,12 +161,18 @@ object SelfTest {
         return out
     }
 
-    fun format(checks: List<Check>): String = buildString {
+    fun format(checks: List<Check>, log: String = ""): String = buildString {
         val bad = checks.count { !it.ok }
         appendLine("PixDroid self-test: ${checks.size - bad} ok, $bad need attention")
         for (c in checks) {
             appendLine("${if (c.ok) "[ok]  " else "[FAIL]"} ${c.name}: ${c.detail}")
             if (!c.ok && c.fix.isNotEmpty()) appendLine("        fix: ${c.fix}")
         }
+        val failures = ReportCheck.problems(log)
+        val changes = ReportCheck.changes(log).filter { "CHECK:" in it }
+        appendLine()
+        appendLine("Failures in the recorded log: ${if (failures.isEmpty()) "none" else ""}")
+        (failures + changes).forEach { appendLine("- $it") }
+        if (bad > 0 || failures.isNotEmpty() || changes.isNotEmpty()) appendLine("\n${ReportCheck.FIXER_ASK}")
     }
 }
