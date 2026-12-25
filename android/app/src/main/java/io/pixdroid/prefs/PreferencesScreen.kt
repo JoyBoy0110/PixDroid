@@ -188,7 +188,12 @@ fun PreferencesScreen(
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    PixScreen(title = when (section) { "display" -> "Display"; "chat" -> "Chat"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "features" -> "Features"; "defaults" -> "Defaults and storage"; "accounts" -> "You and accounts"; "permissions" -> "Permissions"; "developer" -> "Developer options"; else -> "Preferences" }, onBack = onBack) {
+    // The Termux build has no Google sign-in and needs the gateway address, so it stays open there.
+    val developer = remember {
+        io.pixdroid.BuildConfig.FLAVOR != "embedded" || io.pixdroid.account.isOwner(io.pixdroid.account.UserSpace.of(context).email())
+    }
+
+    PixScreen(title = when (section) { "display" -> "Display"; "chat" -> "Chat"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "features" -> "Features"; "defaults" -> "Defaults and storage"; "accounts" -> "You and accounts"; "permissions" -> "Permissions"; "developer" -> if (developer) "Developer options" else "App updates"; else -> "Preferences" }, onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
         if (section == null) {
@@ -208,7 +213,7 @@ fun PreferencesScreen(
             SettingsGroup {
                 SettingsRow(LucideR.drawable.lucide_ic_user, violet, "You and accounts", "Your name, Google account, email") { onOpenSection("accounts") }
                 SettingsRow(LucideR.drawable.lucide_ic_shield, violet, "Permissions", "What PixDroid may do, default assistant, assistant button", divider = true) { onOpenSection("permissions") }
-                SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFFC9D6F5), "Developer options", "Self-test, debug log, app updates", divider = true) { onOpenSection("developer") }
+                SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFFC9D6F5), if (developer) "Developer options" else "App updates", if (developer) "Self-test, debug log, app updates" else "Check for a new version", divider = true) { onOpenSection("developer") }
             }
         }
 
@@ -586,6 +591,7 @@ fun PreferencesScreen(
         if (section == "developer") {
         UpdateCard()
 
+        if (developer) {
         GlassCard("Daily brief pop-up") {
             Text("Shows the brief over the screen right now, the way it appears once a day. This test does not use up today's pop-up.", color = TextPrimary)
             Button(onClick = { io.pixdroid.brief.BriefPopup.show(context, force = true) }) { Text("Test daily brief overlay") }
@@ -597,6 +603,7 @@ fun PreferencesScreen(
             Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)
             Button(onClick = { DebugNav.startTab = "selftest"; onOpenDebug() }) { Text("Run self-test") }
             OutlinedButton(onClick = onOpenDebug) { Text("Open debug (logs)") }
+        }
         }
         }
 
