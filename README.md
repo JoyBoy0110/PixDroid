@@ -400,7 +400,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 4.1.1
 - **Next alarm says which app set it.** Android reports alarms from any app, so the brief and its widgets now name the app, and the brief card has a button to open it. An alarm from an app that is not a clock is no longer called yours.
 
-### 4.4.0
+### 4.3.0
 - **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
 - **Google Drive**: ask PixDroid to find a file, read it or save a new one.
 
