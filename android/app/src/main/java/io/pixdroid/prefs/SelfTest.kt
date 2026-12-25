@@ -120,6 +120,16 @@ object SelfTest {
             "Use a manual routine or the other conditions in Preferences > Assistant > Assistant modes"
         )
 
+        val shortcuts = context.getSystemService(android.content.pm.ShortcutManager::class.java)
+            ?.dynamicShortcuts.orEmpty().map { it.shortLabel.toString() }
+        out += Check(
+            "mode_shortcuts", shortcuts.isNotEmpty(), "shortcuts a routine can open: ${shortcuts.joinToString().ifEmpty { "none" }}",
+            "Reopen PixDroid"
+        )
+
+        val widgets = android.appwidget.AppWidgetManager.getInstance(context).installedProviders.count { it.provider.packageName == context.packageName }
+        out += Check("widgets", widgets >= 5, "home screen widgets offered: $widgets of 5", "Reinstall PixDroid")
+
         out += backendChecks(api)
         return out
     }

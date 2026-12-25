@@ -82,4 +82,6 @@
     <string name="widget_brief_desc">あいさつ、天気、次の予定</string>
     <string name="widget_weather_desc">現在の天気</string>
     <string name="widget_next_desc">次の予定、アラーム、リマインダー</string>
+    <string name="mode_shortcut_on">%1$sモード</string>
+    <string name="mode_shortcut_auto">自動モード</string>
 </resources>

@@ -44,3 +44,23 @@ func TestNoAssistantModeChangesNothing(t *testing.T) {
 		assert.Nil(t, tools.BlockedFrom(ctx), raw)
 	}
 }
+
+func TestWhichModeAnsweredWithoutLLM(t *testing.T) {
+	on := map[string]string{"assistant_mode": `{"name":"Workout"}`}
+	reply, ok := modeReply("en", on, "in what mode are you")
+	assert.True(t, ok)
+	assert.Contains(t, reply, "Workout")
+
+	for _, why := range []string{"off", "no_auto", "no_match"} {
+		reply, ok = modeReply("en", map[string]string{"assistant_mode": `{"name":"","why":"` + why + `"}`}, "What mode are you in?")
+		assert.True(t, ok, why)
+		assert.Contains(t, reply, "No assistant mode is on", why)
+	}
+
+	for _, text := range []string{"what mode is my phone on", "set the ringer to silent mode"} {
+		_, ok = modeReply("en", on, text)
+		assert.False(t, ok, text)
+	}
+	_, ok = modeReply("en", map[string]string{}, "what mode are you in")
+	assert.False(t, ok, "other channels send no mode")
+}

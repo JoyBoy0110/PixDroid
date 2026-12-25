@@ -68,6 +68,7 @@ fun ModesScreen(onBack: () -> Unit) {
     fun save(updated: List<Mode>) {
         modes = updated
         store.modes = updated
+        ModeShortcuts.publish(context)
         AssistantModeSource.refresh()
     }
 

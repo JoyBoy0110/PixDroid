@@ -46,14 +46,15 @@ data class Mode(
     )
 }
 
-/** Both start with automatic switching off, so nothing changes until the owner turns it on. */
+/** Both switch on automatically. Workout also needs a Samsung routine that opens its shortcut. */
 val DEFAULT_MODES = listOf(
     Mode(
         id = "driving",
         name = "Driving",
+        auto = true,
         rule = Rule(
-            conditions = listOf(Condition(ConditionType.SPEED_ABOVE, "10")),
-            anyGroup = listOf(Condition(ConditionType.CAR), Condition(ConditionType.BLUETOOTH, "car")),
+            matchAll = false,
+            conditions = listOf(Condition(ConditionType.CAR), Condition(ConditionType.BLUETOOTH, "car")),
         ),
         readAloud = true,
         screenFree = true,
@@ -62,8 +63,26 @@ val DEFAULT_MODES = listOf(
     Mode(
         id = "workout",
         name = "Workout",
+        auto = true,
         rule = Rule(conditions = listOf(Condition(ConditionType.SAMSUNG, "Exercise"))),
         tone = "Act as a professional fitness coach. Search for current guidance before advising, " +
             "then give structured, specific advice and point out risks to form and recovery.",
     ),
 )
+
+/** Saved modes still exactly as shipped before 4.0.3 get today's defaults; edited ones are kept. */
+fun upgradeModes(saved: List<Mode>): List<Mode> = saved.map { mode ->
+    val new = DEFAULT_MODES.find { it.id == mode.id } ?: return@map mode
+    val old = if (mode.id == "driving") {
+        new.copy(
+            auto = false,
+            rule = Rule(
+                conditions = listOf(Condition(ConditionType.SPEED_ABOVE, "10")),
+                anyGroup = listOf(Condition(ConditionType.CAR), Condition(ConditionType.BLUETOOTH, "car")),
+            ),
+        )
+    } else {
+        new.copy(auto = false)
+    }
+    if (mode == old) new else mode
+}

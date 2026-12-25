@@ -16,7 +16,7 @@ object AssistantModeSource {
         } catch (_: Exception) {
             null
         }
-        AssistantModeStatus.activeName.value = active?.mode?.name
+        AssistantModeStatus.activeName.value = active?.mode?.name?.ifEmpty { null }
         return active
     }
 

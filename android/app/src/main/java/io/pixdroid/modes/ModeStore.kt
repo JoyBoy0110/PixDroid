@@ -9,6 +9,16 @@ import kotlinx.serialization.json.Json
 class ModeStore(context: Context) {
     private val prefs = context.getSharedPreferences("assistant_modes", Context.MODE_PRIVATE)
 
+    init {
+        // Once only, so switching a mode's automatic off again is not undone.
+        if (!prefs.getBoolean(KEY_UPGRADED, false)) {
+            prefs.edit {
+                prefs.getString(KEY_MODES, null)?.let { putString(KEY_MODES, encode(upgradeModes(decode(it)))) }
+                putBoolean(KEY_UPGRADED, true)
+            }
+        }
+    }
+
     var modes: List<Mode>
         get() = decode(prefs.getString(KEY_MODES, null))
         set(value) = prefs.edit { putString(KEY_MODES, encode(value)) }
@@ -19,6 +29,7 @@ class ModeStore(context: Context) {
 
     companion object {
         private const val KEY_MODES = "modes"
+        private const val KEY_UPGRADED = "auto_default"
         private const val KEY_MANUAL = "manual"
         private val json = Json { ignoreUnknownKeys = true }
         private val serializer = ListSerializer(Mode.serializer())

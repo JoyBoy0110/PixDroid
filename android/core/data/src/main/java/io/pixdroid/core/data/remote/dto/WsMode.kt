@@ -12,4 +12,6 @@ data class WsMode(
     val off: List<String>? = null,
     val model: String? = null,
     val length: String? = null,
+    /** With an empty [name]: why no mode is on ("off", "no_auto", "no_match"). */
+    val why: String? = null,
 )

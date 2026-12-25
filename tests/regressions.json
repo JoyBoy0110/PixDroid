@@ -1419,5 +1419,32 @@
     "cause": "App events had no date and were never cut at an update.",
     "expect": "Events are dated and those before the last update are left out.",
     "go_test": "TestBugReportSkipsOlderVersions"
+  },
+  {
+    "id": "mode-question-made-up",
+    "version": "4.0.3",
+    "type": "fix",
+    "title": "\"What mode are you in\" got a made-up answer",
+    "cause": "With no mode on, the model was told nothing about modes.",
+    "expect": "Answered without the model: the mode, or why none is on.",
+    "go_test": "TestWhichModeAnsweredWithoutLLM"
+  },
+  {
+    "id": "mode-never-switches-on",
+    "version": "4.0.3",
+    "type": "fix",
+    "title": "Assistant modes never switched on by themselves",
+    "cause": "Automatic was off by default, Driving also needed GPS speed, and Workout needed a Samsung read that the phone refuses.",
+    "expect": "Modes are automatic by default and a Samsung routine can set one through a PixDroid shortcut.",
+    "selftest": "mode_shortcuts"
+  },
+  {
+    "id": "brief-widgets",
+    "version": "4.1.0",
+    "type": "feature",
+    "title": "New daily brief look and three widgets",
+    "cause": "The brief and widgets had one plain look and repeated boxes.",
+    "expect": "Five widgets are offered and the brief follows the appearance style and time of day.",
+    "selftest": "widgets"
   }
 ]

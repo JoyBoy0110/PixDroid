@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
@@ -18,6 +19,7 @@ type assistantMode struct {
 	Off        []string `json:"off,omitempty"`    // switched-off tool categories
 	Model      string   `json:"model,omitempty"`  // saved model to try first
 	Length     string   `json:"length,omitempty"` // "shorter", "longer" or ""
+	Why        string   `json:"why,omitempty"`    // with no Name: "off", "no_auto" or "no_match"
 }
 
 const (
@@ -36,6 +38,35 @@ func parseAssistantMode(metadata map[string]string) (assistantMode, bool) {
 	m.Name = clipRunes(strings.Join(strings.Fields(m.Name), " "), maxModeName)
 	m.Tone = clipRunes(strings.TrimSpace(m.Tone), maxModeTone)
 	return m, m.Name != ""
+}
+
+var modePhrases = []string{
+	"what mode are you", "which mode are you", "mode are you in", "what mode is on", "which mode is on",
+	"what is your mode", "what's your mode", "your current mode", "באיזה מוד", "איזה מוד", "באיזה מצב אתה",
+}
+
+// modeReply answers "what mode are you in" from what the app sent, with no LLM call: with no mode
+// on, the model is told nothing about modes and would make one up.
+func modeReply(locale string, metadata map[string]string, text string) (string, bool) {
+	var m assistantMode
+	t := strings.ToLower(strings.TrimSpace(text))
+	if len(strings.Fields(t)) > 9 || json.Unmarshal([]byte(metadata[modeMetadataKey]), &m) != nil {
+		return "", false
+	}
+	for _, p := range modePhrases {
+		if !strings.Contains(t, p) {
+			continue
+		}
+		if name, ok := parseAssistantMode(metadata); ok {
+			return i18n.Tf(locale, "agent.mode_on", name.Name), true
+		}
+		switch m.Why {
+		case "off", "no_auto", "no_match":
+			return i18n.T(locale, "agent.mode_none_"+m.Why), true
+		}
+		return "", false
+	}
+	return "", false
 }
 
 func clipRunes(s string, max int) string {

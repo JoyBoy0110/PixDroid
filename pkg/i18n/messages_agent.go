@@ -2,6 +2,10 @@ package i18n
 
 func init() {
 	register("en", map[string]string{
+		"agent.mode_on":                  "Mode on now: %s.",
+		"agent.mode_none_off":            "No assistant mode is on: you chose \"No mode\" in Preferences > Assistant > Assistant modes.",
+		"agent.mode_none_no_auto":        "No assistant mode is on: automatic switching is off for every mode. Turn it on in Preferences > Assistant > Assistant modes.",
+		"agent.mode_none_no_match":       "No assistant mode is on: no mode's conditions match right now.",
 		"agent.migration_notice":         "USER.md found. User management has migrated to a new format (users.json).\nAsk in chat to migrate, or update manually.\n\nFor manual update, create ~/.pixdroid/data/users.json in this format:\n```json\n{\n  \"users\": [{\n    \"name\": \"Your Name\",\n    \"channels\": { \"websocket\": [\"default\"] },\n    \"memo\": [\"Preferred language: English\"]\n  }]\n}\n```",
 		"agent.context_window_warning":   "⚠️ Context window exceeded. Compressing history and retrying...",
 		"agent.memory_threshold_warning": "⚠️ Memory threshold reached. Optimizing conversation history...",
@@ -24,6 +28,10 @@ func init() {
 	})
 
 	register("ja", map[string]string{
+		"agent.mode_on":                  "現在のモード: %s。",
+		"agent.mode_none_off":            "アシスタントモードはオフです。アシスタントモードの設定で「モードなし」が選ばれています。",
+		"agent.mode_none_no_auto":        "アシスタントモードはオフです。どのモードも自動切り替えが無効です。アシスタントモードの設定で有効にできます。",
+		"agent.mode_none_no_match":       "アシスタントモードはオフです。条件に一致するモードがありません。",
 		"agent.migration_notice":         "USER.md が見つかりました。ユーザー管理が新しい形式（users.json）に変わりました。\nチャットで移行を依頼するか、手動で更新してください。\n\n手動更新の場合、以下の形式で ~/.pixdroid/data/users.json を作成:\n```json\n{\n  \"users\": [{\n    \"name\": \"あなたの名前\",\n    \"channels\": { \"websocket\": [\"default\"] },\n    \"memo\": [\"Preferred language: Japanese\"]\n  }]\n}\n```",
 		"agent.context_window_warning":   "⚠️ コンテキストウィンドウの上限を超えました。履歴を圧縮してリトライしています...",
 		"agent.memory_threshold_warning": "⚠️ メモリしきい値に達しました。会話履歴を最適化しています...",

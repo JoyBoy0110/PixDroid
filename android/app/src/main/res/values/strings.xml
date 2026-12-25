@@ -82,4 +82,6 @@
     <string name="widget_brief_desc">Greeting, weather and what comes next</string>
     <string name="widget_weather_desc">The weather right now</string>
     <string name="widget_next_desc">Your next event, alarm or reminder</string>
+    <string name="mode_shortcut_on">%1$s mode</string>
+    <string name="mode_shortcut_auto">Automatic mode</string>
 </resources>

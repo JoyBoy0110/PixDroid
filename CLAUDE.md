@@ -11,6 +11,7 @@ Android AI assistant for my Galaxy S26 Ultra, a fork of ClawDroid. It replaces B
 - Releases go only through GitHub releases. Never send APK files in chat.
 - Save versions as git tags (current builds are 1.1 to 1.3, no major version yet).
 - Keep answers short and direct.
+- End every report with the skills you actually used. If none, leave the line out.
 
 ## Models and delegation
 You may delegate to subagents with a different model and effort when it helps. Assume I have budget unless I say otherwise.

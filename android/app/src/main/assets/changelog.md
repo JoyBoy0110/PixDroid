@@ -257,6 +257,17 @@
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
+### 4.1.0
+- **New daily brief.** Page, pop-up and widgets in a Now Brief style: your appearance style, tinted by the time of day. A summary sentence under the greeting; at night the alarm and tomorrow come first.
+- **Three new widgets.** A 4×2 brief, 2×2 weather and 2×2 next up.
+- **Tidier weather card.** Rain chance is part of the hourly forecast, the long list replaces the 7-day strip, and humidity and dew point, sun and moon, and air quality and pollen share a box.
+- **Test the pop-up** from the Daily brief settings.
+
+### 4.0.3
+- **"What mode are you in?"** is answered at once: the mode that is on, or why none is.
+- **Driving and Workout switch on automatically**. Android Auto, car mode or Bluetooth named "car" is enough for Driving; speed is no longer needed. Modes you edited stay as they were.
+- **Mode shortcuts**: a Samsung routine can open "Workout mode" and, when it ends, "Automatic mode" (app action on PixDroid). This is how Workout switches on, since Samsung does not let apps read its modes.
+
 ### 4.0.2
 - **Repeating meetings**: ask for "every Monday and Wednesday until 18.2" and PixDroid works out the dates itself, adding one event per date and reporting them in one line.
 - Fixed: long tasks are no longer cut off by PixDroid's own limit of 30 actions a minute.

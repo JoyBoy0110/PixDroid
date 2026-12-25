@@ -558,6 +558,11 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		}
 	}
 
+	if reply, handled := modeReply(locale, msg.Metadata, msg.Content); handled {
+		al.recordFast(msg, reply)
+		return reply, nil
+	}
+
 	// Send migration notice once on first message
 	al.migrationOnce.Do(func() {
 		if al.userStore != nil && al.userStore.NeedsMigration() {

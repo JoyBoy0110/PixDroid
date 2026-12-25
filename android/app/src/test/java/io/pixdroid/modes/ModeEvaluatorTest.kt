@@ -25,31 +25,37 @@ private class FakeSignals(
 }
 
 class ModeEvaluatorTest {
-    private val driving = DEFAULT_MODES.first().copy(auto = true)
+    private val driving = DEFAULT_MODES.first()
 
     private fun picks(s: Signals) = ModeEvaluator.pick(listOf(driving), ModeEvaluator.AUTO, s)?.name
 
     @Test
-    fun androidAutoAndMovingIsDriving() {
-        assertEquals("Driving", picks(FakeSignals(car = true, speed = 40.0)))
-    }
-
-    @Test
-    fun carBluetoothAndMovingIsDriving() {
-        assertEquals("Driving", picks(FakeSignals(bluetoothDevices = listOf("My Car Audio"), speed = 40.0)))
-    }
-
-    @Test
-    fun walkingSpeedOrNoFixIsNotDriving() {
-        assertNull(picks(FakeSignals(car = true, speed = 5.0)))
-        assertNull(picks(FakeSignals(car = true, speed = null)))
+    fun androidAutoOrCarBluetoothAloneIsDriving() {
+        assertEquals("Driving", picks(FakeSignals(car = true)))
+        assertEquals("Driving", picks(FakeSignals(bluetoothDevices = listOf("My Car Audio"))))
+        assertNull(picks(FakeSignals(speed = 80.0)))
     }
 
     @Test
     fun speedIsNotReadWhenTheRestAlreadyFails() {
         val s = FakeSignals(speed = 80.0)
-        assertNull(picks(s))
+        val rule = Rule(conditions = listOf(Condition(ConditionType.SPEED_ABOVE, "10"), Condition(ConditionType.CAR)))
+        assertFalse(ModeEvaluator.matches(rule, s))
         assertEquals(0, s.speedReads)
+    }
+
+    @Test
+    fun untouchedOldDefaultsSwitchToAutomaticAndEditedOnesStay() {
+        val oldWorkout = DEFAULT_MODES[1].copy(auto = false)
+        val edited = DEFAULT_MODES[0].copy(auto = false, tone = "mine")
+        assertEquals(listOf(edited, DEFAULT_MODES[1]), upgradeModes(listOf(edited, oldWorkout)))
+    }
+
+    @Test
+    fun saysWhyNoModeIsOn() {
+        assertEquals("off", ModeEvaluator.whyNone(DEFAULT_MODES, ModeEvaluator.OFF))
+        assertEquals("no_auto", ModeEvaluator.whyNone(emptyList(), ModeEvaluator.AUTO))
+        assertEquals("no_match", ModeEvaluator.whyNone(DEFAULT_MODES, ModeEvaluator.AUTO))
     }
 
     @Test

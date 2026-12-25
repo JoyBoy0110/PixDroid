@@ -72,6 +72,14 @@
             android:theme="@style/Theme.PixDroid" />
 
         <!-- Share a ticket or screenshot to PixDroid and it adds the event to the calendar. -->
+        <!-- Mode shortcuts, exported so Samsung routines can open them. -->
+        <activity
+            android:name=".modes.ModeShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <activity
             android:name=".assistant.ShareImageActivity"
             android:exported="true"

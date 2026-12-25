@@ -107,7 +107,7 @@ class PhoneSignals(private val context: Context) : Signals {
                     "${r.size} routines, running: ${r.filter { it.second }.joinToString { it.first }.ifEmpty { "none" }}"
                 }
             },
-            { "cannot read routines (${it.javaClass.simpleName})" },
+            { "cannot read routines (${it.javaClass.simpleName}: ${it.message.orEmpty().take(300)})" },
         )
         return "$list; mode notification: $note"
     }

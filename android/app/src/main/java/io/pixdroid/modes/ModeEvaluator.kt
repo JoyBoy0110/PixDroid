@@ -65,6 +65,12 @@ object ModeEvaluator {
         else -> modes.firstOrNull { it.id == manual }
     }
 
+    fun whyNone(modes: List<Mode>, manual: String): String = when {
+        manual == OFF -> "off"
+        manual == AUTO && modes.none { it.auto } -> "no_auto"
+        else -> "no_match"
+    }
+
     const val AUTO = "auto"
     const val OFF = "off"
 }

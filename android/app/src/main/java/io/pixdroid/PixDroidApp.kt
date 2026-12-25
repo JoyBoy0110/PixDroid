@@ -41,6 +41,8 @@ class PixDroidApp : Application() {
 
         io.pixdroid.core.data.remote.AssistantModeSource.provider = { io.pixdroid.modes.ModeEngine.active(this) }
 
+        io.pixdroid.modes.ModeShortcuts.publish(this)
+
         io.pixdroid.core.domain.AssistantModeStatus.readAloud =
             { io.pixdroid.core.data.remote.AssistantModeSource.readAloud() }
 
