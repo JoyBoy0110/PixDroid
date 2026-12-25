@@ -186,6 +186,9 @@ class AssistantManager(
                 _state.update { it.copy(statusText = label) }
             }
         }
+        val partialCollectorJob = launch {
+            connection.partialText.collect { text -> _state.update { it.copy(partialText = text) } }
+        }
         val thoughtCollectorJob = launch {
             connection.thoughts.collect { steps -> _state.update { it.copy(thoughts = steps) } }
         }
@@ -267,6 +270,7 @@ class AssistantManager(
             messageCollectorJob.cancel()
             statusCollectorJob.cancel()
             thoughtCollectorJob.cancel()
+            partialCollectorJob.cancel()
             speechQueue.close()
         }
     }
@@ -315,6 +319,8 @@ class AssistantManager(
             }
         }
         val stepsJob = launch { connection.thoughts.collect { heartbeat.trySend(Unit) } }
+        // A long reply that is still streaming is not a silent backend.
+        val partialJob = launch { connection.partialText.collect { if (it.isNotEmpty()) heartbeat.trySend(Unit) } }
 
         try {
             _state.update { it.copy(phase = VoicePhase.THINKING, statusText = null) }
@@ -356,6 +362,7 @@ class AssistantManager(
         } finally {
             statusJob.cancel()
             stepsJob.cancel()
+            partialJob.cancel()
         }
     }
 

@@ -61,6 +61,7 @@ private val ErrorColor = Color(0xFFEF4444)
 internal fun panelMessages(state: VoiceModeState): List<ChatTurn> {
     val out = state.chatHistory.toMutableList()
     if (state.phase == VoicePhase.LISTENING && state.recognizedText.isNotBlank()) out += ChatTurn("user", state.recognizedText)
+    if (state.partialText.isNotBlank()) out += ChatTurn("assistant", state.partialText)
     return out
 }
 

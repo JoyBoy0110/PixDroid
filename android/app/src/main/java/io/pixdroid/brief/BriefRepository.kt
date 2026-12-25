@@ -88,7 +88,8 @@ val BRIEF_CARDS = listOf(
 
 object BriefRepository {
     private const val PREFS = "pix_brief"
-    private const val CACHE_MS = 30 * 60_000L
+    // Longer than the widgets' 30-minute update, so most updates reuse it.
+    private const val CACHE_MS = 55 * 60_000L
     // Raise when the forecast request asks for more fields, so an older saved answer is not reused.
     private const val FORECAST_VERSION = 2
 
@@ -165,6 +166,8 @@ object BriefRepository {
     }
 
     // ── Weather (Open-Meteo, no key) ───────────────────────────────────────
+    // Locked: several widgets load at once, and only the first should ask the network.
+    @Synchronized
     private fun weatherFor(context: Context, now: LocalDateTime, force: Boolean, parts: Set<String>): Pair<WeatherBrief?, String?> {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val loc = lastLocation(context)
@@ -172,10 +175,12 @@ object BriefRepository {
         val lon = loc?.longitude ?: sp.getString("lon", null)?.toDoubleOrNull()
         if (lat == null || lon == null) return null to "Allow location to see the weather."
         sp.edit().putString("lat", lat.toString()).putString("lon", lon.toString()).apply()
-        val place = (if (loc != null) placeName(context, lat, lon) else null) ?: sp.getString("place", null) ?: "Your location"
-        sp.edit().putString("place", place).apply()
-
         val ll = "%.2f,%.2f".format(Locale.US, lat, lon)
+        // The place name is looked up again only after moving.
+        val saved = sp.getString("place", null).takeIf { sp.getString("place_ll", "") == ll }
+        val found = saved ?: if (loc != null) placeName(context, lat, lon) else null
+        if (found != null && saved == null) sp.edit().putString("place", found).putString("place_ll", ll).apply()
+        val place = found ?: sp.getString("place", null) ?: "Your location"
         val cached = sp.getString("json", null)?.takeIf { sp.getInt("json_v", 0) == FORECAST_VERSION }
         val at = sp.getLong("json_at", 0L)
         val near = sp.getString("json_ll", "") == ll
@@ -229,7 +234,7 @@ object BriefRepository {
         }
         if ("moon" in parts) {
             val offset = java.time.ZoneId.systemDefault().rules.getOffset(java.time.Instant.now()).id.let { if (it == "Z") "+00:00" else it }
-            fetchText("moon:%.2f,%.2f:${now.toLocalDate()}",
+            fetchText("moon:%.2f,%.2f:".format(Locale.US, lat, lon) + now.toLocalDate(),
                 "https://api.met.no/weatherapi/sunrise/3.0/moon?lat=${"%.4f".format(Locale.US, lat)}&lon=${"%.4f".format(Locale.US, lon)}&date=${now.toLocalDate()}&offset=${java.net.URLEncoder.encode(offset, "UTF-8")}",
                 mapOf("User-Agent" to "PixDroid github.com/PixonLabs/PixDroid"))
                 ?.let { ex = ex.plus(parseMoon(it)) }

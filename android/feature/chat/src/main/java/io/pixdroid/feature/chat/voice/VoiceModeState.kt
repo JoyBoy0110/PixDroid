@@ -16,5 +16,7 @@ data class VoiceModeState(
     val amplitudeNormalized: Float = 0f,
     val isCameraActive: Boolean = false,
     val isScreenCaptureActive: Boolean = false,
-    val chatHistory: List<ChatTurn> = emptyList()
+    val chatHistory: List<ChatTurn> = emptyList(),
+    /** The reply so far, while it streams in. */
+    val partialText: String = ""
 )

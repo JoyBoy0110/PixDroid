@@ -61,8 +61,10 @@ class ChatViewModel(
         }
 
         viewModelScope.launch {
+            // Each update re-parses the whole reply, so pieces that arrive close together are drawn at once (a StateFlow drops the ones in between).
             observeStreaming().collect { text ->
                 _uiState.update { it.copy(streamingText = text) }
+                if (text.isNotEmpty()) delay(STREAM_FRAME_MS)
             }
         }
 
@@ -111,7 +113,7 @@ class ChatViewModel(
                     val elapsed = (System.currentTimeMillis() - start).coerceAtLeast(0)
                     _uiState.update { it.copy(waitingMs = elapsed) }
                     if (elapsed > GIVE_UP_MS) break
-                    delay(100)
+                    delay(1000)
                 }
                 _uiState.update { it.copy(waitingMs = null) }
             }
@@ -212,6 +214,7 @@ class ChatViewModel(
 
     private companion object {
         const val GIVE_UP_MS = 2 * 60_000L
+        const val STREAM_FRAME_MS = 120L
     }
 
     override fun onCleared() {

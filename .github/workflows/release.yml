@@ -102,7 +102,8 @@ jobs:
           go-version-file: go.mod
 
       - name: Build Go binaries for Android
-        run: make build-android
+        # Phones are arm64; the APK drops other ABIs' libraries, so only this one has a backend.
+        run: make build-android-arm64
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -129,35 +130,15 @@ jobs:
           printf 'storeFile=release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
 
-      - name: Build release APKs
+      - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleEmbeddedRelease -PenableAbiSplit
+        run: ./gradlew assembleEmbeddedRelease
 
-      - name: Build release AAB
-        working-directory: android
-        run: ./gradlew bundleEmbeddedRelease
-
-      - name: Upload APKs to release
+      - name: Upload APK to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         working-directory: android/app/build/outputs/apk/embedded/release
         run: |
-          mv app-embedded-arm64-v8a-release.apk     pixdroid-"$RELEASE_TAG"-arm64-v8a.apk
-          mv app-embedded-armeabi-v7a-release.apk    pixdroid-"$RELEASE_TAG"-armeabi-v7a.apk
-          mv app-embedded-x86_64-release.apk         pixdroid-"$RELEASE_TAG"-x86_64.apk
-          mv app-embedded-universal-release.apk      pixdroid-"$RELEASE_TAG"-universal.apk
-          gh release upload "$RELEASE_TAG" \
-            pixdroid-"$RELEASE_TAG"-arm64-v8a.apk \
-            pixdroid-"$RELEASE_TAG"-armeabi-v7a.apk \
-            pixdroid-"$RELEASE_TAG"-x86_64.apk \
-            pixdroid-"$RELEASE_TAG"-universal.apk
-
-      - name: Upload AAB to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        working-directory: android/app/build/outputs/bundle/embeddedRelease
-        run: |
-          mv app-embedded-release.aab pixdroid-"$RELEASE_TAG".aab
-          gh release upload "$RELEASE_TAG" pixdroid-"$RELEASE_TAG".aab
+          mv app-embedded-release.apk pixdroid-"$RELEASE_TAG"-arm64-v8a.apk
+          gh release upload "$RELEASE_TAG" pixdroid-"$RELEASE_TAG"-arm64-v8a.apk

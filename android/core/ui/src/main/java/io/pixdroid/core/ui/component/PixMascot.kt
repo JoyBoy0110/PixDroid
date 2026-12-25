@@ -10,6 +10,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -50,11 +52,19 @@ fun PixMascot(
     wakeUp: Boolean = false,
 ) {
     // One clock for every expression; each loops in LOOP_S seconds. Read only while drawing.
-    val clock = if (animated) {
-        rememberInfiniteTransition(label = "pix").animateFloat(
+    // At rest it is on screen for minutes, so the idle face ticks slowly instead of at the display's rate.
+    val clock = when {
+        !animated -> null
+        mood == PixMood.Idle -> produceState(0f) {
+            while (true) {
+                delay(IDLE_FRAME_MS)
+                value = (value + IDLE_FRAME_MS / 1000f) % LOOP_S
+            }
+        }
+        else -> rememberInfiniteTransition(label = "pix").animateFloat(
             0f, LOOP_S, infiniteRepeatable(tween((LOOP_S * 1000).toInt(), easing = LinearEasing)), label = "clock",
         )
-    } else null
+    }
     val wake = remember { Animatable(if (wakeUp && animated) 0f else WAKE_S) }
     LaunchedEffect(Unit) { wake.animateTo(WAKE_S, tween((WAKE_S * 1000).toInt(), easing = LinearEasing)) }
 
@@ -93,6 +103,8 @@ fun DrawScope.drawPixMascot(
         }
     }
 }
+
+private const val IDLE_FRAME_MS = 66L
 
 private val INK = Color(0xFF0B1030)
 

@@ -2,10 +2,11 @@
 <!-- API keys and other accounts' data stay out of Android's cloud backup and device transfer. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path=".pixdroid/config.json" />
+        <exclude domain="file" path=".pixdroid" />
         <exclude domain="root" path="spaces" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="file" path=".pixdroid" />
         <exclude domain="root" path="spaces" />
     </device-transfer>
 </data-extraction-rules>

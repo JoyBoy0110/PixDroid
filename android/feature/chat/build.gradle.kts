@@ -34,7 +34,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.icons.extended)
     implementation(libs.icons.lucide)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

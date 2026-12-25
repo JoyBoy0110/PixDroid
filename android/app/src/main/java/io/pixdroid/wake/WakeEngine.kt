@@ -322,7 +322,7 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
         val first = texts.firstOrNull { it.isNotBlank() }
         if (first != null && now - lastLog > 1500) {
             lastLog = now
-            io.pixdroid.AppLog.add("wake", "heard \"${first.take(60)}\" (no match for $names)")
+            io.pixdroid.AppLog.add("wake", "heard ${first.split(' ').size} word(s), no match for $names")
         }
     }
 

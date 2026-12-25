@@ -185,6 +185,12 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
             return START_NOT_STICKY
         }
 
+        // Asked again while already on screen: listen, without a second window or set of collectors.
+        if (overlayView != null) {
+            if (intent?.getBooleanExtra(EXTRA_LISTEN, true) != false) assistantManager.requestListen()
+            return START_NOT_STICKY
+        }
+
         // Resolve wsUrl from the main WebSocketClient
         val mainWsClient: WebSocketClient by inject()
         connection.connect(mainWsClient.wsUrl)
@@ -210,7 +216,8 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                 if (s.recognizedText.isNotBlank() && s.recognizedText != lastHeard) {
                     lastHeard = s.recognizedText
                     if (s.phase != io.pixdroid.core.domain.model.VoicePhase.LISTENING) {
-                        io.pixdroid.AppLog.add("assist", "heard: \"${s.recognizedText.take(120)}\"")
+                        // Not the words themselves: this log goes into shared debug reports.
+                        io.pixdroid.AppLog.add("assist", "heard ${s.recognizedText.length} characters")
                     }
                 }
                 if (s.errorMessage != null && s.errorMessage != lastError) {

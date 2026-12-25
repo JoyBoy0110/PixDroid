@@ -12,6 +12,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -63,8 +65,13 @@ fun SiriGlow(intensity: Float, modifier: Modifier = Modifier) {
 /** Slow, subtle version for screen backgrounds. */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "aurora")
-    val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(26000, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    // It drifts too slowly to need the screen's full frame rate, which would keep the display awake for nothing.
+    val t by produceState(0f) {
+        while (true) {
+            delay(100)
+            value = (value + 100f / 26000f) % 1f
+        }
+    }
     Canvas(modifier.fillMaxSize()) {
         GLOW.forEachIndexed { i, c ->
             val a = (t + i * 0.25f) * 2f * PI.toFloat() // whole-number frequencies below keep the loop seamless

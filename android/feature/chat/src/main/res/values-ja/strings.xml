@@ -50,7 +50,7 @@
     <string name="suggest_alarm">7時にアラームをセットして</string>
     <string name="suggest_remember">短い答えが好きだと覚えて</string>
     <string name="chat_thinking">考え中…</string>
-    <string name="chat_thinking_timer">%1$s · %2$.1f秒</string>
+    <string name="chat_thinking_timer">%1$s · %2$.0f秒</string>
     <string name="chat_answered_in">%1$.1f秒で回答</string>
     <string name="chat_ask_claude">困ったら Claude に聞く</string>
     <string name="suggest_daily_review">今日のレビューをお願い</string>

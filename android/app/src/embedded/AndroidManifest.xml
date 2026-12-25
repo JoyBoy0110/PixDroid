@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- The backend runs inside this app, so no other app may put words in the assistant's mouth.
+             Termux runs it as another app and needs the receiver open. -->
+        <receiver
+            android:name=".receiver.AgentMessageReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
+    </application>
+</manifest>
