@@ -7,7 +7,8 @@ object ReportCheck {
         "and which part it is in (Go backend, Android app or prompt). Check the skills you have available and use " +
         "whichever fit the problem and the code. Suggest the fixes before changing code, and add a regression test for each."
 
-    private val LINE = Regex("""^(\d\d:\d\d:\d\d)\.\d+ (\S+) +(.*)$""")
+    // App lines carry a date ("MM-dd "); backend lines and app lines stored by older versions do not.
+    private val LINE = Regex("""^((?:\d\d-\d\d )?\d\d:\d\d:\d\d)\.\d+ (\S+) +(.*)$""")
     private val CHANGE = Regex("""action:((?:create|add|update|delete|send|move)\w*)""")
     private val ID = Regex("""(?:event_id:|\(ID: )(\d+)""")
     private const val MAX_PROBLEMS = 25
@@ -20,10 +21,18 @@ object ReportCheck {
         else -> "failed" in msg
     }
 
+    /** Drops the app events recorded before the last app update: an older version's failures may be fixed. */
+    private fun sinceUpdate(log: String): List<String> {
+        val lines = log.lines()
+        val app = lines.indexOf("App events:")
+        val update = lines.indexOfLast { "MY_PACKAGE_REPLACED" in it }
+        return if (app < 0 || update <= app) lines else lines.subList(0, app) + lines.subList(update, lines.size)
+    }
+
     /** One line per distinct problem, with how often it happened. */
     fun problems(log: String): List<String> {
         val found = LinkedHashMap<String, Pair<String, Int>>()
-        for (line in log.lineSequence()) {
+        for (line in sinceUpdate(log)) {
             val (time, kind, msg) = LINE.find(line)?.destructured ?: continue
             if (!isProblem(kind, msg)) continue
             val key = kind + msg.replace(Regex("\\d+"), "#")

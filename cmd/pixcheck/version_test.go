@@ -132,3 +132,21 @@ func TestBugReportListsHiddenFailures(t *testing.T) {
 		}
 	}
 }
+
+// App events carry a date, and a report skips those recorded before the last app update.
+func TestBugReportSkipsOlderVersions(t *testing.T) {
+	const dir = "../../android/"
+	for file, want := range map[string]string{
+		"app/src/main/java/io/pixdroid/AppLog.kt":                            `"MM-dd HH:mm:ss.SSS"`,
+		"feature/chat/src/main/java/io/pixdroid/feature/chat/ReportCheck.kt": `"MY_PACKAGE_REPLACED" in it`,
+		"app/src/main/java/io/pixdroid/reminders/ReminderScheduler.kt":       `"re-arming reminders after ${intent.action}"`,
+	} {
+		src, err := os.ReadFile(dir + file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(src), want) {
+			t.Fatalf("%s lost %s", file, want)
+		}
+	}
+}

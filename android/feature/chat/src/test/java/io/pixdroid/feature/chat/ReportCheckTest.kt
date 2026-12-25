@@ -27,6 +27,22 @@ class ReportCheckTest {
     }
 
     @Test
+    fun `app events from before the last update are not problems`() {
+        val dated = """
+            09:00:00.000 error   backend broke
+            App events:
+            08:00:00.000 mail    old undated failed
+            12-24 10:00:00.000 mail    old failed
+            12-25 09:00:00.000 reminder re-arming reminders after android.intent.action.MY_PACKAGE_REPLACED
+            12-25 09:05:00.000 wake    listener failed
+        """.trimIndent()
+        assertEquals(
+            listOf("09:00:00 error: backend broke", "12-25 09:05:00 wake: listener failed"),
+            ReportCheck.problems(dated),
+        )
+    }
+
+    @Test
     fun `trim keeps crashes and whole turns and drops wake noise`() {
         val old = "09:00:00.000 turn    user=\"old\"\n" + "09:00:01.000 reply   x\n".repeat(200)
         val text = ReportCheck.trim("=== APP CRASHES ===\nboom\n=== END CRASHES ===\n$old$log", 2000)

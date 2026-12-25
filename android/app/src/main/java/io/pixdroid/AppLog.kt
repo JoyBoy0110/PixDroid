@@ -13,7 +13,7 @@ import java.util.Locale
 object AppLog {
     private const val MAX = 300
     private val lines = ArrayDeque<String>()
-    private val fmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    private val fmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
     @Volatile private var file: File? = null
     @Volatile var enabled: Boolean = true
 
