@@ -263,10 +263,11 @@ func (m *Manager) run(ctx context.Context, attempt func(entry) (*LLMResponse, bo
 		for i, e := range list {
 			resp, shown, err := attempt(e)
 			if err == nil && !shown && isEmptyReply(resp) && i < len(list)-1 && ctx.Err() == nil {
-				err = errEmptyReply
+				err = fmt.Errorf("%w (finish reason %q)", errEmptyReply, resp.FinishReason)
 			}
 			if err == nil {
 				m.clearCooldown(e.name)
+				debuglog.Default.Addf("model", "answered by %s", e.name)
 				return resp, nil
 			}
 			lastErr = err

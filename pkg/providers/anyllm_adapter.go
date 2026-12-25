@@ -204,6 +204,11 @@ func (a *AnyLLMAdapter) ChatStream(ctx context.Context, messages []Message, tool
 		}
 	default:
 	}
+	// Some providers close the stream on cancel without an error: an unfinished reply is not an answer,
+	// and the stall guard needs the error to ask again.
+	if ctx.Err() != nil && resp.FinishReason == "" {
+		return nil, ctx.Err()
+	}
 
 	resp.Content = content.String()
 	for _, c := range calls {

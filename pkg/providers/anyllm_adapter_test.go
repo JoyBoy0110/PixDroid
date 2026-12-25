@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	anyllm "github.com/mozilla-ai/any-llm-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -142,4 +144,39 @@ func TestResolveModelBareVendorNames(t *testing.T) {
 	if got, _ := resolveModel("mystery-model", ""); got != "" {
 		t.Errorf("unknown names must stay undetermined, got %q", got)
 	}
+}
+
+// silentOnCancel closes its first stream on cancel without an error, as the gemini provider can.
+type silentOnCancel struct {
+	anyllm.Provider
+	calls int
+}
+
+func (p *silentOnCancel) CompletionStream(ctx context.Context, _ anyllm.CompletionParams) (<-chan anyllm.ChatCompletionChunk, <-chan error) {
+	p.calls++
+	first := p.calls == 1
+	chunks, errs := make(chan anyllm.ChatCompletionChunk, 1), make(chan error, 1)
+	go func() {
+		defer close(errs)
+		defer close(chunks)
+		if first {
+			<-ctx.Done()
+			return
+		}
+		chunks <- anyllm.ChatCompletionChunk{Choices: []anyllm.ChunkChoice{{
+			Delta: anyllm.ChunkDelta{Content: "second"}, FinishReason: "stop"}}}
+	}()
+	return chunks, errs
+}
+
+func TestCancelledStreamIsAnErrorSoTheStallIsRetried(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := (&AnyLLMAdapter{provider: &silentOnCancel{}}).ChatStream(ctx, nil, nil, "m", nil, nil)
+	require.ErrorIs(t, err, context.Canceled)
+
+	g := Guard(&AnyLLMAdapter{provider: &silentOnCancel{}}, 20*time.Millisecond).(StreamingProvider)
+	resp, err := g.ChatStream(context.Background(), nil, nil, "m", nil, func(string) {})
+	require.NoError(t, err)
+	assert.Equal(t, "second", resp.Content)
 }

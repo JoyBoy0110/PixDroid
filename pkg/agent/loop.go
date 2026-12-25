@@ -1660,6 +1660,9 @@ func formatToolsForLog(tools []providers.ToolDefinition) string {
 	return result
 }
 
+// summaryMaxTokens leaves room for thinking models, which spend the cap on thinking and return nothing.
+const summaryMaxTokens = 4096
+
 // summarizeSession summarizes the conversation history for a session.
 func (al *AgentLoop) summarizeSession(sessionKey string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
@@ -1715,7 +1718,7 @@ func (al *AgentLoop) summarizeSession(sessionKey string) {
 		// Merge them
 		mergePrompt := fmt.Sprintf("Merge these two conversation summaries into one cohesive summary:\n\n1: %s\n\n2: %s", s1, s2)
 		resp, err := al.provider.Chat(ctx, []providers.Message{{Role: "user", Content: mergePrompt}}, nil, al.model, map[string]interface{}{
-			"max_tokens": 1024,
+			"max_tokens": summaryMaxTokens,
 		})
 		if err == nil {
 			finalSummary = resp.Content
@@ -1760,7 +1763,7 @@ func (al *AgentLoop) summarizeBatch(ctx context.Context, batch []providers.Messa
 	}
 
 	response, err := al.provider.Chat(ctx, []providers.Message{{Role: "user", Content: prompt}}, nil, al.model, map[string]interface{}{
-		"max_tokens": 1024,
+		"max_tokens": summaryMaxTokens,
 	})
 	if err != nil {
 		return "", err
