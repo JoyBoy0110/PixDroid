@@ -926,7 +926,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 		// Build tool definitions
 		providerToolDefs := al.modeToolDefs(ctx)
-		if isDailyReview(opts) {
+		allToolDefs := providerToolDefs
+		if !isDailyReview(opts) {
+			providerToolDefs = focusToolGroups(messages, providerToolDefs)
+		} else {
 			// The briefing only reads calendar, notifications, location, music, weather and reminders. Offering
 			// all ~18 tools with the full phone schema made small plans answer 413 and the report came out empty.
 			if at, ok := al.androidTool(); ok {
@@ -934,6 +937,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 			providerToolDefs = al.tools.ToProviderDefs()
 			providerToolDefs = keepTools(providerToolDefs, "android", "weather", "memory")
+			allToolDefs = providerToolDefs
 		}
 		debuglog.Default.Addf("offer", "iter=%d model=%s msgs=%d tools=%s android=%s",
 			iteration, al.model, len(messages), toolDefNames(providerToolDefs), al.androidOffer())
@@ -988,6 +992,13 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			// The caller's ctx.Err() check (line ~530) will handle the cancel gracefully.
 			if ctx.Err() != nil {
 				break
+			}
+
+			// The model called a tool that was left out to save tokens: offer everything, once.
+			if len(providerToolDefs) < len(allToolDefs) && calledUnofferedTool(errMsg) {
+				providerToolDefs = allToolDefs
+				retry--
+				continue
 			}
 
 			// Check for context window errors (provider specific, but usually contain "token" or "invalid")
@@ -1757,14 +1768,8 @@ func (al *AgentLoop) focusAndroidTools(messages []providers.Message, used map[st
 	if !ok {
 		return
 	}
-	var recent []string
-	for i := len(messages) - 1; i >= 0 && len(recent) < 2; i-- {
-		if messages[i].Role == "user" && messages[i].Content != "" {
-			recent = append(recent, messages[i].Content)
-		}
-	}
 	set := map[string]bool{}
-	for _, text := range recent {
+	for _, text := range recentUserTexts(messages) {
 		for _, c := range tools.ClassifyAndroidCategories(text) {
 			set[c] = true
 		}
@@ -1781,6 +1786,43 @@ func (al *AgentLoop) focusAndroidTools(messages []providers.Message, used map[st
 		cats = append(cats, c)
 	}
 	at.SetFocus(cats)
+}
+
+// recentUserTexts are the latest user messages, which decide what a request is offered.
+func recentUserTexts(messages []providers.Message) []string {
+	var recent []string
+	for i := len(messages) - 1; i >= 0 && len(recent) < 2; i-- {
+		if messages[i].Role == "user" && messages[i].Content != "" {
+			recent = append(recent, messages[i].Content)
+		}
+	}
+	return recent
+}
+
+// focusToolGroups drops the optional tools this request has no use for. The input is not modified.
+func focusToolGroups(messages []providers.Message, defs []providers.ToolDefinition) []providers.ToolDefinition {
+	used := map[string]bool{}
+	for _, m := range messages {
+		for _, tc := range m.ToolCalls {
+			if tc.Function != nil {
+				used[tc.Function.Name] = true
+			}
+			used[tc.Name] = true
+		}
+	}
+	unwanted := tools.UnwantedTools(recentUserTexts(messages), used)
+	out := make([]providers.ToolDefinition, 0, len(defs))
+	for _, d := range defs {
+		if !unwanted[d.Function.Name] {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// calledUnofferedTool reports a provider rejecting a call to a tool that was not in the request.
+func calledUnofferedTool(errMsg string) bool {
+	return strings.Contains(errMsg, "tool_use_failed") || strings.Contains(errMsg, "was not in request.tools")
 }
 
 // prefetchParallel runs tool calls concurrently when the response contains several

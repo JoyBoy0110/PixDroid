@@ -24,6 +24,42 @@ var categoryKeywords = map[string][]string{
 	"intent":         {"intent", "share", "שתף"},
 }
 
+// optionalGroups are tools that most requests never need. Each group is offered only when its words
+// show up (English, Hebrew, Japanese; be generous) or one of its tools is already in use.
+var optionalGroups = []struct{ tools, words []string }{
+	{[]string{"read_email", "open_email_attachment", "send_email"}, []string{"mail", "inbox", "attachment", "ticket", "invit", "booking", "reservation", "receipt", "מייל", "דוא", "כרטיס", "הזמנ", "צרופה", "קובץ מצורף", "メール", "受信", "添付", "招待", "予約", "チケット"}},
+	{[]string{"read_file", "write_file", "append_file", "edit_file", "list_dir", "copy_file"}, []string{"file", "folder", "director", "document", "note", "save", "pdf", "write", "קובץ", "קבצ", "תיקי", "מסמך", "מסמכ", "שמור", "תשמור", "פתק", "ファイル", "フォルダ", "保存", "メモ", "書類"}},
+	{[]string{"user"}, []string{"user", "profile", "member", "my name", "משתמש", "פרופיל", "ユーザー", "プロフィール"}},
+	{[]string{"spawn", "subagent"}, []string{"sub-agent", "subagent", "agent", "spawn", "background", "in parallel", "research", "investigate", "ברקע", "תחקור", "מחקר", "במקביל", "バックグラウンド", "並行", "調査"}},
+}
+
+// UnwantedTools lists the optional tools to leave out of a request. It is empty when no android
+// category can be inferred from texts, so an unclear request is offered everything.
+func UnwantedTools(texts []string, used map[string]bool) map[string]bool {
+	all := strings.ToLower(strings.Join(texts, "\n"))
+	if len(ClassifyAndroidCategories(all)) == 0 {
+		return nil
+	}
+	has := func(list []string, ok func(string) bool) bool {
+		for _, s := range list {
+			if ok(s) {
+				return true
+			}
+		}
+		return false
+	}
+	out := map[string]bool{}
+	for _, g := range optionalGroups {
+		if has(g.words, func(w string) bool { return strings.Contains(all, w) }) || has(g.tools, func(n string) bool { return used[n] }) {
+			continue
+		}
+		for _, n := range g.tools {
+			out[n] = true
+		}
+	}
+	return out
+}
+
 // ClassifyAndroidCategories returns the android action categories the text suggests.
 // An empty result means "no idea": callers should then expose every category.
 func ClassifyAndroidCategories(text string) []string {

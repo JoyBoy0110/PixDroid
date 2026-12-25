@@ -1311,5 +1311,14 @@
     "cause": "The OpenAI and Anthropic SDKs slept out Retry-After themselves and could not be cancelled.",
     "expect": "Another saved model answers at once; a lone model is waited for once, cancellably.",
     "go_test": "TestRateLimitedModelSwapsWithoutWaiting"
+  },
+  {
+    "id": "request-too-large",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "Every request carried tools it did not need",
+    "cause": "Email, file, user and sub-agent tools were always offered.",
+    "expect": "They are offered only when the words or the running task call for them.",
+    "go_test": "TestOptionalToolGroups"
   }
 ]
