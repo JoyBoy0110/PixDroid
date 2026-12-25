@@ -257,7 +257,15 @@
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
-### 4.0.1
+### 4.0.2
+- **Repeating meetings**: ask for "every Monday and Wednesday until 18.2" and PixDroid works out the dates itself, adding one event per date and reporting them in one line.
+- Fixed: long tasks are no longer cut off by PixDroid's own limit of 30 actions a minute.
+- Fixed: the last message covers the whole request, not only its last part.
+- Fixed: "delete all ..." no longer ends by listing the events.
+- Fixed: a short follow-up, or "calender", no longer sends every tool to the model, and one request that is too large no longer benches a model.
+- Fixed: a stalled model is asked again instead of returning an empty answer.
+- **Bug reports** show dates and leave out app events from before the last update.
+
 - **Moving events**: PixDroid moves events to another calendar in one step. The original is removed only after the copy exists.
 - **Choose the calendar**: name a calendar when adding an event.
 - **Calendars PixDroid can use** (Preferences → Calendar): switch any calendar off; all are on by default.

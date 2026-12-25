@@ -1347,5 +1347,77 @@
     "cause": "The log was cut to its last 12000 characters, dropping crashes and the start of a task, and nothing listed errors.",
     "expect": "Reports list failures and phone changes, keep whole turns and crash traces.",
     "go_test": "TestBugReportListsHiddenFailures"
+  },
+  {
+    "id": "steps-count-once",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "Changes were refused by PixDroid's own rate limit on a long task",
+    "cause": "Every step of a list counted against the 30 calls a minute limit.",
+    "expect": "A step list counts as one tool call and is stored as one.",
+    "go_test": "TestStepListCountsAsOneToolCall"
+  },
+  {
+    "id": "repeat-dates-in-code",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "A weekly meeting was created on the wrong weekdays",
+    "cause": "The model worked out and listed every date itself.",
+    "expect": "Code works out the dates; a wrong listed weekday is refused before anything runs.",
+    "go_test": "TestExpandRepeat"
+  },
+  {
+    "id": "final-reply-whole-turn",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "The last message said \"Done: 2 of 2\" after a long task",
+    "cause": "The done reply counted only the last round.",
+    "expect": "The reply covers the whole turn and names what was not done.",
+    "go_test": "TestFinalReplyCoversTheWholeTurn"
+  },
+  {
+    "id": "delete-ends-with-list",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "\"Delete all ...\" ended with a list of events",
+    "cause": "The instant calendar reply fired after the lookup that preceded the change.",
+    "expect": "A change request goes on after the lookup, and changed events are not drawn.",
+    "go_test": "TestDeleteRequestDoesNotEndWithTheEventList"
+  },
+  {
+    "id": "follow-up-offers-everything",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "A follow-up or a misspelled \"calendar\" was offered every tool",
+    "cause": "No category was recognised.",
+    "expect": "The previous turn's categories are used, and common misspellings count.",
+    "go_test": "TestFollowUpKeepsPreviousTurnsCategories"
+  },
+  {
+    "id": "too-large-cooldown",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "A model was skipped for minutes after one oversized request",
+    "cause": "A 413 put the model on the cooldown list.",
+    "expect": "Another model takes that request and the first stays available.",
+    "go_test": "TestTooLargeSwapsWithoutCooldown"
+  },
+  {
+    "id": "silent-cancelled-stream",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "A stalled model returned an empty reply instead of being asked again",
+    "cause": "A cancelled stream could close without an error.",
+    "expect": "It is an error, so the request is retried.",
+    "go_test": "TestCancelledStreamIsAnErrorSoTheStallIsRetried"
+  },
+  {
+    "id": "report-old-versions",
+    "version": "4.0.2",
+    "type": "fix",
+    "title": "Bug reports listed problems from older versions, without dates",
+    "cause": "App events had no date and were never cut at an update.",
+    "expect": "Events are dated and those before the last update are left out.",
+    "go_test": "TestBugReportSkipsOlderVersions"
   }
 ]
