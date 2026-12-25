@@ -40,7 +40,9 @@ var optionalGroups = []struct{ tools, words []string }{
 // request is offered everything.
 func UnwantedTools(texts []string, used map[string]bool, previous []string) map[string]bool {
 	all := strings.ToLower(strings.Join(texts, "\n"))
-	if len(ClassifyAndroidCategories(all)) == 0 && len(previous) == 0 {
+	// An unclear request is offered everything, except small talk ("hello", "thanks"), which needs none of
+	// the optional tools.
+	if len(ClassifyAndroidCategories(all)) == 0 && len(previous) == 0 && !smallTalk(texts) {
 		return nil
 	}
 	has := func(list []string, ok func(string) bool) bool {
@@ -61,6 +63,11 @@ func UnwantedTools(texts []string, used map[string]bool, previous []string) map[
 		}
 	}
 	return out
+}
+
+// smallTalk reports that the latest message is a few words long.
+func smallTalk(texts []string) bool {
+	return len(texts) > 0 && len(strings.Fields(texts[0])) <= 2 && !strings.ContainsFunc(texts[0], func(r rune) bool { return r >= 0x3000 })
 }
 
 // ClassifyAndroidCategories returns the android action categories the text suggests.

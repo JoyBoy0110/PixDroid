@@ -191,7 +191,7 @@ func (sm *SessionManager) Save(key string) error {
 	}
 	sm.mu.RUnlock()
 
-	data, err := json.MarshalIndent(snapshot, "", "  ")
+	data, err := json.Marshal(snapshot) // rewritten every turn: compact
 	if err != nil {
 		return err
 	}

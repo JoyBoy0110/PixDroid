@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -201,9 +202,12 @@ func (m *Manager) BuildSummary() string {
 	var names []string
 	for name, cfg := range m.configs {
 		if cfg.Enabled {
-			enabled = append(enabled, cfg)
 			names = append(names, name)
 		}
+	}
+	sort.Strings(names) // a fixed order keeps the prompt cacheable
+	for _, name := range names {
+		enabled = append(enabled, m.configs[name])
 	}
 
 	if len(enabled) == 0 {

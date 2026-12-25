@@ -482,6 +482,10 @@ func (al *AgentLoop) LastMainChannel() (string, string) {
 // request but shows nothing in the chat while it works: no status, no thought steps and no streamed text. Only the
 // returned text is for the caller, which decides whether anything is worth telling the user.
 func (al *AgentLoop) ProcessQuietHeartbeat(ctx context.Context, content, channel, chatID string) (string, error) {
+	// The check never reads its history, so only the last few runs are kept.
+	if al.sessions != nil {
+		al.sessions.TruncateHistory("heartbeat", 20)
+	}
 	return al.runAgentLoop(ctx, processOptions{
 		SessionKey:      "heartbeat",
 		Channel:         channel,
@@ -2046,7 +2050,7 @@ func (al *AgentLoop) prefetchParallel(ctx context.Context, calls []providers.Too
 // parallelSafeTool lists read-only tools that can run side by side.
 func parallelSafeTool(name string) bool {
 	switch name {
-	case "web_search", "web_fetch", "read_file", "list_dir", "weather":
+	case "web_search", "web_fetch", "read_file", "list_dir", "weather", "read_email":
 		return true
 	}
 	return false

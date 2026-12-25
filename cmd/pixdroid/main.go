@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -136,8 +137,11 @@ func init() {
 	// The pure-Go resolver falls back to [::1]:53 on Android because
 	// /etc/resolv.conf does not exist. When CGO is enabled (Termux),
 	// the cgo resolver is used instead and this Dial is never called.
+	// The resolver dials again when a query goes unanswered, so alternating covers a network that blocks one.
+	var tries atomic.Uint32
+	servers := []string{"8.8.8.8:53", "1.1.1.1:53"}
 	net.DefaultResolver.Dial = func(ctx context.Context, network, address string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, "udp", "8.8.8.8:53")
+		return (&net.Dialer{}).DialContext(ctx, "udp", servers[tries.Add(1)%2])
 	}
 
 	// Set CA certificate location for CGO_ENABLED=0 builds (Android APK).
