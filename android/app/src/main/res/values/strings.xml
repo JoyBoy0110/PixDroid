@@ -79,7 +79,7 @@
     <string name="calendar_picker_title">Select Calendar</string>
     <string name="widget_chat_desc">Ask PixDroid: the pixel character and a chat line</string>
     <string name="widget_daily_desc">Your daily brief, with a refresh button</string>
-    <string name="widget_brief_desc">Greeting, weather and what comes next</string>
+    <string name="widget_brief_desc">Your brief at any size: resize it and it adapts</string>
     <string name="widget_weather_desc">The weather right now</string>
     <string name="widget_next_desc">Your next event, alarm or reminder</string>
     <string name="mode_shortcut_on">%1$s mode</string>

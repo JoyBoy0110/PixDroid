@@ -263,6 +263,9 @@
 - **Tidier weather card.** Rain chance is part of the hourly forecast, the long list replaces the 7-day strip, and humidity and dew point, sun and moon, and air quality and pollen share a box.
 - **Test the pop-up** from the Daily brief settings.
 
+### 4.2.0
+- **The brief widget fits any size.** Resize it from 1×1 up to the full brief: it shows the next thing first, then the weather, then the rest of your day. A tall one scrolls.
+
 ### 4.1.1
 - **Next alarm says which app set it.** Android reports alarms from any app, so the brief and its widgets now name the app, and the brief card has a button to open it. An alarm from an app that is not a clock is no longer called yours.
 

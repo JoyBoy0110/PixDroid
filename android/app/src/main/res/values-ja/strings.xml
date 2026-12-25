@@ -79,7 +79,7 @@
     <string name="calendar_picker_title">カレンダーを選択</string>
     <string name="widget_chat_desc">PixDroidに質問: ピクセルキャラとチャット欄</string>
     <string name="widget_daily_desc">最新のデイリーレポートと更新ボタン</string>
-    <string name="widget_brief_desc">あいさつ、天気、次の予定</string>
+    <string name="widget_brief_desc">どのサイズでも合わせて表示する今日のまとめ</string>
     <string name="widget_weather_desc">現在の天気</string>
     <string name="widget_next_desc">次の予定、アラーム、リマインダー</string>
     <string name="mode_shortcut_on">%1$sモード</string>
