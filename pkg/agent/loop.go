@@ -1375,8 +1375,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		}
 
 		// Every call of the first step was a simple device action that succeeded: answer with the results
-		// instead of paying for another model round trip. Later steps mean a longer task that may not be done.
-		if al.fastActions && iteration == 1 && len(fastTexts) == len(response.ToolCalls) && !isDailyReview(opts) {
+		// instead of paying for another model round trip. Later steps, or a steps call not marked last, mean a longer task that may not be done.
+		if al.fastActions && iteration == 1 && fromSteps == lastSteps && len(fastTexts) == len(response.ToolCalls) && !isDailyReview(opts) {
 			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
 			answered = true

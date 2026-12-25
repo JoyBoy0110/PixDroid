@@ -125,3 +125,11 @@ func TestSwitchedOffCategoryIsRefusedInsideSteps(t *testing.T) {
 		t.Fatalf("calls=%d last=%q", len(p.seen), p.seen[len(p.seen)-1][len(p.seen[len(p.seen)-1])-1].Content)
 	}
 }
+
+// Steps not marked last must go back to the model even when each one has an instant reply.
+func TestUnfinishedStepsDoNotEndTheTurn(t *testing.T) {
+	got, p, _, _ := runSteps(t, 0, stepsReply(false, "a", "b"), &providers.LLMResponse{Content: "All of it is done."})
+	if len(p.seen) != 2 || got != "All of it is done." {
+		t.Fatalf("calls=%d reply=%q", len(p.seen), got)
+	}
+}

@@ -300,7 +300,7 @@ func (m *Manager) run(ctx context.Context, attempt func(entry) (*LLMResponse, bo
 		if pass > 0 || hint > maxRetryWait {
 			return nil, m.explain(busy, fails)
 		}
-		debuglog.Default.Addf("model", "every model is busy; trying again in %s", hint)
+		debuglog.Default.Addf("model", "every model is busy; waiting %s before asking again", hint)
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
