@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.pixdroid.brief.BRIEF_CARDS
+import io.pixdroid.brief.BriefPopup
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
@@ -81,5 +82,9 @@ fun BriefCard(prefs: PixPrefs) {
         }
         Text("It shows once a day, the first time you unlock after this hour. Afterwards the brief stays in the app and the widget.",
             color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = {
+            if (Settings.canDrawOverlays(context)) BriefPopup.show(context, force = true)
+            else context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }) { Text("Test pop-up now") }
     }
 }

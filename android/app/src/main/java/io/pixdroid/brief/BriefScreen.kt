@@ -1,24 +1,25 @@
 package io.pixdroid.brief
 
 import android.Manifest
+import androidx.compose.foundation.Image
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asImageBitmap
+import io.pixdroid.core.ui.theme.DesignStyle
+import io.pixdroid.core.ui.theme.LocalDesignStyle
+import io.pixdroid.core.ui.theme.LocalPixPalette
+import io.pixdroid.widget.mascotFor
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.ColumnScope
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -33,12 +34,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.pixdroid.assistant.AssistantActivity
@@ -76,10 +74,21 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     val calPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     val b = brief
+    val style = LocalDesignStyle.current
+    val part = b?.part ?: partOf(java.time.LocalTime.now().hour)
+    val tint = Color(tintFor(part))
+    val palette = LocalPixPalette.current
+    // Minimal has no wash, so the time of day shows in its accents instead.
+    CompositionLocalProvider(LocalPixPalette provides if (style == DesignStyle.MINIMAL) palette.copy(accent = tint) else palette) {
     PixScreen(
-        title = b?.let { greetingFor(it.part) } ?: "Brief",
+        title = greetingFor(part),
         onBack = onBack,
         bigTitle = true,
+        wash = tint,
+        header = {
+            val mascot = remember { mascotFor(context).asImageBitmap() }
+            Image(mascot, contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(48.dp))
+        },
         actions = {
             TextButton(onClick = { force = true; tick++ }) { Text("Refresh", color = NeonCyan) }
         },
@@ -88,116 +97,89 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
             Text("Gathering your day…", color = TextSecondary)
             return@PixScreen
         }
-        Text(subtitleFor(b.part), color = TextPrimary, fontSize = 20.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
+        Text(b.summary(), color = TextPrimary, fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
 
-        // Weather
-        if ("weather" in b.cards && b.weather != null) {
-            Intro("Here's your weather forecast.")
-            WeatherCard(b.weather, b.weatherParts, b.now)
-        }
-        if ("weather" in b.cards) b.weatherNote?.let { note ->
-            Intro(if (b.weather == null) "Weather needs a little help." else "A note on the weather.")
-            GlassCard {
-                Text(note, color = TextPrimary)
-                if (b.weather == null && note.startsWith("Allow")) {
-                    OutlinedButton(onClick = {
-                        locPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-                    }) { Text("Allow location") }
-                }
-            }
-        }
-
-        // Schedule
-        if ("schedule" in b.cards) {
-        Intro(if (b.events.isEmpty() && b.calendarAllowed) "Your calendar is clear ${b.scheduleTitle.lowercase()}." else "Here's what's on your calendar.")
-        ColorCard(SCHEDULE_COLORS, "📅", b.scheduleTitle, "Calendar") {
-            when {
-                !b.calendarAllowed -> {
-                    Text("Allow calendar access to see your events here.", color = Color.White.copy(alpha = 0.9f))
-                    PillButton("Allow calendar") { calPermission.launch(Manifest.permission.READ_CALENDAR) }
-                }
-                b.events.isEmpty() -> Text("Nothing planned. Enjoy the free time.", color = Color.White.copy(alpha = 0.9f), fontSize = 16.sp)
-                else -> b.events.forEach { e -> PillRow(e.time, e.title) }
-            }
-        }
-        }
-
-        // Alarm and reminders
-        if ("alarm" in b.cards) b.alarm?.let { (time, day) ->
-            Intro(if (b.part == Part.NIGHT || b.part == Part.EVENING) "You've set an alarm for the morning." else "Your next alarm.")
-            ColorCard(ALARM_COLORS, "⏰", "Next alarm", "Clock") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(time, color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    Text(day, color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
-                }
-            }
-        }
-        if ("reminders" in b.cards && b.reminders.isNotEmpty()) {
-            Intro("A few reminders are coming up.")
-            ColorCard(REMINDER_COLORS, "✅", "Reminders", "PixDroid reminders") {
-                b.reminders.forEach { (text, whenText) -> PillRow(whenText, text) }
-            }
-        }
-
-        // Notifications
-        if ("notifications" in b.cards && b.notificationCount > 0) {
-            Intro("Here's what you may have missed.")
-            ColorCard(NOTIFICATION_COLORS, "🔔", "Notifications", "Notification access") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("${b.notificationCount}", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Medium)
-                    Text("in the last 12 hours", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
-                }
-                Text(b.notifications, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-
-        // Quick actions
-        if ("quick" in b.cards) {
-        Intro("Do something quick.")
-        QuickTiles(
-            listOf(
-                Tile("Ask\nPixDroid", "✨", 0xFF7C3AED) {
-                    context.startActivity(Intent(context, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AssistantService.EXTRA_LISTEN, false))
-                },
-                Tile("Set an\nalarm", "⏰", 0xFF92400E) {
-                    runCatching { context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                },
-                Tile("Open\ncalendar", "📅", 0xFF047857) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
-                },
-            )
-        )
-        }
-
-        // The AI recap, written by the daily brief
-        if ("recap" in b.cards) {
-        Intro("Here's PixDroid's recap.")
-        ColorCard(RECAP_COLORS, "✨", "Recap", null) {
-            val lines = b.recap?.let { reportLines(it) }.orEmpty()
-            if (lines.isEmpty()) Text("No recap yet. Ask for one and it shows up here.", color = Color.White.copy(alpha = 0.9f))
-            lines.forEach { l ->
-                Text(
-                    l.text, color = Color.White.copy(alpha = if (l.heading || l.hero) 1f else 0.9f),
-                    fontWeight = if (l.heading || l.hero) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.padding(top = if (l.heading) 6.dp else 0.dp),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    b.recapAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "",
-                    color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
-                )
-                PillButton("New recap") {
-                    scope.launch {
-                        val sent = ws.send(WsIncoming(content = "", type = "daily_review"))
-                        status = if (sent) "Writing a new recap… it appears here in a moment." else "Not connected to the backend yet."
+        // At night the alarm and tomorrow matter most.
+        val order = if (b.part == Part.NIGHT) listOf("alarm", "schedule", "weather", "reminders", "notifications", "recap", "quick")
+        else BRIEF_CARDS.map { it.first }
+        order.filter { it in b.cards }.forEach { card ->
+            when (card) {
+                "weather" -> {
+                    b.weather?.let { WeatherCard(it, b.weatherParts, b.now) }
+                    b.weatherNote?.let { note ->
+                        GlassCard(if (b.weather == null) "Weather" else null) {
+                            Text(note, color = TextPrimary)
+                            if (b.weather == null && note.startsWith("Allow")) {
+                                OutlinedButton(onClick = {
+                                    locPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                                }) { Text("Allow location") }
+                            }
+                        }
                     }
                 }
+                "schedule" -> GlassCard(b.scheduleTitle) {
+                    when {
+                        !b.calendarAllowed -> {
+                            Text("Allow calendar access to see your events here.", color = TextSecondary)
+                            OutlinedButton(onClick = { calPermission.launch(Manifest.permission.READ_CALENDAR) }) { Text("Allow calendar") }
+                        }
+                        b.events.isEmpty() -> Text("Nothing planned. Enjoy the free time.", color = TextSecondary)
+                        else -> b.events.forEach { e -> TimeRow(e.time, e.title) }
+                    }
+                }
+                "alarm" -> b.alarm?.let { (time, day) ->
+                    GlassCard("Next alarm") {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(time, color = TextPrimary, fontSize = 44.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                            Text(day, color = TextSecondary, fontSize = 15.sp)
+                        }
+                    }
+                }
+                "reminders" -> if (b.reminders.isNotEmpty()) GlassCard("Reminders") {
+                    b.reminders.forEach { (text, whenText) -> TimeRow(whenText, text) }
+                }
+                "notifications" -> if (b.notificationCount > 0) GlassCard("Notifications") {
+                    Text("${b.notificationCount} in the last 12 hours", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(b.notifications, color = TextSecondary, fontSize = 15.sp)
+                }
+                "quick" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    FilledTonalButton(onClick = {
+                        context.startActivity(Intent(context, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(AssistantService.EXTRA_LISTEN, false))
+                    }) { Text("Ask Pix") }
+                    FilledTonalButton(onClick = {
+                        runCatching { context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) { Text("Set alarm") }
+                    FilledTonalButton(onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://com.android.calendar/time/${System.currentTimeMillis()}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }) { Text("Calendar") }
+                }
+                "recap" -> GlassCard("Recap") {
+                    val lines = b.recap?.let { reportLines(it) }.orEmpty()
+                    if (lines.isEmpty()) Text("No recap yet. Ask for one and it shows up here.", color = TextSecondary)
+                    lines.forEach { l ->
+                        Text(
+                            l.text, color = if (l.heading || l.hero) TextPrimary else TextSecondary,
+                            fontWeight = if (l.heading || l.hero) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.padding(top = if (l.heading) 6.dp else 0.dp),
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            b.recapAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "",
+                            color = TextTertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = {
+                            scope.launch {
+                                val sent = ws.send(WsIncoming(content = "", type = "daily_review"))
+                                status = if (sent) "Writing a new recap… it appears here in a moment." else "Not connected to the backend yet."
+                            }
+                        }) { Text("New recap", color = NeonCyan) }
+                    }
+                    status?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
+                }
             }
-            status?.let { Text(it, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall) }
-        }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
@@ -208,97 +190,31 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
             color = TextTertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
-}
-
-@Composable
-private fun Intro(text: String) {
-    Text(text, color = TextPrimary, fontSize = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
+    }
 }
 
 @Composable
 private fun WeatherCard(w: WeatherBrief, parts: Set<String>, now: java.time.LocalDateTime) {
-    // Day sky in blue, night in violet, like Now Brief.
-    val colors = if (w.day) listOf(Color(0xFF3B6FD8), Color(0xFF6C7BE0)) else listOf(Color(0xFF4B4C9E), Color(0xFF8A74C9))
-    val shape = RoundedCornerShape(28.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(colors)).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Current Weather", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    GlassCard("Weather · ${w.place}") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(skyFor(w.code, w.day).emoji, fontSize = 44.sp)
-            Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text("${w.temp}°", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Medium)
-                Text("📍 ${w.place}", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Text("${w.temp}°", color = TextPrimary, fontSize = 40.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 12.dp).weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(skyFor(w.code, w.day).text, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
-                Text("↑${w.hi}° / ↓${w.lo}°", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
-                if ("feels" in parts) w.details.feels?.let { Text("Feels like $it°", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp) }
+                Text(skyFor(w.code, w.day).text, color = TextPrimary, fontSize = 14.sp)
+                Text("↑${w.hi}° / ↓${w.lo}°", color = TextSecondary, fontSize = 13.sp)
+                if ("feels" in parts) w.details.feels?.let { Text("Feels like $it°", color = TextSecondary, fontSize = 13.sp) }
             }
         }
         WeatherParts(w, parts, now)
-        Text(if ("moon" in parts || "aqi" in parts || "pollen" in parts) "Open-Meteo · MET Norway" else "Open-Meteo", color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp)
+        Text(if ("moon" in parts || "aqi" in parts || "pollen" in parts) "Open-Meteo · MET Norway" else "Open-Meteo", color = TextTertiary, fontSize = 10.sp)
     }
 }
 
-private data class Tile(val label: String, val emoji: String, val color: Long, val onClick: () -> Unit)
-
+/** A time or label, then the text. */
 @Composable
-private fun QuickTiles(tiles: List<Tile>) {
-    run {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            tiles.forEach { t ->
-                Box(
-                    Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(Color(t.color), Color(t.color).copy(alpha = 0.7f))))
-                        .clickable(onClick = t.onClick).padding(12.dp)
-                ) {
-                    Text(t.emoji, fontSize = 22.sp, modifier = Modifier.align(Alignment.TopEnd))
-                    Text(t.label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.BottomStart))
-                }
-            }
-        }
-    }
-}
-
-private val SCHEDULE_COLORS = listOf(Color(0xFF7C3AED), Color(0xFFA78BFA))
-private val ALARM_COLORS = listOf(Color(0xFFC2410C), Color(0xFFF59E0B))
-private val REMINDER_COLORS = listOf(Color(0xFF15803D), Color(0xFF34D399))
-private val NOTIFICATION_COLORS = listOf(Color(0xFFBE185D), Color(0xFFF472B6))
-private val RECAP_COLORS = listOf(Color(0xFF3730A3), Color(0xFF6366F1))
-
-/** A coloured gradient card in the style of the weather card: icon + title, white content, small source line. */
-@Composable
-private fun ColorCard(colors: List<Color>, icon: String, title: String, source: String?, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(colors)).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(icon, fontSize = 22.sp)
-            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-        }
-        content()
-        source?.let { Text(it, color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp) }
-    }
-}
-
-/** A rounded white-tint row: a time or label chip, then the text. */
-@Composable
-private fun PillRow(chip: String, text: String) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(chip, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.widthIn(min = 56.dp))
-        Text(text, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun PillButton(label: String, onClick: () -> Unit) {
-    Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.25f)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 8.dp)) {
-        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+private fun TimeRow(chip: String, text: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(chip, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.widthIn(min = 56.dp))
+        Text(text, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
     }
 }

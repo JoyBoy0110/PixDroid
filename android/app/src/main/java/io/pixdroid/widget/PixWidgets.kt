@@ -49,7 +49,7 @@ class PixChatWidget : AppWidgetProvider() {
         fun build(context: Context): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_chat)
             val sk = skinOf(context)
-            v.setInt(R.id.widget_root, "setBackgroundResource", sk.bgRes)
+            v.applySkin(sk)
             v.setInt(R.id.widget_line, "setBackgroundResource", sk.pillRes)
             v.setTextColor(R.id.widget_line, sk.textSoft)
             v.setInt(R.id.widget_mic, "setColorFilter", sk.accent)
@@ -110,13 +110,13 @@ class PixDailyWidget : AppWidgetProvider() {
         fun build(context: Context, status: String?): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_daily)
             val sk = skinOf(context)
-            v.setInt(R.id.widget_root, "setBackgroundResource", sk.bgRes)
+            v.applySkin(sk)
             v.setTextColor(R.id.widget_title, sk.text)
             v.setTextColor(R.id.widget_status, sk.textSoft)
             v.setTextColor(R.id.widget_empty, sk.textSoft)
             v.setInt(R.id.widget_refresh, "setColorFilter", sk.accent)
             v.setImageViewBitmap(R.id.widget_mascot, mascotFor(context, PixMood.Happy, 96))
-            v.setTextViewText(R.id.widget_title, "Daily brief")
+            v.setTextViewText(R.id.widget_title, io.pixdroid.brief.greetingFor(io.pixdroid.brief.partOf(java.time.LocalTime.now().hour)))
             v.setTextViewText(
                 R.id.widget_status,
                 status ?: "Updated " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(Date())
@@ -147,6 +147,7 @@ class PixDailyWidget : AppWidgetProvider() {
 
         /** Redraws every daily widget (called when a new review lands or the character changes). */
         fun updateAll(context: Context) {
+            GlanceWidget.updateAll(context)
             val m = AppWidgetManager.getInstance(context)
             val ids = m.getAppWidgetIds(ComponentName(context, PixDailyWidget::class.java))
             if (ids.isEmpty()) return
@@ -160,12 +161,13 @@ class PixDailyWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
     private class Factory(val context: Context) : RemoteViewsFactory {
+        private val COLUMNS = listOf(R.id.widget_col0, R.id.widget_col1, R.id.widget_col2, R.id.widget_col3, R.id.widget_col4, R.id.widget_col5)
         private var lines: List<ReportLine> = emptyList()
 
         override fun onCreate() {}
         override fun onDataSetChanged() {
             lines = try {
-                briefLines(runBlocking { io.pixdroid.brief.BriefRepository.load(context) })
+                briefLines(runBlocking { io.pixdroid.brief.BriefRepository.load(context) }).drop(1)
             } catch (t: Throwable) { AppLog.add("widget", "read failed: ${t.message}"); emptyList() }
         }
         override fun onDestroy() {}
@@ -175,30 +177,40 @@ class PixDailyWidgetService : RemoteViewsService() {
             val next = lines.getOrNull(position + 1)
             val endOfCard = next == null || next.heading || next.hero
             val layout = when {
+                l.columns.isNotEmpty() -> R.layout.widget_daily_hours
                 l.hero -> R.layout.widget_daily_hero
                 l.heading -> R.layout.widget_daily_head
                 endOfCard -> R.layout.widget_daily_row_end
                 else -> R.layout.widget_daily_row
             }
             val v = RemoteViews(context.packageName, layout)
+            val sk = skinOf(context)
+            // Every section is a card in the chosen style, like the Brief page.
+            if (!l.hero) {
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(sk.card))
+                } else v.setInt(R.id.widget_row_card, "setBackgroundColor", sk.card)
+            }
+            if (l.columns.isNotEmpty()) {
+                COLUMNS.forEachIndexed { i, col ->
+                    v.setTextViewText(col, l.columns.getOrNull(i).orEmpty())
+                    v.setTextColor(col, sk.text)
+                }
+                v.setOnClickFillInIntent(R.id.widget_row_card, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_BRIEF, true))
+                return v
+            }
             val id = R.id.widget_row_text
             v.setTextViewText(id, l.text)
-            val sk = skinOf(context)
-            if (l.hero) {
-                v.setTextColor(id, sk.text)
-            } else {
-                // Every section is a coloured card, like the Brief page: heading on top, rows below.
-                val tint = (if (l.accent != 0) l.accent else 0xFF3B82F6.toInt()).let { (it and 0x00FFFFFF) or (0xE6 shl 24) }
-                v.setTextColor(id, 0xFFFFFFFF.toInt())
-                if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    v.setColorStateList(R.id.widget_row_card, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(tint))
-                } else v.setInt(R.id.widget_row_card, "setBackgroundColor", tint)
-            }
+            v.setTextColor(id, when {
+                l.hero -> sk.textSoft
+                l.heading && sk.dark -> sk.accent
+                else -> sk.text
+            })
             v.setOnClickFillInIntent(id, Intent().putExtra(PixDailyWidget.EXTRA_OPEN_BRIEF, true))
             return v
         }
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 4
+        override fun getViewTypeCount() = 5
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = true
     }

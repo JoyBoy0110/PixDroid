@@ -65,6 +65,8 @@ fun PixScreen(
     onBack: () -> Unit,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     bigTitle: Boolean = false,
+    wash: Color? = null,
+    header: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
@@ -74,6 +76,7 @@ fun PixScreen(
             .fillMaxSize()
             .background(DeepBlack)
             .pixBackdrop(style, accent)
+            .then(if (wash == null) Modifier else Modifier.pixWash(style, wash))
     ) {
         if (style == DesignStyle.CLASSIC || style == DesignStyle.GLASS) AuroraBackground()
         Scaffold(
@@ -102,6 +105,7 @@ fun PixScreen(
             ) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        header()
                         // One UI style: a big left-aligned title under a quiet back arrow.
                         Text(
                             title, color = TextPrimary, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold,
@@ -142,6 +146,17 @@ fun Modifier.pixBackdrop(style: DesignStyle, accent: Color): Modifier = when (st
         pool(AccentPink, 0.20f, 0.92f, 0.80f, 0.30f)
     }
     else -> this
+}
+
+/** A colour wash (the time of day) in the manner of each style. Minimal stays plain. */
+private fun Modifier.pixWash(style: DesignStyle, c: Color): Modifier = when (style) {
+    DesignStyle.CLASSIC -> this.drawBehind {
+        val r = size.width * 1.4f
+        drawRect(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width * 0.15f, 0f), radius = r))
+    }
+    DesignStyle.REFINED -> this.background(c.copy(alpha = 0.20f))
+    DesignStyle.GLASS -> this.background(Brush.verticalGradient(listOf(c.copy(alpha = 0.75f), c.copy(alpha = 0.25f), Color.Transparent)))
+    DesignStyle.MINIMAL -> this
 }
 
 /** Card used to group related settings. Looks different in each design style. */

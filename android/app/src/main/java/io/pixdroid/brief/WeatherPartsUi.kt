@@ -22,24 +22,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.pixdroid.core.ui.theme.TextPrimary
+import io.pixdroid.core.ui.theme.TextSecondary
 import java.time.LocalDateTime
 
-private val SOFT = Color.White.copy(alpha = 0.75f)
-private val FAINT = Color.White.copy(alpha = 0.18f)
+private val SOFT: Color @Composable get() = TextSecondary
+private val FAINT: Color @Composable get() = TextPrimary.copy(alpha = 0.10f)
 
 @Composable
-private fun Heading(text: String) = Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+private fun Heading(text: String) = Text(text, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
 
 /** The switchable parts of the weather card, in the order of WEATHER_PARTS. [parts] says which are on. */
 @Composable
 internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTime) {
     val d = w.details
     if ("summary" in parts) {
-        Text("${skyFor(w.code, w.day).text}. Highs ${w.hi}° and lows ${w.lo}°.", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text("${skyFor(w.code, w.day).text}. Highs ${w.hi}° and lows ${w.lo}°.", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
     if ("outlook" in parts) Column {
-        Text("Tomorrow's Outlook", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
-        Text(w.outlook, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text("Tomorrow's Outlook", color = TextSecondary, fontSize = 13.sp)
+        Text(w.outlook, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
     // The hourly strip already shows the rain chance, so it covers the rain strip.
     val hourly = "hourly" in parts && d.hours48.isNotEmpty()
@@ -50,7 +52,7 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(h.label, color = SOFT, fontSize = 11.sp)
                     Text(skyFor(h.code, h.day).emoji, fontSize = 20.sp)
-                    Text("☂ ${h.pop}%", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp)
+                    Text("☂ ${h.pop}%", color = TextSecondary, fontSize = 11.sp)
                 }
             }
         }
@@ -62,7 +64,7 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("%02d:00".format(h.time.hour), color = SOFT, fontSize = 11.sp)
                     Text(skyFor(h.code, h.day).emoji, fontSize = 20.sp)
-                    Text("${h.temp}°", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${h.temp}°", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("☂ ${h.pop}%", color = SOFT, fontSize = 10.sp)
                 }
             }
@@ -71,8 +73,8 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
     if ("vsyesterday" in parts) vsYesterday(w.temp, d.tempYesterdaySameHour)?.let { (words, change) ->
         Panel("🌡️ Today's temperature") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(words, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Text(change, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text(words, color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(change, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -84,8 +86,8 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(day.label, color = SOFT, fontSize = 11.sp, textAlign = TextAlign.Center)
                     Text(skyFor(day.code).emoji, fontSize = 20.sp)
-                    Text("${day.hi}°", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${day.lo}°", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                    Text("${day.hi}°", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${day.lo}°", color = TextSecondary, fontSize = 12.sp)
                 }
             }
         }
@@ -96,12 +98,12 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             (yesterday + w.weekLong).forEach { day ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(day.label, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(day.label, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     if (day.label != "Yesterday") {
                         Text(day.pop?.let { "☂ $it%" }.orEmpty(), color = SOFT, fontSize = 12.sp, modifier = Modifier.widthIn(min = 54.dp))
                         Text(skyFor(day.code).emoji, fontSize = 18.sp, modifier = Modifier.widthIn(min = 30.dp))
                     }
-                    Text("${day.hi}°  ${day.lo}°", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${day.hi}°  ${day.lo}°", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -110,7 +112,7 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
         val next = d.hours48.take(3).map { it to runScore(it.temp, it.pop, d.windKmh, w.extras.aqi) }
         Panel("🏃 Running") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(runWords(next.first().second), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(runWords(next.first().second), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 next.forEach { (h, score) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 10.dp)) {
                         Text(runEmoji(score), fontSize = 22.sp)
@@ -140,8 +142,8 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(title, color = SOFT, fontSize = 12.sp)
-                    Text(words, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(words, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(value, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (row.size == 1) Box(Modifier.weight(1f))
@@ -154,23 +156,23 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
     if (sun || moonDeg != null) {
         Panel(if (!sun) "${moonEmoji(moonDeg!!)} Moon" else if (moonDeg == null) "🌅 Sun" else "🌅 Sun and moon") {
             if (sun) {
-                line?.let { Text(it, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+                line?.let { Text(it, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
                 val p = sunProgress(now, d)
                 if (p != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
                     Box(Modifier.fillMaxWidth(p).height(8.dp).background(Color(0xFFFBBF24)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    d.sunrise?.let { Text("↑ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-                    d.sunset?.let { Text("↓ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    d.sunrise?.let { Text("↑ %02d:%02d".format(it.hour, it.minute), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    d.sunset?.let { Text("↓ %02d:%02d".format(it.hour, it.minute), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
             if (moonDeg != null) {
-                Text((if (sun) "${moonEmoji(moonDeg)} " else "") + moonName(moonDeg), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text((if (sun) "${moonEmoji(moonDeg)} " else "") + moonName(moonDeg), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 val rise = w.extras.moonrise
                 val set = w.extras.moonset
                 if (rise != null || set != null) Text(
                     listOfNotNull(rise?.let { "↑ $it" }, set?.let { "↓ $it" }).joinToString("   "),
-                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 ) else Text("Moonrise and moonset are not available right now.", color = SOFT, fontSize = 12.sp)
             }
         }
@@ -183,7 +185,7 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                 val aqi = w.extras.aqi
                 if (aqi == null) Text("Air quality is not available for your area right now.", color = SOFT, fontSize = 13.sp)
                 else {
-                    Text("${aqiWords(aqi)} ($aqi)", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${aqiWords(aqi)} ($aqi)", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
                         Box(Modifier.fillMaxWidth((aqi / 300f).coerceIn(0.03f, 1f)).height(8.dp).background(aqiColor(aqi)))
                     }
@@ -195,7 +197,7 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
                     w.extras.pollen.forEach { p ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(p.name, color = SOFT, fontSize = 12.sp)
-                            Text(p.level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(p.level, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

@@ -1,7 +1,7 @@
 package io.pixdroid.widget
 
 /** One displayed line of the daily brief. */
-data class ReportLine(val text: String, val heading: Boolean, val hero: Boolean = false, val accent: Int = 0)
+data class ReportLine(val text: String, val heading: Boolean, val hero: Boolean = false, val accent: Int = 0, val columns: List<String> = emptyList())
 
 /** Card colour of a section, from its title (English words or its emoji): weather blue, today purple, notifications amber, reminders green, music pink. */
 fun accentFor(title: String): Int {
@@ -56,7 +56,14 @@ fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
     }
     if ("weather" in b.cards) b.weather?.let { w ->
         val sky = io.pixdroid.brief.skyFor(w.code, w.day)
-        block("${sky.emoji} Weather", io.pixdroid.brief.weatherWidgetLines(w, b.weatherParts, b.now))
+        val items = io.pixdroid.brief.weatherWidgetLines(w, b.weatherParts, b.now)
+        // The hourly forecast is drawn as a strip of columns instead of a sentence.
+        val hours = if ("hourly" in b.weatherParts) w.details.hours48.drop(1).take(6).map {
+            "%02d\n%s\n%d°".format(it.time.hour, io.pixdroid.brief.skyFor(it.code, it.day).emoji, it.temp) +
+                if ("rain" in b.weatherParts) "\n${it.pop}%" else ""
+        } else emptyList()
+        block("${sky.emoji} Weather", if (hours.isEmpty()) items else items.filterNot { it.startsWith("Next hours:") })
+        if (hours.isNotEmpty()) out.add(out.indexOfLast { it.heading } + 2, ReportLine("", false, accent = accentFor("weather"), columns = hours))
     }
     if ("schedule" in b.cards) if (b.calendarAllowed) {
         block("📅 ${b.scheduleTitle}", if (b.events.isEmpty()) listOf("Nothing planned") else b.events.map { "${it.time}  ${it.title}" })

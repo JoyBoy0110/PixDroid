@@ -40,6 +40,14 @@ fun subtitleFor(part: Part): String = when (part) {
     Part.NIGHT -> "Time to wrap up the day. Sweet dreams."
 }
 
+/** The colour wash of each time of day, laid over the chosen appearance style (ARGB). */
+fun tintFor(part: Part): Int = when (part) {
+    Part.MORNING -> 0xFFFFAA5A
+    Part.AFTERNOON -> 0xFF3C8CFF
+    Part.EVENING -> 0xFFEB5A96
+    Part.NIGHT -> 0xFF6E50DC
+}.toInt()
+
 /** A WMO weather code as an emoji and words. */
 data class Sky(val emoji: String, val text: String)
 

@@ -48,6 +48,29 @@ data class Brief(
     val weatherParts: Set<String> = DEFAULT_WEATHER_PARTS,
 )
 
+/** Events still ahead: all of tomorrow's, or today's that have not started yet. */
+fun Brief.upcoming(): List<BriefEvent> =
+    if (scheduleTitle == "Tomorrow") events else events.filter { it.allDay || it.time >= "%02d:%02d".format(now.hour, now.minute) }
+
+/** The sentence under the greeting, from what the brief already holds. */
+fun Brief.summary(): String {
+    val out = ArrayList<String>()
+    if ("weather" in cards) weather?.let { out += "${skyFor(it.code, it.day).text}, ${it.temp}°." }
+    if ("schedule" in cards && calendarAllowed) {
+        val next = upcoming()
+        val day = scheduleTitle.lowercase()
+        val left = if (scheduleTitle == "Today") "left today" else day
+        val first = next.firstOrNull { !it.allDay }?.let { ", the first at ${it.time}" }.orEmpty()
+        out += when (next.size) {
+            0 -> "Nothing ${if (scheduleTitle == "Today") "left today" else "planned $day"}."
+            1 -> "One thing $left${first.replace("the first ", "")}."
+            else -> "${next.size} things $left$first."
+        }
+    }
+    if ("alarm" in cards && (part == Part.EVENING || part == Part.NIGHT)) alarm?.let { out += "Your alarm is set for ${it.first}." }
+    return out.joinToString(" ").ifEmpty { subtitleFor(part) }
+}
+
 /** The cards a person can switch on or off, in page order. */
 val BRIEF_CARDS = listOf(
     "weather" to "Weather", "schedule" to "Schedule", "alarm" to "Next alarm", "reminders" to "Reminders",
