@@ -256,3 +256,20 @@ func TestFastAllowed(t *testing.T) {
 		}
 	}
 }
+
+func TestFastLaneLeavesQuestionsAndCancelsToTheModel(t *testing.T) {
+	for _, s := range []string{
+		"delete my 7 am alarm", "did i set an alarm for 7?", "cancel the 10 minute timer", "who invented the flashlight",
+		"is the flashlight on?", "why is my phone in silent mode", "explain what dnd means", "what's today's weather",
+		"what time is it in tokyo", "turn on the flashlight and call mom",
+	} {
+		if p, ok := parseOffline(s, time.Now()); ok {
+			t.Errorf("%q was handled without the model: %+v", s, p)
+		}
+	}
+	for _, s := range []string{"set an alarm for coffee at 7", "set an alarm for the office at 8"} {
+		if p, ok := parseOffline(s, time.Now()); !ok || p.What != "set_alarm" {
+			t.Errorf("%q = %+v, want set_alarm", s, p)
+		}
+	}
+}

@@ -107,6 +107,28 @@ func wordNumber(s string) (int, bool) {
 	return n, ok
 }
 
+var reQuestion = regexp.MustCompile(`^(?:what|why|who|how|when|where|which|is|are|am|was|were|did|does|do i|do you|has|have|should|explain|tell|define|describe|למה|מי|איך|מתי|איפה|האם|מה)(?:'s)?(?: |$)`)
+
+// hasWord reports whether s holds one of the words as a whole word ("off" is not in "coffee").
+func hasWord(s string, words ...string) bool {
+	padded := " " + s + " "
+	for _, w := range words {
+		if strings.Contains(padded, " "+w+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+func oneOf(t, core string, options ...string) bool {
+	for _, o := range options {
+		if t == o || core == o {
+			return true
+		}
+	}
+	return false
+}
+
 // parseDuration reads "5 minutes", "an hour", "חצי שעה", "שעתיים" and similar into seconds.
 func parseDuration(t string) (int, bool) {
 	switch {
@@ -232,13 +254,18 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 		args["action"] = what
 		return offlinePlan{Kind: "android", Args: args, What: what, Name: name, He: he}, true
 	}
-	on := !containsAny(t, " off", "turn off", "disable", "כבה", "תכבה", "כיבוי", "סגור", "תסגור", "בטל")
+	on := !hasWord(t, "off", "disable") && !containsAny(t, "כבה", "תכבה", "כיבוי", "סגור", "תסגור", "בטל")
 
 	// Time and date are answered locally.
+	// The whole sentence must be the question: "what time is it in tokyo" is the model's.
+	core := t
+	for _, suf := range []string{" today", " right now", " now", " עכשיו", " היום"} {
+		core = strings.TrimSuffix(core, suf)
+	}
 	switch {
-	case containsAny(t, "what time is it", "what's the time", "what is the time", "current time", "time now", "מה השעה", "כמה השעה", "איזו שעה", "כמה השעה עכשיו"):
+	case oneOf(t, core, "what time is it", "what's the time", "what is the time", "current time", "time now", "מה השעה", "כמה השעה", "איזו שעה"):
 		return offlinePlan{Kind: "time", He: he}, true
-	case containsAny(t, "what's the date", "what is the date", "what day is it", "today's date", "what's today", "מה התאריך", "איזה יום היום", "איזה תאריך", "מה היום"):
+	case oneOf(t, core, "what's the date", "what is the date", "what day is it", "today's date", "what's today", "מה התאריך", "איזה יום היום", "איזה תאריך", "מה היום", "מה התאריך היום"):
 		return offlinePlan{Kind: "date", He: he}, true
 	}
 
@@ -253,6 +280,13 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 		return rp, true
 	}
 
+	// A question ("why is my phone silent") or two requests in one sentence are never guessed at.
+	calendarAsk := containsAny(t, "today", "tomorrow", "היום", "מחר") &&
+		containsAny(t, "schedule", "calendar", "agenda", "events", "meetings", "what do i have", "what have i got", "what's on", "יומן", "אירועים", "פגישות", "מה יש לי", "לוז", "לו\"ז", "מה מתוכנן")
+	if !calendarAsk && (reQuestion.MatchString(t) || hasWord(t, "and", "then") || hasWord(t, "delete", "remove")) {
+		return offlinePlan{}, false
+	}
+
 	// Flashlight.
 	if containsAny(t, "flashlight", "flash light", "torch", "פנס", "פלאש") {
 		return android("flashlight", "", map[string]interface{}{"enabled": on})
@@ -260,6 +294,9 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 
 	// Timer.
 	if containsAny(t, "timer", "טיימר", "countdown", "ספירה לאחור") {
+		if hasWord(t, "cancel", "stop", "dismiss", "off") || containsAny(t, "בטל", "הפסק", "כבה") {
+			return offlinePlan{}, false
+		}
 		if secs, ok := parseDuration(t); ok && secs >= 1 && secs <= 86400 {
 			return android("set_timer", fmtDuration(secs, he), map[string]interface{}{"duration_seconds": secs})
 		}
@@ -268,7 +305,7 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 
 	// Alarm (an alarm "in 10 minutes" is a timer).
 	if containsAny(t, "alarm", "wake me", "wake up", "שעון מעורר", "מעורר", "תעיר", "העיר", "השכם", "השכמה") {
-		if containsAny(t, "off", "cancel", "dismiss", "stop", "כבה", "בטל", "הפסק") {
+		if hasWord(t, "off", "cancel", "dismiss", "stop") || containsAny(t, "כבה", "בטל", "הפסק") {
 			return android("dismiss_alarm", "", map[string]interface{}{})
 		}
 		if secs, ok := parseDuration(t); ok && containsAny(t, " in ", " בעוד ", "בעוד") {
@@ -281,7 +318,7 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 	}
 
 	// Do not disturb, then ringer mode.
-	if containsAny(t, "do not disturb", "don't disturb", "dnd", "נא לא להפריע", "אל תפריע", "לא להפריע") {
+	if hasWord(t, "dnd") || containsAny(t, "do not disturb", "don't disturb", "נא לא להפריע", "אל תפריע", "לא להפריע") {
 		return android("set_dnd", "", map[string]interface{}{"enabled": on})
 	}
 	switch {
@@ -313,8 +350,7 @@ func parseOffline(text string, now time.Time) (offlinePlan, bool) {
 	}
 
 	// Calendar.
-	if containsAny(t, "today", "tomorrow", "היום", "מחר") &&
-		containsAny(t, "schedule", "calendar", "agenda", "events", "meetings", "what do i have", "what have i got", "what's on", "יומן", "אירועים", "פגישות", "מה יש לי", "לוז", "לו\"ז", "מה מתוכנן") {
+	if calendarAsk {
 		day := 0
 		if containsAny(t, "tomorrow", "מחר") {
 			day = 1
