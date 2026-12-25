@@ -76,7 +76,7 @@ Open **Preferences** (the gear in the chat).
 "Connect Google" works once a Google Cloud project knows the app. Set it up once, separate from other apps:
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com) and enable the Gmail API and the Google Drive API.
-2. Set the audience to **Personal**, signed in with the Google account PixDroid will use. Only that account can sign in, no verification is needed, and the choice can't be changed later.
+2. Set the audience to **External** and press **Publish app**, so any Google account can sign in. Without verification, each person sees an "unverified app" warning once (Advanced, then continue), and the project is limited to 100 people. Do not pick **Personal**: it allows one account only and can't be changed later.
 3. Create an OAuth client of type "Android" with the package `io.pixdroid` and the SHA-1 `1E:F7:99:1D:F6:F9:4D:33:C2:7E:4B:8C:1B:EB:54:DE:E8:08:41:18`, the public fingerprint of the release key. Nothing goes into the code.
 
 ## Build from source
