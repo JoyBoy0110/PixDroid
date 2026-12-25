@@ -87,6 +87,10 @@ func (t *AndroidTool) Execute(ctx context.Context, args map[string]interface{}) 
 		return ErrorResult("action is required")
 	}
 
+	if action == stepsAction { // valid lists are expanded before execution
+		return ErrorResult(fmt.Sprintf("action=steps needs a \"steps\" list of 1 to %d objects, each with its own action; split longer tasks", maxSteps))
+	}
+
 	// Check if action is enabled (category + individual action filter)
 	if !t.isActionEnabled(action) {
 		return ErrorResult(fmt.Sprintf("unknown action: %s", action))
@@ -398,6 +402,9 @@ func (t *AndroidTool) sendAndWait(ctx context.Context, action string, params map
 				Media:  []string{"data:image/jpeg;base64," + content},
 				Silent: true,
 			}
+		}
+		if ChangesSomething("android", map[string]interface{}{"action": action}) && deviceFailed(action, content) {
+			return ErrorResult(content)
 		}
 		return SilentResult(content)
 	case <-time.After(androidToolTimeout):

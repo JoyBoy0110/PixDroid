@@ -549,6 +549,20 @@ func buildParameters(actions []androidAction) map[string]interface{} {
 		props[name] = prop
 	}
 
+	if len(actions) >= 2 {
+		props["action"].(map[string]interface{})["enum"] = append(names, stepsAction)
+		props["steps"] = map[string]interface{}{
+			"type":  "array",
+			"items": map[string]interface{}{"type": "object"},
+			"description": "With action=steps: every change of the task, in order, each an object with its own action and parameters, " +
+				`e.g. [{"action":"delete_event","event_id":"5"}]. Use this whenever 2 or more actions are known`,
+		}
+		props["last"] = map[string]interface{}{
+			"type":        "boolean",
+			"description": "With action=steps: true when nothing else is left to do after these steps",
+		}
+	}
+
 	return map[string]interface{}{
 		"type":       "object",
 		"properties": props,

@@ -14,6 +14,12 @@ func init() {
 		"agent.err_vision":               "The vision models could not read the picture: %s. Check them in Preferences > Assistant > Vision model.",
 		"agent.events_one":               "You have 1 event:",
 		"agent.events_many":              "You have %d events:",
+		"agent.steps_done":               "Done: %d of %d.",
+		"agent.steps_partial":            "%d of %d steps done.",
+		"agent.steps_not_done":           "Not done: %s.",
+		"agent.steps_more":               "and %d more",
+		"agent.steps_no_model":           "No model was free to continue, so something may still be left to do.",
+		"agent.steps_max_rounds":         "I stopped after %d rounds, so something may still be left to do.",
 	})
 
 	register("ja", map[string]string{
@@ -29,5 +35,11 @@ func init() {
 		"agent.err_vision":               "画像を読み取れませんでした: %s。設定 > アシスタント > ビジョンモデルを確認してください。",
 		"agent.events_one":               "予定が 1 件あります:",
 		"agent.events_many":              "予定が %d 件あります:",
+		"agent.steps_done":               "完了: %d/%d 件。",
+		"agent.steps_partial":            "%d/%d ステップ完了。",
+		"agent.steps_not_done":           "未完了: %s。",
+		"agent.steps_more":               "ほか %d 件",
+		"agent.steps_no_model":           "続きを担当できるモデルがなかったため、未完了の作業が残っている可能性があります。",
+		"agent.steps_max_rounds":         "%d 回で中断したため、未完了の作業が残っている可能性があります。",
 	})
 }

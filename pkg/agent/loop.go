@@ -897,6 +897,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 	var doneNotes []string
 	createdEvents := map[string]bool{} // events already added this turn (title + day), so none is added twice
 	lastOK := ""                       // first line of the latest successful device-tool result, used when there is no better note
+	var ledger stepLedger              // every change tried this turn, and whether it worked
+	answered := false                  // false when the loop ran out of iterations
 
 	// Use locale from opts (set by processMessage), default to "en"
 	locale := opts.Locale
@@ -979,7 +981,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			} else {
 				al.thought(opts, "Reading the results and deciding the next step")
 			}
-			response, err = al.callLLM(ctx, messages, providerToolDefs, llmOpts, opts)
+			sent := messages
+			if iteration >= 2 {
+				sent = ledger.withProgress(messages) // lets another model continue after a swap
+			}
+			response, err = al.callLLM(ctx, sent, providerToolDefs, llmOpts, opts)
 
 			if err == nil {
 				break // Success
@@ -1063,6 +1069,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 					"error":     err.Error(),
 				})
 			// The tools already did the work and only the model's wording failed: finish from their results.
+			if ledger.needsReport() && ctx.Err() == nil {
+				finalContent = ledger.report(locale, i18n.T(locale, "agent.steps_no_model"))
+				debuglog.Default.Addf("finish", "model failed mid-task; replying from the ledger: %q", debuglog.Clip(finalContent, 300))
+				return finalContent, calendarCardMarker(cardEvents), iteration, nil
+			}
 			if len(doneNotes) == 0 && lastOK != "" {
 				doneNotes = []string{lastOK}
 			}
@@ -1077,9 +1088,14 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		debuglog.Default.Addf("reply", "iter=%d text=%q tool_calls=%s", iteration,
 			debuglog.Clip(response.Content, 200), toolCallsForLog(response.ToolCalls))
 
+		// Before anything is stored, so every check below applies to each step on its own.
+		calls, fromSteps, lastSteps := tools.ExpandSteps(response.ToolCalls)
+		response.ToolCalls = calls
+
 		// Check if no tool calls - we're done
 		if len(response.ToolCalls) == 0 {
 			finalContent = response.Content
+			answered = true
 			al.thought(opts, "Writing the answer")
 			logger.InfoCF("agent", "LLM response without tool calls (direct answer)",
 				map[string]interface{}{
@@ -1134,7 +1150,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		for i := range response.ToolCalls {
 			limitErrs[i] = al.rateLimiter.checkToolCall()
 		}
-		prefetched := al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
+		var prefetched map[int]*tools.ToolResult
+		if !fromSteps { // steps run strictly in order
+			prefetched = al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
+		}
+		stepFailed, allChanges, recorded := false, true, []string(nil)
 
 		// Execute tool calls
 		fastTexts := make([]string, 0, len(response.ToolCalls))
@@ -1160,6 +1180,17 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				}
 				messages = append(messages, toolResultMsg)
 				al.sessions.AddFullMessage(opts.SessionKey, toolResultMsg)
+				stepFailed = true
+				if tools.ChangesSomething(tc.Name, tc.Arguments) {
+					ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), toolResultMsg.Content, false)
+				}
+				continue
+			}
+			if fromSteps && stepFailed && tools.IsDeletion(tc.Arguments) {
+				skipped := providers.Message{Role: "tool", Content: tools.SkippedDeletion, ToolCallID: tc.ID}
+				messages = append(messages, skipped)
+				al.sessions.AddFullMessage(opts.SessionKey, skipped)
+				ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), tools.SkippedDeletion, false)
 				continue
 			}
 
@@ -1250,6 +1281,16 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 
 			al.thought(opts, toolThought(tc.Name, tc.Arguments, locale, toolResult.IsError || toolResult.Err != nil, time.Since(toolStart)))
 
+			failed := toolResult.IsError || toolResult.Err != nil
+			stepFailed = stepFailed || failed
+			if !tools.ChangesSomething(tc.Name, tc.Arguments) {
+				allChanges = false
+			} else if toolResult.ForLLM != "Already added." {
+				label := stepLabel(tc.Name, tc.Arguments)
+				ledger.add(iteration, label, toolResult.ForLLM, !failed)
+				recorded = append(recorded, label)
+			}
+
 			// Send ForUser content to user immediately if not Silent
 			if !toolResult.Silent && toolResult.ForUser != "" && opts.SendResponse {
 				al.bus.PublishOutbound(bus.OutboundMessage{
@@ -1321,13 +1362,30 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 		}
 
+		// The model said these steps were all that was left, and they all worked: code writes the report.
+		if al.fastActions && lastSteps && allChanges && !stepFailed && len(recorded) > 0 && !isDailyReview(opts) {
+			if len(fastTexts) == len(response.ToolCalls) && len(response.ToolCalls) <= 3 {
+				finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
+			} else {
+				finalContent = i18n.Tf(locale, "agent.steps_done", len(recorded), len(recorded)) + " " + listSteps(locale, recorded)
+			}
+			answered = true
+			debuglog.Default.Addf("fast", "all steps done, replied without another model call: %q", debuglog.Clip(finalContent, 300))
+			break
+		}
+
 		// Every call of the first step was a simple device action that succeeded: answer with the results
 		// instead of paying for another model round trip. Later steps mean a longer task that may not be done.
 		if al.fastActions && iteration == 1 && len(fastTexts) == len(response.ToolCalls) && !isDailyReview(opts) {
 			finalContent = strings.TrimSpace(strings.Join(nonEmpty(fastTexts), " "))
 			debuglog.Default.Addf("fast", "replied from tool result without a second model call: %q", debuglog.Clip(finalContent, 160))
+			answered = true
 			break
 		}
+	}
+
+	if !answered && len(ledger) > 0 {
+		finalContent = ledger.report(locale, i18n.Tf(locale, "agent.steps_max_rounds", iteration))
 	}
 
 	return finalContent, calendarCardMarker(cardEvents), iteration, nil

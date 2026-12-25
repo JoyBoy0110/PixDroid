@@ -115,8 +115,8 @@ func TestBuildParameters_ContainsActionEnum(t *testing.T) {
 	if !ok {
 		t.Fatal("action enum should be a string slice")
 	}
-	if len(enum) != len(actions) {
-		t.Errorf("action enum length: got %d, want %d", len(enum), len(actions))
+	if len(enum) != len(actions)+1 { // plus "steps"
+		t.Errorf("action enum length: got %d, want %d", len(enum), len(actions)+1)
 	}
 }
 

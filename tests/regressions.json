@@ -1320,5 +1320,23 @@
     "cause": "Email, file, user and sub-agent tools were always offered.",
     "expect": "They are offered only when the words or the running task call for them.",
     "go_test": "TestOptionalToolGroups"
+  },
+  {
+    "id": "steps-run-and-report",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "Every change of a long task cost a model round, and phone errors counted as success",
+    "cause": "Small models do one action per round, and the phone sends errors as plain text.",
+    "expect": "Steps are listed once and run by code; a failed step stops later deletes and code reports the count.",
+    "go_test": "TestStepsRunWithOneModelCall"
+  },
+  {
+    "id": "mid-task-handover",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "A task interrupted by a model limit lost track of what was done",
+    "cause": "Nothing but the chat history told the next model or the user how far the work got.",
+    "expect": "The next model gets a progress note; with no model left, the reply says what was and was not done.",
+    "go_test": "TestModelFailureMidTaskReportsFromLedger"
   }
 ]

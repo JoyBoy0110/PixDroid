@@ -71,6 +71,10 @@ func RunToolLoop(ctx context.Context, config ToolLoopConfig, messages []provider
 			return nil, fmt.Errorf("LLM call failed: %w", err)
 		}
 
+		var expanded bool
+		response.ToolCalls, expanded, _ = ExpandSteps(response.ToolCalls)
+		failed := false
+
 		// 4. If no tool calls, we're done
 		if len(response.ToolCalls) == 0 {
 			finalContent = response.Content
@@ -124,11 +128,15 @@ func RunToolLoop(ctx context.Context, config ToolLoopConfig, messages []provider
 
 			// Execute tool (no async callback for subagents - they run independently)
 			var toolResult *ToolResult
-			if config.Tools != nil {
+			if expanded && failed && IsDeletion(tc.Arguments) {
+				toolResult = ErrorResult(SkippedDeletion)
+			} else if config.Tools != nil {
 				toolResult = config.Tools.ExecuteWithContext(ctx, tc.Name, tc.Arguments, channel, chatID, nil)
 			} else {
 				toolResult = ErrorResult("No tools available")
 			}
+
+			failed = failed || toolResult.IsError
 
 			// Determine content for LLM
 			contentForLLM := toolResult.ForLLM

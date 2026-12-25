@@ -165,7 +165,8 @@ func getToolCallStyle() string {
 	return `## Tool Call Style
 - Default: do not narrate routine, low-risk tool calls (just call the tool).
 - Narrate only when it helps: multi-step work, complex problems, sensitive actions, or when the user asks.
-- Keep narration brief and value-dense; avoid repeating obvious steps.`
+- Keep narration brief and value-dense; avoid repeating obvious steps.
+- When a request needs several device changes, look up what you need first, then send all of them in one android action=steps call.`
 }
 
 // ---------------------------------------------------------------------------
