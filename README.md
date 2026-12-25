@@ -391,7 +391,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
-### 4.2.0
+### 4.4.0
 - **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
 - **Google Drive**: ask PixDroid to find a file, read it or save a new one.
 
