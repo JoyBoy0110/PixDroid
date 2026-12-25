@@ -266,6 +266,7 @@
 - Fixed: a stalled model is asked again instead of returning an empty answer.
 - **Bug reports** show dates and leave out app events from before the last update.
 
+### 4.0.1
 - **Moving events**: PixDroid moves events to another calendar in one step. The original is removed only after the copy exists.
 - **Choose the calendar**: name a calendar when adding an event.
 - **Calendars PixDroid can use** (Preferences → Calendar): switch any calendar off; all are on by default.

@@ -263,6 +263,17 @@ func TestWrongWeekdaysAreRefusedBeforeRunning(t *testing.T) {
 	}
 }
 
+// A one-off event next to a weekly repeat is not part of the repeat.
+func TestOneOffNextToARepeatIsKept(t *testing.T) {
+	one := func(title, start string) providers.ToolCall {
+		return providers.ToolCall{Name: "android", Arguments: map[string]interface{}{"action": "create_event", "title": title, "start_time": start + "T09:00:00"}}
+	}
+	calls := []providers.ToolCall{one("gym", "2026-12-28"), one("gym", "2027-01-04"), one("lunch", "2026-12-26")}
+	if got := offDayRefusals("every Monday gym until 5.1, and lunch tomorrow", calls, []int{0, 0, 0}); len(got) != 0 {
+		t.Fatalf("refused: %v", got)
+	}
+}
+
 func TestFinalReplyCoversTheWholeTurn(t *testing.T) {
 	got, _, _, _ := runSteps(t, 0, stepsReply(false, "a", "b"), stepsReply(true, "c"))
 	if !strings.HasPrefix(got, "Done: 3 of 3.") || !strings.Contains(got, "create event a ") {

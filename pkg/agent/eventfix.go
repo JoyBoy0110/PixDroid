@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
@@ -147,6 +148,7 @@ func asksWeeklyRepeat(text string) bool {
 
 // offDayRefusals checks the events of a weekly repeat before any of them is made: it returns, for each
 // model call (index from origin) that puts an event on a weekday the user did not name, what to tell the model.
+// Only a title listed more than once is a repeat: "every Monday gym, and lunch tomorrow" keeps its lunch.
 func offDayRefusals(userText string, calls []providers.ToolCall, origin []int) map[int]string {
 	if !asksWeeklyRepeat(userText) {
 		return nil
@@ -158,9 +160,18 @@ func offDayRefusals(userText string, calls []providers.ToolCall, origin []int) m
 		wanted[d] = true
 		names = append(names, d.String())
 	}
+	isCreate := func(tc providers.ToolCall) bool {
+		return tc.Name == "android" && tc.Arguments["action"] == "create_event" && tc.Arguments["repeat_days"] == nil
+	}
+	listed := map[string]int{}
+	for _, tc := range calls {
+		if isCreate(tc) {
+			listed[fmt.Sprint(tc.Arguments["title"])]++
+		}
+	}
 	wrong := map[int][]string{}
 	for i, tc := range calls {
-		if tc.Name != "android" || tc.Arguments["action"] != "create_event" || tc.Arguments["repeat_days"] != nil {
+		if !isCreate(tc) || listed[fmt.Sprint(tc.Arguments["title"])] < 2 {
 			continue
 		}
 		if start, ok := parseEventArg(tc.Arguments["start_time"]); ok && !wanted[start.Weekday()] {
