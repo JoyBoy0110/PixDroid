@@ -18,6 +18,10 @@ private data class ImageEntry(val path: String, val width: Int, val height: Int)
 
 object MessageMapper {
 
+    /** The files behind a stored message's pictures. */
+    fun imagePaths(imagePathList: String): List<String> =
+        runCatching { Json.decodeFromString<List<ImageEntry>>(imagePathList).map { it.path } }.getOrDefault(emptyList())
+
     fun toDomain(entity: MessageEntity): ChatMessage {
         val images = entity.imagePathList?.let {
             try {

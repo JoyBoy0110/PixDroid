@@ -11,13 +11,20 @@ import io.pixdroid.core.data.local.dao.MessageDao
 import io.pixdroid.core.data.local.entity.ConversationEntity
 import io.pixdroid.core.data.local.entity.MessageEntity
 
-@Database(entities = [MessageEntity::class, ConversationEntity::class], version = 3, exportSchema = false)
+@Database(entities = [MessageEntity::class, ConversationEntity::class], version = 4, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun messageDao(): MessageDao
     abstract fun conversationDao(): ConversationDao
 
     companion object {
+        /** Opening a chat reads it by time; without this it scans every message of every chat. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_messages_conversationId_timestamp ON messages (conversationId, timestamp)")
+            }
+        }
+
         /** Keeps the steps of the work ("Thought process") with each answer. */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {

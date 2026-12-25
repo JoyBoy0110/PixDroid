@@ -223,15 +223,6 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
-                    composable(NavRoutes.TRANSLATE) {
-                        io.pixdroid.prefs.TranslateScreen(onBack = { navController.popBackStack() })
-                    }
-                    composable(NavRoutes.ROUTINES) {
-                        io.pixdroid.prefs.RoutinesScreen(onBack = { navController.popBackStack() })
-                    }
-                    composable(NavRoutes.TOOLS) {
-                        io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })
-                    }
                     composable(NavRoutes.DEBUG) {
                         io.pixdroid.prefs.DebugScreen(onBack = { navController.popBackStack() })
                     }

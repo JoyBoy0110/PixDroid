@@ -1,16 +1,10 @@
 package io.pixdroid.feature.chat.component
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.pixdroid.core.domain.model.ChatMessage
@@ -19,7 +13,6 @@ import io.pixdroid.core.domain.model.ChatMessage
 fun MessageList(
     messages: List<ChatMessage>,
     listState: LazyListState,
-    isLoadingMore: Boolean,
     streamingText: String = "",
     welcome: String? = null,
     onEdit: (String) -> Unit = {},
@@ -78,18 +71,6 @@ fun MessageList(
                 onRate = { onRate(message, it) },
                 modifier = Modifier.animateItem()
             )
-        }
-        if (isLoadingMore) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                }
-            }
         }
     }
 }

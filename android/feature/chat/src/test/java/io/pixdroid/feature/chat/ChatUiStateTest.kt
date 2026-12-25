@@ -59,13 +59,6 @@ class ChatUiStateTest {
     }
 
     @Test
-    fun `default isLoadingMore is false`() {
-        val state = ChatUiState()
-
-        assertEquals(false, state.isLoadingMore)
-    }
-
-    @Test
     fun `default canLoadMore is true`() {
         val state = ChatUiState()
 

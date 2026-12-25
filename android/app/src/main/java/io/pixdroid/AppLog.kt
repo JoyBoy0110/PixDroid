@@ -13,6 +13,8 @@ import java.util.Locale
 object AppLog {
     private const val MAX = 300
     private val lines = ArrayDeque<String>()
+    /** File writes, in order and off the caller's (often the main) thread. */
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "pix-log").apply { isDaemon = true } }
     private val fmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
     @Volatile private var file: File? = null
     @Volatile var enabled: Boolean = true
@@ -57,10 +59,13 @@ object AppLog {
         val line = "${fmt.format(Date())} ${kind.padEnd(7)} $message"
         lines.addLast(line)
         while (lines.size > MAX) lines.removeFirst()
-        runCatching {
-            file?.let { f ->
-                if (f.length() > 128_000) f.writeText(lines.joinToString("\n") + "\n")
-                else f.appendText(line + "\n")
+        file?.let { f ->
+            val recent = lines.toList()
+            writer.execute {
+                runCatching {
+                    if (f.length() > 128_000) f.writeText(recent.joinToString("\n") + "\n")
+                    else f.appendText(line + "\n")
+                }
             }
         }
         android.util.Log.i("PixApp", line)
@@ -70,5 +75,5 @@ object AppLog {
     fun text(): String = if (lines.isEmpty()) "(no app events yet)" else lines.joinToString("\n")
 
     @Synchronized
-    fun clear() { lines.clear(); runCatching { file?.writeText(""); history?.delete() } }
+    fun clear() { lines.clear(); writer.execute { runCatching { file?.writeText(""); history?.delete() } } }
 }

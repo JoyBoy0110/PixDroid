@@ -182,8 +182,10 @@ class ChatRepositoryImpl(
     }
 
     override suspend fun deleteConversation(id: String) {
+        val pictures = messageDao.imagePathLists(id).flatMap { MessageMapper.imagePaths(it) }
         messageDao.deleteConversation(id)
         conversationDao.delete(id)
+        pictures.forEach { java.io.File(it).delete() }
         if (_currentConversationId.value == id) {
             val next = conversationDao.mostRecent()?.id
             if (next != null) {

@@ -2,6 +2,7 @@ package io.pixdroid.backend.config
 
 import io.pixdroid.backend.api.GatewaySettingsStore
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -64,6 +65,10 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
                 writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
             }
         }
+        // Added to every request; read each time, since the key can change.
+        install(DefaultRequest) {
+            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
+        }
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; isLenient = true })
         }
@@ -71,30 +76,24 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
 
     suspend fun getSchema(): ConfigSchema {
         return client.get("$baseUrl/api/config/schema") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
             header("Accept-Language", context.resources.configuration.locales[0].language)
         }.ensureSuccess().body()
     }
 
     suspend fun getConfig(): JsonObject {
-        return client.get("$baseUrl/api/config") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
-        }.ensureSuccess().body()
+        return client.get("$baseUrl/api/config").ensureSuccess().body()
     }
 
     suspend fun saveConfig(config: JsonObject): SaveConfigResult {
         return client.put("$baseUrl/api/config") {
             contentType(ContentType.Application.Json)
             setBody(config)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
     /** Plain-text debug endpoints: "log" or "tools". */
     suspend fun getDebugText(kind: String): String {
-        return client.get("$baseUrl/api/debug/$kind") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
-        }.ensureSuccess().body()
+        return client.get("$baseUrl/api/debug/$kind").ensureSuccess().body()
     }
 
     /** Tool-free, history-free translation through the configured LLM. */
@@ -107,7 +106,6 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         val resp: JsonObject = client.post("$baseUrl/api/translate") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
         return resp["translation"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }.orEmpty()
     }
@@ -127,16 +125,13 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         val resp: JsonObject = client.post("$baseUrl/api/events/extract") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
         val isEvent = (resp["is_event"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
         return if (isEvent) resp else null
     }
 
     suspend fun getRoutines(): kotlinx.serialization.json.JsonArray {
-        return client.get("$baseUrl/api/routines") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
-        }.ensureSuccess().body()
+        return client.get("$baseUrl/api/routines").ensureSuccess().body()
     }
 
     /** Replaces the whole routines list; the backend validates it and returns an error message on bad input. */
@@ -144,14 +139,12 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         client.put("$baseUrl/api/routines") {
             contentType(ContentType.Application.Json)
             setBody(list)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess()
     }
 
     /** Saved models: {"profiles":[{name,model,base_url,vision_model,has_key,active,cooling_seconds}],"auto_swap":bool}. */
     suspend fun getModels(vision: Boolean = false): JsonObject {
         return client.get("$baseUrl/api/${if (vision) "vision-models" else "models"}") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
@@ -160,7 +153,6 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return client.put("$baseUrl/api/${if (vision) "vision-models" else "models"}") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
@@ -169,7 +161,6 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return client.post("$baseUrl/api/${if (vision) "vision-models" else "models"}/activate") {
             contentType(ContentType.Application.Json)
             setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
@@ -178,7 +169,6 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return client.post("$baseUrl/api/vision-models/test") {
             contentType(ContentType.Application.Json)
             setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
@@ -189,16 +179,13 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
             "now" to kotlinx.serialization.json.JsonPrimitive(nowLocal),
         ))
         return client.post("$baseUrl/api/mail/scan") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
             contentType(io.ktor.http.ContentType.Application.Json)
             setBody(body)
         }.ensureSuccess().body()
     }
 
     suspend fun getEmail(): JsonObject {
-        return client.get("$baseUrl/api/email") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
-        }.ensureSuccess().body()
+        return client.get("$baseUrl/api/email").ensureSuccess().body()
     }
 
     /** Saves the mail account. A blank password keeps the saved one. */
@@ -206,7 +193,6 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return client.put("$baseUrl/api/email") {
             contentType(ContentType.Application.Json)
             setBody(body)
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
@@ -215,14 +201,11 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         return client.post("$baseUrl/api/email/test") {
             contentType(ContentType.Application.Json)
             setBody(JsonObject(mapOf("to" to kotlinx.serialization.json.JsonPrimitive(to))))
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
         }.ensureSuccess().body()
     }
 
     suspend fun clearDebugLog() {
-        client.post("$baseUrl/api/debug/clear") {
-            if (apiKey.isNotEmpty()) header("Authorization", "Bearer $apiKey")
-        }.ensureSuccess()
+        client.post("$baseUrl/api/debug/clear").ensureSuccess()
     }
 
     override fun close() {

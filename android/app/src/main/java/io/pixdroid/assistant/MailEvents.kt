@@ -95,12 +95,25 @@ object MailEvents {
      * Opens the new mails of the saved mail account in full and adds the events in them to the calendar.
      * Returns a one-line result, or null when no mail account is set up (the caller falls back to the notification text).
      */
-    suspend fun scanMailbox(context: Context, delayMs: Long = 0, retry: Boolean = false): String? = scanLock.withLock {
+    suspend fun scanMailbox(context: Context, delayMs: Long = 0, retry: Boolean = false): String? {
+        val asked = android.os.SystemClock.elapsedRealtime()
+        return scanLock.withLock { scanLocked(context, asked, delayMs, retry) }
+    }
+
+    private var lastScanStart = 0L
+
+    private suspend fun scanLocked(context: Context, asked: Long, delayMs: Long, retry: Boolean): String? {
         val prefs = PixPrefs.from(context)
         val api: ConfigApiClient = GlobalContext.get().get()
         val configured = runCatching { api.getEmail()["configured"]?.jsonPrimitive?.content == "true" }.getOrDefault(false)
         if (!configured) return null
-        if (delayMs > 0) kotlinx.coroutines.delay(delayMs) // the mail needs a moment to reach the server
+        if (delayMs > 0) {
+            // Another notification's scan already started late enough to have seen this mail.
+            if (lastScanStart >= asked + delayMs) return "already checked"
+            // The mail needs a moment to reach the server.
+            kotlinx.coroutines.delay((asked + delayMs - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        }
+        lastScanStart = android.os.SystemClock.elapsedRealtime()
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(Date())
         suspend fun once(): kotlinx.serialization.json.JsonObject? =
             runCatching { api.scanMail(prefs.mailLastUid, now) }
@@ -125,7 +138,7 @@ object MailEvents {
         val scanned = r["scanned"]?.jsonPrimitive?.content ?: "0"
         AppLog.add("mail", "mailbox scan: $scanned new mail(s) opened, ${evs.size} event(s) found")
         if (evs.isEmpty()) return "opened $scanned new mail(s), no events in them"
-        evs.joinToString("; ") { addEvent(context, it, "an email") }
+        return evs.joinToString("; ") { addEvent(context, it, "an email") }
     }
 
     /** Runs the whole pipeline on a made-up email, so the user can see it work (or why it does not). Returns a one-line result. */

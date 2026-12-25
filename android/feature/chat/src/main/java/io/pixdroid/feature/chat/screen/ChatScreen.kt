@@ -333,7 +333,6 @@ fun ChatScreen(
                         welcome = welcome,
                         messages = uiState.messages,
                         listState = listState,
-                        isLoadingMore = uiState.isLoadingMore,
                         streamingText = uiState.streamingText,
                         onEdit = { viewModel.onEvent(ChatEvent.OnMessageEdit(it)) },
                         onReuse = { viewModel.onEvent(ChatEvent.OnMessageReuse(it)) },

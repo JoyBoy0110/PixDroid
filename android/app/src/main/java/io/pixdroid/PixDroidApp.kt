@@ -61,6 +61,11 @@ class PixDroidApp : Application() {
         if (switched) {
             io.pixdroid.reminders.ReminderScheduler.rescheduleAll(this)
         }
+        // Camera and screen captures are only needed until they are sent.
+        Thread {
+            val old = System.currentTimeMillis() - 24 * 3600_000L
+            java.io.File(cacheDir, "images").listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
+        }.start()
         val koin = koinApp.koin
         val backendLifecycle: BackendLifecycle = koin.get()
         val settingsStore: GatewaySettingsStore = koin.get()

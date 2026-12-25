@@ -10,7 +10,6 @@ data class ChatUiState(
     val connectionState: ConnectionState = ConnectionState.DISCONNECTED,
     val inputText: String = "",
     val pendingImages: List<ImageAttachment> = emptyList(),
-    val isLoadingMore: Boolean = false,
     val canLoadMore: Boolean = true,
     val error: String? = null,
     val statusLabel: String? = null,

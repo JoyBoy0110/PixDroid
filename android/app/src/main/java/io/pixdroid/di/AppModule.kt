@@ -59,7 +59,7 @@ val appModule = module {
             AppDatabase::class.java,
             "pixdroid.db"
         )// Never drop tables on a missing migration: chats are people's data.
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4).build()
     }
     single { get<AppDatabase>().messageDao() }
     single { get<AppDatabase>().conversationDao() }
