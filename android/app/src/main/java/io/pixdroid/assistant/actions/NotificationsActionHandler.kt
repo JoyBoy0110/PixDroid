@@ -50,19 +50,23 @@ class NotificationsActionHandler : ActionHandler {
             )
         }
 
-        val out = buildString {
-            appendLine("${matches.size} notification(s), newest first:")
-            matches.forEach {
-                append("[").append(fmt.format(Date(it.timeMs))).append("] ")
-                append(it.appLabel).append(": ")
-                if (it.title.isNotBlank()) append(it.title.take(120))
-                if (it.text.isNotBlank()) {
-                    if (it.title.isNotBlank()) append(" - ")
-                    append(it.text.take(300).replace('\n', ' '))
-                }
+        val out = formatNotifications(matches) { fmt.format(Date(it)) }
+        return ToolResponse(request.requestId, true, result = out)
+    }
+}
+
+/** Grouped by app (newest app first), repeats dropped, long texts cut: the same news in far fewer tokens. */
+internal fun formatNotifications(items: List<io.pixdroid.assistant.CapturedNotification>, time: (Long) -> String): String {
+    val unique = items.distinctBy { Triple(it.packageName, it.title, it.text) }
+    return buildString {
+        appendLine("${unique.size} notification(s), grouped by app, newest first:")
+        unique.groupBy { it.appLabel }.forEach { (app, list) ->
+            appendLine("$app:")
+            list.forEach {
+                append("- [").append(time(it.timeMs)).append("] ")
+                append(listOf(it.title.take(100), it.text.take(200)).filter(String::isNotBlank).joinToString(" - ").replace('\n', ' '))
                 appendLine()
             }
         }
-        return ToolResponse(request.requestId, true, result = out)
     }
 }

@@ -257,22 +257,26 @@ fun PixAssistantOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (isAtTop) { character(); controlRow(); card() } else { card(); controlRow(); character() }
-        AnimatedVisibility(visible = state.isCameraActive) {
-            val lifecycleOwner = LocalLifecycleOwner.current
-            Box(Modifier.padding(top = 6.dp).width(120.dp).height(90.dp).clip(RoundedCornerShape(12.dp))) {
-                AndroidView(
-                    factory = { ctx ->
-                        PreviewView(ctx).apply {
-                            implementationMode = ImplementationMode.COMPATIBLE
-                            cameraCaptureManager.bind(lifecycleOwner, this)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            DisposableEffect(Unit) { onDispose { cameraCaptureManager.unbind() } }
-        }
+        AnimatedVisibility(visible = state.isCameraActive) { CameraPreview(cameraCaptureManager) }
     }
+}
+
+/** The camera's live picture; frames sent to the model are taken from it, so every assistant style needs one. */
+@Composable
+internal fun CameraPreview(cameraCaptureManager: CameraCaptureManager) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    Box(Modifier.padding(top = 6.dp).width(120.dp).height(90.dp).clip(RoundedCornerShape(12.dp))) {
+        AndroidView(
+            factory = { ctx ->
+                PreviewView(ctx).apply {
+                    implementationMode = ImplementationMode.COMPATIBLE
+                    cameraCaptureManager.bind(lifecycleOwner, this)
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+    DisposableEffect(Unit) { onDispose { cameraCaptureManager.unbind() } }
 }
 
 @Composable

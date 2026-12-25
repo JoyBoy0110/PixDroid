@@ -68,6 +68,14 @@ class PixDroidApp : Application() {
         val configApiClient: ConfigApiClient = koin.get()
         val scope: CoroutineScope = koin.get()
         scope.launch { backendLifecycle.start() }
+        // Wake-up stays on across reboots and updates: the microphone may only start while the app is visible.
+        scope.launch {
+            AppForeground.changes.collect { visible ->
+                if (visible && !io.pixdroid.wake.WakeWordService.running && io.pixdroid.prefs.PixPrefs.from(this@PixDroidApp).wakeEnabled) {
+                    io.pixdroid.wake.WakeWordService.start(this@PixDroidApp)
+                }
+            }
+        }
         // Keep the mode in the chat title current, and a GPS fix fresh, while the app is on screen.
         scope.launch {
             while (true) {
@@ -96,6 +104,12 @@ class PixDroidApp : Application() {
                 }
             }
         }
+        // Replies that arrive over the socket while no screen is open still ring.
+        scope.launch {
+            wsClient.incomingMessages.collect {
+                if (it.isChatMessage && !AppForeground.visible) NotificationHelper.showMessageNotification(this@PixDroidApp, it.content)
+            }
+        }
         scope.launch { settingsStore.settings.collect { WebSocketClient.gatewayKey = it.apiKey } }
         scope.launch {
             // Wait for backend to be running before connecting WebSocket
@@ -111,11 +125,14 @@ class PixDroidApp : Application() {
                 .collect {
                     // Fetch WS connection info from config API
                     val wsUrl = fetchWsUrl(configApiClient)
+                    // The repository stores what arrives, so it must exist before the socket does:
+                    // briefs and routines come in whether or not the chat screen was ever opened.
+                    koin.get<io.pixdroid.core.domain.repository.ChatRepository>()
                     if (wsClient.wsUrl != wsUrl) {
                         wsClient.disconnect()
                         wsClient.wsUrl = wsUrl
-                        wsClient.connect()
                     }
+                    wsClient.connect() // does nothing when already connected
                 }
         }
     }

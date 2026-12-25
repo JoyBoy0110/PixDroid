@@ -25,6 +25,8 @@ import java.util.zip.ZipInputStream
 
 /** A source of "wake name heard" events. Implementations own their microphone. */
 interface WakeEngine {
+    /** True once the engine has stopped on its own and will hear nothing more. */
+    val failed: Boolean get() = false
     fun start(names: List<String>, onWake: (String) -> Unit)
     fun stop()
 }
@@ -135,6 +137,8 @@ internal fun voskAccept(
 class VoskWakeEngine(private val modelDir: File) : WakeEngine {
     @Volatile private var running = false
     private var thread: Thread? = null
+    @Volatile override var failed = false
+        private set
 
     @SuppressLint("MissingPermission")
     override fun start(names: List<String>, onWake: (String) -> Unit) {
@@ -149,7 +153,7 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
                 MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 4
             )
-            val model = Model(modelDir.absolutePath)
+            val model = model(modelDir)
             val grammar = JSONArray(voskGrammar(names)).toString()
             val rec = Recognizer(model, sampleRate.toFloat(), grammar)
             rec.setWords(true) // per-word confidence, used to reject noise
@@ -159,7 +163,8 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
                 record.startRecording()
                 while (running) {
                     val n = record.read(buf, 0, buf.size)
-                    if (n <= 0) continue
+                    check(n >= 0) { "microphone read failed ($n)" } // looping on an error spins the CPU
+                    if (n == 0) continue
                     for (i in 0 until n) peak = maxOf(peak, kotlin.math.abs(buf[i].toInt()))
                     // Only a finished phrase counts. Partial results flip to the wake name on
                     // any noise, which is what woke the overlay when nobody spoke.
@@ -182,12 +187,12 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
                 runCatching { record.stop() }
                 record.release()
                 rec.close()
-                model.close()
             }
           } catch (t: Throwable) {
               // A bad model or a busy microphone must never crash the app.
               io.pixdroid.AppLog.add("wake", "offline engine failed: ${t.javaClass.simpleName}: ${t.message}")
               running = false
+              failed = true
           }
         }.also { it.name = "pix-wake-vosk"; it.start() }
     }
@@ -196,6 +201,23 @@ class VoskWakeEngine(private val modelDir: File) : WakeEngine {
         running = false
         thread?.join(1500)
         thread = null
+    }
+
+    /** The model takes a second or so to load, so it is kept between listening sessions. */
+    companion object {
+        private var cached: Pair<String, Model>? = null
+
+        @Synchronized private fun model(dir: File): Model =
+            cached?.takeIf { it.first == dir.absolutePath }?.second ?: run {
+                cached?.second?.close()
+                Model(dir.absolutePath).also { cached = dir.absolutePath to it }
+            }
+
+        /** Safe while a recognizer is running: Vosk counts references to the model. */
+        @Synchronized fun releaseModel() {
+            cached?.second?.close()
+            cached = null
+        }
     }
 }
 

@@ -32,6 +32,7 @@ object NotificationStore {
 }
 
 class PixDroidNotificationListener : NotificationListenerService() {
+    private val labels = HashMap<String, String>()
 
     override fun onListenerDisconnected() {
         instance = null
@@ -74,6 +75,9 @@ class PixDroidNotificationListener : NotificationListenerService() {
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
         val extras = n.extras ?: return
+        // Players and progress bars are not news.
+        if (extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || extras.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 ||
+            n.category == Notification.CATEGORY_SERVICE) return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val main = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
@@ -82,10 +86,13 @@ class PixDroidNotificationListener : NotificationListenerService() {
         val text = if (lines.isBlank() || main.contains(lines)) main else listOf(main, lines).filter { it.isNotBlank() }.joinToString("\n")
         if (title.isBlank() && text.isBlank()) return
 
-        val label = try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
-            sbn.packageName
+        // Runs on the main thread for every notification, so each name is looked up once.
+        val label = labels.getOrPut(sbn.packageName) {
+            try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
+            } catch (_: PackageManager.NameNotFoundException) {
+                sbn.packageName
+            }
         }
 
         val captured = CapturedNotification(

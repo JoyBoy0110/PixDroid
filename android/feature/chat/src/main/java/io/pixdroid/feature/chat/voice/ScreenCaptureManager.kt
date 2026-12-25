@@ -29,7 +29,10 @@ class ScreenCaptureManager(
                 try {
                     val imagesDir = File(context.cacheDir, "images").apply { mkdirs() }
                     val file = File(imagesDir, "screen_cap_${System.currentTimeMillis()}.jpg")
-                    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                    // Only looked at, never tapped, so a smaller picture is enough.
+                    val f = minOf(1f, MAX_EDGE.toFloat() / maxOf(bitmap.width, bitmap.height))
+                    val small = if (f < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * f).toInt(), (bitmap.height * f).toInt(), true) else bitmap
+                    file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 80, it) }
                     bitmap.recycle()
 
                     val uri = androidx.core.content.FileProvider.getUriForFile(
@@ -55,5 +58,6 @@ class ScreenCaptureManager(
 
     companion object {
         private const val TAG = "ScreenCaptureManager"
+        private const val MAX_EDGE = 1600
     }
 }

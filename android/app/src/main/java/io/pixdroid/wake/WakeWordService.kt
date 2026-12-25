@@ -71,7 +71,15 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        try {
+            startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (e: Exception) {
+            // A restart from the background may not use the microphone; opening the app starts it again.
+            io.pixdroid.AppLog.add("wake", "cannot listen from the background: ${e.message}")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        running = true
         scope.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() }
         io.pixdroid.AppLog.add("wake", "service started, names=${PixPrefs.from(this).wakeNames}")
         scope.launch { safeLoop() }
@@ -81,12 +89,16 @@ class WakeWordService : Service() {
     /** Keeps listening after any failure instead of letting an exception take the app down. */
     private suspend fun safeLoop() {
         var failures = 0
+        var lastFailure = 0L
         while (scope.isActive) {
             try {
                 loop()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastFailure > HEALTHY_MS) failures = 0
+                lastFailure = now
                 failures++
                 io.pixdroid.AppLog.add("wake", "listener failed (#$failures): ${t.javaClass.simpleName}: ${t.message}")
                 runCatching { engine?.stop() }; engine = null
@@ -116,12 +128,19 @@ class WakeWordService : Service() {
             io.pixdroid.AppLog.add("wake", "listening with ${e.javaClass.simpleName} for $names")
             engine = e
             var heard: String? = null
-            e.start(names) { heard = it }
-            while (scope.isActive && heard == null && !WakeControl.paused && !AssistantService.running && !offlineReady && screenAllows(prefs)) {
-                delay(250)
+            try {
+                e.start(names) { heard = it }
+                while (scope.isActive && heard == null && !e.failed && !WakeControl.paused && !AssistantService.running && !offlineReady && screenAllows(prefs)) {
+                    delay(250)
+                    // Changed wake names take effect without switching wake-up off and on.
+                    if (wakePhrases(prefs.wakePrefix, prefs.wakeNames) != names) break
+                }
+            } finally {
+                e.stop()
+                if (engine === e) engine = null
             }
-            e.stop()
-            engine = null
+            check(!e.failed) { "the wake engine stopped" }
+            if (wakePhrases(prefs.wakePrefix, prefs.wakeNames) != names) continue
             if (heard == null && offlineReady) continue
             if (heard == null) {
                 io.pixdroid.AppLog.add("wake", "listener paused: " + when {
@@ -205,7 +224,9 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         engine?.stop()
+        VoskWakeEngine.releaseModel()
         scope.cancel()
         super.onDestroy()
     }
@@ -217,12 +238,16 @@ class WakeWordService : Service() {
             return if (p.isEmpty()) names else names.map { "$p ${it.trim()}" }
         }
 
+        @Volatile var running = false
+            private set
+        private const val HEALTHY_MS = 10 * 60_000L
         private const val CHANNEL = "pix_wake"
         private const val NOTIF_ID = 3001
         private const val ACTION_STOP = "io.pixdroid.wake.STOP"
 
         fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
+            runCatching { ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java)) }
+                .onFailure { io.pixdroid.AppLog.add("wake", "could not start: ${it.message}") }
         }
 
         fun stop(context: Context) {

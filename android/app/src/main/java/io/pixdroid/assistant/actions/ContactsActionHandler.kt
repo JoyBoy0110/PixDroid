@@ -41,23 +41,16 @@ class ContactsActionHandler : ActionHandler {
 
         return try {
             val cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, null)
-            val results = buildString {
-                appendLine("Contacts found: ${cursor?.count ?: 0}")
-                cursor?.use {
-                    var count = 0
-                    while (it.moveToNext() && count < 20) {
-                        val id = it.getLong(0)
-                        val name = it.getString(1) ?: "(no name)"
-                        val hasPhone = it.getInt(2) > 0
-                        appendLine("---")
-                        appendLine("ID: $id")
-                        appendLine("Name: $name")
-                        if (hasPhone) {
-                            appendLine("Phone: ${getPhoneNumbers(context, id)}")
-                        }
-                        count++
-                    }
+            val found = mutableListOf<Triple<Long, String, Boolean>>()
+            val total = cursor?.count ?: 0
+            cursor?.use {
+                while (found.size < 20 && it.moveToNext()) {
+                    found += Triple(it.getLong(0), it.getString(1) ?: "(no name)", it.getInt(2) > 0)
                 }
+            }
+            val phones = phoneNumbers(context, found.filter { it.third }.map { it.first })
+            val results = "Contacts found: $total\n" + found.joinToString("\n") { (id, name, _) ->
+                "ID $id: $name" + (phones[id]?.let { ", " + it.joinToString(", ") } ?: "")
             }
             ToolResponse(request.requestId, true, result = results)
         } catch (e: SecurityException) {
@@ -67,21 +60,19 @@ class ContactsActionHandler : ActionHandler {
         }
     }
 
-    private fun getPhoneNumbers(context: Context, contactId: Long): String {
-        val phones = mutableListOf<String>()
-        val cursor = context.contentResolver.query(
+    /** All numbers in one query instead of one per contact. */
+    private fun phoneNumbers(context: Context, ids: List<Long>): Map<Long, Set<String>> {
+        if (ids.isEmpty()) return emptyMap()
+        val phones = mutableMapOf<Long, MutableSet<String>>()
+        context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
-            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-            arrayOf(contactId.toString()),
-            null
-        )
-        cursor?.use {
-            while (it.moveToNext()) {
-                phones.add(it.getString(0) ?: "")
-            }
+            arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} IN (${ids.joinToString(",")})",
+            null, null
+        )?.use {
+            while (it.moveToNext()) phones.getOrPut(it.getLong(0)) { linkedSetOf() }.add(it.getString(1) ?: "")
         }
-        return phones.joinToString(", ")
+        return phones
     }
 
     private fun handleGetContactDetail(request: ToolRequest, context: Context): ToolResponse {

@@ -1,7 +1,6 @@
 package io.pixdroid.core.data.local
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import io.pixdroid.core.domain.model.ImageData
@@ -20,18 +19,18 @@ class ImageFileStorage(private val context: Context) {
     )
 
     suspend fun saveFromUri(uriString: String): SaveResult = withContext(Dispatchers.IO) {
-        val bytes = context.contentResolver.openInputStream(Uri.parse(uriString))?.use {
+        val uri = Uri.parse(uriString)
+        // Stored and sent as JPEG, as the backend labels it; anything undecodable goes through untouched.
+        val picture = Jpeg.from(context, uri)
+        val bytes = picture?.bytes ?: context.contentResolver.openInputStream(uri)?.use {
             it.readBytes()
         } ?: error("Cannot read URI: $uriString")
 
         val file = File(imageDir, "${UUID.randomUUID()}.jpg")
         file.writeBytes(bytes)
 
-        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, opts)
-
         SaveResult(
-            imageData = ImageData(file.absolutePath, opts.outWidth, opts.outHeight),
+            imageData = ImageData(file.absolutePath, picture?.width ?: -1, picture?.height ?: -1),
             base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
         )
     }

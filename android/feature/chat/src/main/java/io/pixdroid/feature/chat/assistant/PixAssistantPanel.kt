@@ -79,6 +79,7 @@ fun PixAssistantPanel(
     onInterrupt: () -> Unit,
     onCameraToggle: () -> Unit,
     onScreenCaptureToggle: () -> Unit,
+    cameraCaptureManager: io.pixdroid.feature.chat.voice.CameraCaptureManager,
     modifier: Modifier = Modifier,
 ) {
     var input by remember { mutableStateOf("") }
@@ -168,6 +169,8 @@ fun PixAssistantPanel(
                 }
             }
         }
+
+        if (state.isCameraActive) Box(Modifier.padding(start = 14.dp)) { CameraPreview(cameraCaptureManager) }
 
         Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PanelToggle(LucideR.drawable.lucide_ic_camera, stringResource(R.string.panel_camera), state.isCameraActive, onCameraToggle)

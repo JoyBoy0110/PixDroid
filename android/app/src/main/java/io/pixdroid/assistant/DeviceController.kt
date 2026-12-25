@@ -68,7 +68,10 @@ class DeviceController {
                 val root = win.root ?: return@firstNotNullOfOrNull null
                 if (root.packageName?.toString() == ownPackage) return@firstNotNullOfOrNull null
                 root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            } ?: return false
+            }
+            // Some phones report no window list: fall back to the window in front.
+            ?: svc.rootInActiveWindow?.takeIf { it.packageName?.toString() != ownPackage }?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }

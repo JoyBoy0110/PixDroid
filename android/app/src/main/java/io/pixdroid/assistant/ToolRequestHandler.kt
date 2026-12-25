@@ -157,22 +157,19 @@ class ToolRequestHandler(
 
         val pm = context.packageManager
         val q = query.lowercase()
-        val matches = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-            .filter { app ->
-                val label = pm.getApplicationLabel(app).toString().lowercase()
-                label.contains(q) || app.packageName.lowercase().contains(q)
-            }
-            .map { app ->
-                val label = pm.getApplicationLabel(app).toString()
-                val launchable = pm.getLaunchIntentForPackage(app.packageName) != null
-                val isSystem = app.flags and ApplicationInfo.FLAG_SYSTEM != 0
-                buildString {
-                    append("$label (${app.packageName})")
-                    if (launchable) append(" [launchable]")
-                    if (isSystem) append(" [system]")
-                }
-            }
-            .sorted()
+        // Apps with an icon first: loading the label of every installed package takes about a second.
+        val launcher = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
+            .filter { (label, pkg) -> label.lowercase().contains(q) || pkg.lowercase().contains(q) }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
+            .map { (label, pkg) -> "$label ($pkg)" }
+        val matches = launcher.ifEmpty {
+            pm.getInstalledApplications(0)
+                .filter { it.packageName.lowercase().contains(q) || pm.getApplicationLabel(it).toString().lowercase().contains(q) }
+                .map { "${pm.getApplicationLabel(it)} (${it.packageName}) [no launcher icon]" }
+                .sorted()
+        }
 
         return if (matches.isEmpty()) {
             ToolResponse(request.requestId, true, result = "No apps found matching \"$query\"")
@@ -180,7 +177,7 @@ class ToolRequestHandler(
             ToolResponse(
                 requestId = request.requestId,
                 success = true,
-                result = "Found ${matches.size} app(s) matching \"$query\":\n${matches.joinToString("\n")}"
+                result = "Found ${matches.size} app(s) matching \"$query\":\n${matches.take(MAX_APPS).joinToString("\n")}"
             )
         }
     }
@@ -234,8 +231,9 @@ class ToolRequestHandler(
                 ?: return@withOverlayHidden ToolResponse(request.requestId, false, error = "Screenshot capture failed")
             try {
                 val base64 = withContext(Dispatchers.IO) {
+                    // Full screen resolution (tap coordinates): only the JPEG quality is chosen here.
                     val stream = ByteArrayOutputStream()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream)
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 70, stream)
                     Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
                 }
                 ToolResponse(request.requestId, true, result = base64)
@@ -288,11 +286,11 @@ class ToolRequestHandler(
                 })
             val sb = StringBuilder()
             val nodeCount = intArrayOf(0)
-            dumpNode(startNode, sb, 0, maxDepth, maxNodes, nodeCount)
+            dumpNode(startNode, sb, 0, 0, maxDepth, maxNodes, nodeCount)
             if (nodeCount[0] >= maxNodes) {
                 sb.appendLine("[truncated: max_nodes=$maxNodes reached]")
             }
-            ToolResponse(request.requestId, true, result = sb.toString())
+            ToolResponse(request.requestId, true, result = "@x,y is each element's centre, usable for tap.\n$sb")
         }
     }
 
@@ -304,7 +302,8 @@ class ToolRequestHandler(
         boundsY: Double?
     ): AccessibilityNodeInfo? {
         if (resourceId != null) {
-            val matches = root.findAccessibilityNodeInfosByViewId(resourceId)
+            val full = if (':' in resourceId) resourceId else "${root.packageName}:id/$resourceId"
+            val matches = root.findAccessibilityNodeInfosByViewId(full)
             if (matches.isNullOrEmpty()) return null
             return matches.getOrNull(index)
         }
@@ -327,10 +326,12 @@ class ToolRequestHandler(
         return node
     }
 
+    /** Only elements with something to read or to press are listed; bare layout containers are walked through. */
     private fun dumpNode(
         node: AccessibilityNodeInfo,
         sb: StringBuilder,
         depth: Int,
+        indent: Int,
         maxDepth: Int,
         maxNodes: Int,
         nodeCount: IntArray
@@ -338,40 +339,30 @@ class ToolRequestHandler(
         if (nodeCount[0] >= maxNodes) return
         // Skip invisible nodes
         if (!node.isVisibleToUser) return
-        nodeCount[0]++
-        val indent = "  ".repeat(depth)
-        val bounds = Rect()
-        node.getBoundsInScreen(bounds)
-
-        // Strip common class name prefixes
-        val className = node.className?.toString() ?: "View"
-        val shortClass = className
-            .removePrefix("android.widget.")
-            .removePrefix("android.view.")
-
-        sb.append("${indent}[${shortClass}]")
-
-        // Only output non-empty fields
-        node.text?.takeIf { it.isNotEmpty() }?.let { sb.append(" text=$it") }
-        node.contentDescription?.takeIf { it.isNotEmpty() }?.let { sb.append(" desc=$it") }
-        sb.append(" bounds=$bounds")
-        // Only output non-default values: clickable=true (default is false), enabled=false (default is true)
-        if (node.isClickable) sb.append(" clickable")
-        if (!node.isEnabled) sb.append(" enabled=false")
-        node.viewIdResourceName?.let { sb.append(" id=$it") }
-
-        sb.appendLine()
-
-        if (depth >= maxDepth) {
-            if (node.childCount > 0) {
-                sb.appendLine("${indent}  [truncated: ${node.childCount} children at depth $depth]")
-            }
-            return
+        val text = node.text?.takeIf { it.isNotBlank() }
+        val desc = node.contentDescription?.takeIf { it.isNotBlank() }
+        val listed = text != null || desc != null || node.isClickable || node.isEditable || node.isScrollable || node.isCheckable
+        if (listed) {
+            nodeCount[0]++
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            sb.append("  ".repeat(indent)).append('[').append(node.className?.toString()?.substringAfterLast('.') ?: "View").append(']')
+            text?.let { sb.append(" text=").append(it) }
+            desc?.let { sb.append(" desc=").append(it) }
+            sb.append(" @").append(bounds.centerX()).append(',').append(bounds.centerY())
+            if (node.isClickable) sb.append(" clickable")
+            if (node.isEditable) sb.append(" editable")
+            if (node.isScrollable) sb.append(" scrollable")
+            if (node.isCheckable) sb.append(if (node.isChecked) " checked" else " unchecked")
+            if (!node.isEnabled) sb.append(" enabled=false")
+            node.viewIdResourceName?.let { sb.append(" id=").append(it.substringAfter(":id/")) }
+            sb.appendLine()
         }
+        if (depth >= maxDepth) return
         for (i in 0 until node.childCount) {
             if (nodeCount[0] >= maxNodes) return
             val child = node.getChild(i) ?: continue
-            dumpNode(child, sb, depth + 1, maxDepth, maxNodes, nodeCount)
+            dumpNode(child, sb, depth + 1, if (listed) indent + 1 else indent, maxDepth, maxNodes, nodeCount)
         }
     }
 
@@ -505,5 +496,6 @@ class ToolRequestHandler(
 
     companion object {
         private const val TAG = "ToolRequestHandler"
+        private const val MAX_APPS = 15
     }
 }

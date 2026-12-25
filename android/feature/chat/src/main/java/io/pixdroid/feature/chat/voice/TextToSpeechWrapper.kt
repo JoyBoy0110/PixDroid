@@ -4,6 +4,7 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import io.pixdroid.core.domain.model.TtsConfig
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import kotlin.coroutines.resume
 
@@ -26,28 +28,24 @@ class TextToSpeechWrapper(
     private val mutex = Mutex()
 
     private var tts: TextToSpeech? = null
-    private var initialized = false
+    /** Completes when the current engine can speak; replaced on an engine switch. */
+    private var ready = CompletableDeferred<Unit>()
     private var currentConfig = TtsConfig()
     private var currentEnginePackage: String? = null
 
     init {
-        initTtsEngine(null)
-
         scope.launch {
             ttsConfigFlow.collect { config ->
                 mutex.withLock { currentConfig = config }
             }
         }
 
+        // The engine starts once, with the user's choice (the first value arrives at once).
         scope.launch {
             ttsConfigFlow
                 .distinctUntilChangedBy { it.enginePackageName }
                 .collect { config ->
-                    mutex.withLock {
-                        if (config.enginePackageName != currentEnginePackage) {
-                            switchEngine(config.enginePackageName)
-                        }
-                    }
+                    mutex.withLock { initTtsEngine(config.enginePackageName) }
                 }
         }
     }
@@ -55,13 +53,12 @@ class TextToSpeechWrapper(
     private fun initTtsEngine(enginePackageName: String?) {
         tts?.stop()
         tts?.shutdown()
-        initialized = false
+        if (ready.isCompleted) ready = CompletableDeferred()
+        val signal = ready
         currentEnginePackage = enginePackageName
 
         val listener = TextToSpeech.OnInitListener { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                initialized = true
-            }
+            if (status == TextToSpeech.SUCCESS) signal.complete(Unit)
         }
 
         tts = if (enginePackageName != null) {
@@ -69,10 +66,6 @@ class TextToSpeechWrapper(
         } else {
             TextToSpeech(context, listener)
         }
-    }
-
-    private fun switchEngine(enginePackageName: String?) {
-        initTtsEngine(enginePackageName)
     }
 
     private fun applyConfig(engine: TextToSpeech) {
@@ -83,9 +76,15 @@ class TextToSpeechWrapper(
         }
     }
 
-    suspend fun speak(text: String): Boolean = suspendCancellableCoroutine { cont ->
+    /** Waits for a still-starting engine, and says long texts in pieces (Android refuses very long ones). */
+    suspend fun speak(text: String): Boolean {
+        withTimeoutOrNull(INIT_WAIT_MS) { ready.await() } ?: return false
+        return speechChunks(text, TextToSpeech.getMaxSpeechInputLength()).all { speakOne(it) }
+    }
+
+    private suspend fun speakOne(text: String): Boolean = suspendCancellableCoroutine { cont ->
         val engine = tts
-        if (engine == null || !initialized) {
+        if (engine == null) {
             cont.resume(false)
             return@suspendCancellableCoroutine
         }
@@ -94,34 +93,26 @@ class TextToSpeechWrapper(
 
         val utteranceId = UUID.randomUUID().toString()
 
+        fun finish(id: String?, ok: Boolean) {
+            if (id == utteranceId && cont.isActive) cont.resume(ok)
+        }
+
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) {}
-
-            override fun onDone(id: String?) {
-                if (id == utteranceId && cont.isActive) {
-                    cont.resume(true)
-                }
-            }
+            override fun onDone(id: String?) = finish(id, true)
+            override fun onStop(id: String?, interrupted: Boolean) = finish(id, false)
 
             @Deprecated("Deprecated in Java")
-            override fun onError(id: String?) {
-                if (id == utteranceId && cont.isActive) {
-                    cont.resume(false)
-                }
-            }
+            override fun onError(id: String?) = finish(id, false)
 
-            override fun onError(id: String?, errorCode: Int) {
-                if (id == utteranceId && cont.isActive) {
-                    cont.resume(false)
-                }
-            }
+            override fun onError(id: String?, errorCode: Int) = finish(id, false)
         })
 
         cont.invokeOnCancellation {
             engine.stop()
         }
 
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) != TextToSpeech.SUCCESS) finish(utteranceId, false)
     }
 
     fun stop() {
@@ -134,4 +125,24 @@ class TextToSpeechWrapper(
         tts?.shutdown()
         tts = null
     }
+
+    private companion object {
+        const val INIT_WAIT_MS = 4_000L
+    }
+}
+
+/** Splits at sentence ends (or spaces) so that no piece is longer than [max]. */
+internal fun speechChunks(text: String, max: Int): List<String> {
+    val out = mutableListOf<String>()
+    var rest = text
+    while (rest.length > max) {
+        val head = rest.take(max)
+        val cut = head.lastIndexOfAny(charArrayOf('.', '!', '?', '\n', '。')).takeIf { it > max / 2 }
+            ?: head.lastIndexOf(' ').takeIf { it > 0 }
+            ?: (max - 1)
+        out += rest.substring(0, cut + 1)
+        rest = rest.substring(cut + 1)
+    }
+    if (rest.isNotBlank()) out += rest
+    return out
 }

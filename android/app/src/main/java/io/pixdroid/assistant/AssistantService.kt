@@ -55,7 +55,6 @@ import io.pixdroid.backend.api.R
 import io.pixdroid.core.data.remote.WebSocketClient
 import io.pixdroid.core.data.repository.AssistantConnectionImpl
 import io.pixdroid.core.domain.repository.AssistantConnection
-import io.pixdroid.core.domain.repository.TtsSettingsRepository
 import io.pixdroid.core.ui.theme.PixDroidTheme
 import io.pixdroid.feature.chat.assistant.AssistantManager
 import io.pixdroid.feature.chat.voice.CameraCaptureManager
@@ -74,7 +73,8 @@ import org.koin.android.ext.android.inject
 class AssistantService : LifecycleService(), SavedStateRegistryOwner {
 
     private val httpClient: HttpClient by inject()
-    private val ttsSettingsRepo: TtsSettingsRepository by inject()
+    // Shared with the app: already started, so the first answer is not silent.
+    private val ttsWrapper: TextToSpeechWrapper by inject()
     private val screenshotSource: ScreenshotSource by inject()
     private val deviceController: DeviceController by inject()
 
@@ -82,7 +82,6 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
     private lateinit var connection: AssistantConnection
     private lateinit var assistantManager: AssistantManager
     private lateinit var toolRequestHandler: ToolRequestHandler
-    private lateinit var ttsWrapper: TextToSpeechWrapper
     private lateinit var sttWrapper: SpeechRecognizerWrapper
     private lateinit var cameraCaptureManager: CameraCaptureManager
     private lateinit var screenCaptureManager: ScreenCaptureManager
@@ -136,7 +135,6 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         }
 
         sttWrapper = SpeechRecognizerWrapper(this)
-        ttsWrapper = TextToSpeechWrapper(this, ttsSettingsRepo.ttsConfig)
         cameraCaptureManager = CameraCaptureManager(this)
         screenCaptureManager = ScreenCaptureManager(screenshotSource, applicationContext) { visible ->
             setOverlayVisible(visible)
@@ -253,7 +251,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
         unregisterReceiver(permissionReceiver)
         removeOverlay()
         assistantManager.destroy()
-        ttsWrapper.destroy()
+        ttsWrapper.stop()
         connection.disconnect()
         serviceScope.cancel()
         super.onDestroy()
@@ -435,6 +433,7 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                             onInterrupt = { assistantManager.interrupt() },
                             onCameraToggle = { handleCameraToggle() },
                             onScreenCaptureToggle = { handleScreenCaptureToggle() },
+                            cameraCaptureManager = cameraCaptureManager,
                             modifier = trackContent,
                         )
                     } else Box(

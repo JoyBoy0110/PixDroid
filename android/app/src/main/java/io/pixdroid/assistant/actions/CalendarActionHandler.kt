@@ -23,6 +23,14 @@ import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
+private const val MAX_EVENTS = 100
+private const val MAX_DESCRIPTION = 150
+
+internal fun shortDescription(text: String?): String =
+    text.orEmpty().replace(Regex("\\s+"), " ").trim().let {
+        if (it.length <= MAX_DESCRIPTION) it else it.take(MAX_DESCRIPTION) + "…"
+    }
+
 private const val BLOCKED = "The user switched this calendar off for the assistant (Preferences, Calendar)."
 
 class CalendarActionHandler : ActionHandler {
@@ -209,6 +217,15 @@ class CalendarActionHandler : ActionHandler {
         null // the action itself reports the missing permission
     }
 
+    private fun isAllDay(context: Context, eventId: Long?): Boolean = eventId != null && try {
+        context.contentResolver.query(
+            ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+            arrayOf(CalendarContract.Events.ALL_DAY), null, null, null
+        )?.use { it.moveToFirst() && it.getInt(0) == 1 } == true
+    } catch (_: SecurityException) {
+        false
+    }
+
     /** Copies each event to the target calendar and deletes the original only after the copy exists. */
     private fun handleMoveEvents(request: ToolRequest, context: Context): ToolResponse {
         val ids = request.stringParam("event_ids")?.split(",")?.mapNotNull { it.trim().toLongOrNull() }?.distinct()
@@ -336,7 +353,8 @@ class CalendarActionHandler : ActionHandler {
                     val begin = it.getLong(2)
                     val end = it.getLong(3)
                     val location = it.getString(4) ?: ""
-                    val description = it.getString(5) ?: ""
+                    // Meeting invites carry pages of dial-in text; the model needs a glimpse, on one line.
+                    val description = shortDescription(it.getString(5))
                     val allDay = it.getInt(6) == 1
                     // All-day events live in UTC; drop the ones that only touch the range by the time-zone offset.
                     if (allDay && !AllDayTime.overlapsLocalDates(begin, end, startMillis, endMillis)) continue
@@ -358,7 +376,8 @@ class CalendarActionHandler : ActionHandler {
                     }
                 }
             }
-            val events = "Events found: ${blocks.size}\n" + blocks.joinToString("")
+            val events = "Events found: ${blocks.size}\n" + blocks.take(MAX_EVENTS).joinToString("") +
+                if (blocks.size > MAX_EVENTS) "Only the first $MAX_EVENTS are listed; ask for a shorter range.\n" else ""
             ToolResponse(request.requestId, true, result = events)
         } catch (e: SecurityException) {
             ToolResponse(request.requestId, false, error = "Calendar permission not granted. Please grant READ_CALENDAR permission.")
@@ -382,12 +401,17 @@ class CalendarActionHandler : ActionHandler {
         request.stringParam("location")?.let {
             values.put(CalendarContract.Events.EVENT_LOCATION, it)
         }
-        request.stringParam("start_time")?.let {
-            try { fmt.parse(it)?.time } catch (_: Exception) { null }
-        }?.let { values.put(CalendarContract.Events.DTSTART, it) }
-        request.stringParam("end_time")?.let {
-            try { fmt.parse(it)?.time } catch (_: Exception) { null }
-        }?.let { values.put(CalendarContract.Events.DTEND, it) }
+        val start = request.stringParam("start_time")?.let { try { fmt.parse(it)?.time } catch (_: Exception) { null } }
+        val end = request.stringParam("end_time")?.let { try { fmt.parse(it)?.time } catch (_: Exception) { null } }
+        // All-day events are stored as UTC dates, so a new local time would shift them by a day.
+        val allDay = (start != null || end != null) && isAllDay(context, eventId.toLongOrNull())
+        start?.let { values.put(CalendarContract.Events.DTSTART, if (allDay) AllDayTime.utcMidnightOfLocalDate(it) else it) }
+        end?.let {
+            val day = if (allDay) AllDayTime.utcMidnightOfLocalDate(it) else it
+            // The end of an all-day event is exclusive: "ends on the 5th" is midnight after it.
+            val startDay = values.getAsLong(CalendarContract.Events.DTSTART)
+            values.put(CalendarContract.Events.DTEND, if (allDay && startDay != null && day <= startDay) startDay + 24 * 3600_000L else day)
+        }
 
         if (values.size() == 0) {
             return ToolResponse(request.requestId, false, error = "No fields to update")
@@ -396,7 +420,8 @@ class CalendarActionHandler : ActionHandler {
         return try {
             val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId.toLong())
             val rows = context.contentResolver.update(uri, values, null, null)
-            ToolResponse(request.requestId, true, result = "Updated $rows event(s)")
+            if (rows == 0) ToolResponse(request.requestId, false, error = "No event with ID $eventId; nothing was changed.")
+            else ToolResponse(request.requestId, true, result = "Updated $rows event(s)")
         } catch (e: SecurityException) {
             ToolResponse(request.requestId, false, error = "Calendar permission not granted. Please grant WRITE_CALENDAR permission.")
         } catch (e: Exception) {
@@ -411,7 +436,8 @@ class CalendarActionHandler : ActionHandler {
         return try {
             val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId.toLong())
             val rows = context.contentResolver.delete(uri, null, null)
-            ToolResponse(request.requestId, true, result = "Deleted $rows event(s)")
+            if (rows == 0) ToolResponse(request.requestId, false, error = "No event with ID $eventId; nothing was deleted.")
+            else ToolResponse(request.requestId, true, result = "Deleted $rows event(s)")
         } catch (e: SecurityException) {
             ToolResponse(request.requestId, false, error = "Calendar permission not granted. Please grant WRITE_CALENDAR permission.")
         } catch (e: Exception) {

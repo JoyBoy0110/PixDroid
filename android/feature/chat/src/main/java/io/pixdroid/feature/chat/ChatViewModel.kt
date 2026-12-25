@@ -3,7 +3,6 @@ package io.pixdroid.feature.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.pixdroid.core.domain.usecase.ConnectChatUseCase
-import io.pixdroid.core.domain.usecase.DisconnectChatUseCase
 import io.pixdroid.core.domain.usecase.LoadMoreMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveConnectionUseCase
 import io.pixdroid.core.domain.usecase.ObserveMessagesUseCase
@@ -30,7 +29,6 @@ class ChatViewModel(
     private val observeStreaming: ObserveStreamingUseCase,
     private val loadMoreMessages: LoadMoreMessagesUseCase,
     private val connectChat: ConnectChatUseCase,
-    private val disconnectChat: DisconnectChatUseCase,
     private val voiceModeManager: VoiceModeManager,
     private val conversationsUseCase: io.pixdroid.core.domain.usecase.ManageConversationsUseCase
 ) : ViewModel() {
@@ -219,6 +217,6 @@ class ChatViewModel(
     override fun onCleared() {
         super.onCleared()
         voiceModeManager.destroy()
-        disconnectChat()
+        // The socket belongs to the process: closing it here lost messages after a swipe-away.
     }
 }

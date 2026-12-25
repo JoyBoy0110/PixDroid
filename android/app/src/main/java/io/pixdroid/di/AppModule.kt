@@ -18,7 +18,6 @@ import io.pixdroid.core.domain.repository.ChatRepository
 import io.pixdroid.core.domain.repository.TtsCatalogRepository
 import io.pixdroid.core.domain.repository.TtsSettingsRepository
 import io.pixdroid.core.domain.usecase.ConnectChatUseCase
-import io.pixdroid.core.domain.usecase.DisconnectChatUseCase
 import io.pixdroid.core.domain.usecase.LoadMoreMessagesUseCase
 import io.pixdroid.core.domain.usecase.ObserveConnectionUseCase
 import io.pixdroid.core.domain.usecase.ObserveMessagesUseCase
@@ -119,7 +118,6 @@ val appModule = module {
     factory { io.pixdroid.core.domain.usecase.ManageConversationsUseCase(get()) }
     factory { LoadMoreMessagesUseCase(get()) }
     factory { ConnectChatUseCase(get()) }
-    factory { DisconnectChatUseCase(get()) }
 
     // Screenshot
     single { AccessibilityScreenshotSource() }
@@ -138,7 +136,7 @@ val appModule = module {
     single { SetupApiClient(get()) }
 
     // ViewModel
-    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { ChatViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { AppSettingsViewModel(get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }

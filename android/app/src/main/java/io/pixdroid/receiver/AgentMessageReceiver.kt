@@ -30,8 +30,8 @@ class AgentMessageReceiver : BroadcastReceiver(), KoinComponent {
         try {
             val msg = json.decodeFromString<WsOutgoing>(messageJson)
 
-            // Skip ephemeral status messages
-            if (msg.type == "status" || msg.type == "status_end") {
+            // Only real messages: a tool call must never show up as a chat bubble.
+            if (!msg.isChatMessage) {
                 pendingResult.finish()
                 return
             }
