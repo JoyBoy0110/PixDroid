@@ -8,6 +8,10 @@ func validateNotificationsParams(action string, args map[string]interface{}) (ma
 	params := make(map[string]interface{})
 
 	if action == "read_notifications" {
+		// Set by the daily brief (not part of the model's schema) so the phone drops the apps ignored there.
+		if v, ok := args["brief"].(bool); ok && v {
+			params["brief"] = true
+		}
 		if v, ok := toInt(args["since_minutes"]); ok && v > 0 {
 			params["since_minutes"] = v
 		}

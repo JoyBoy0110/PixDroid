@@ -400,6 +400,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 4.2.0
 - **The brief widget fits any size.** Resize it from 1×1 up to the full brief: it shows the next thing first, then the weather, then the rest of your day. A tall one scrolls.
 
+### 4.4.1
+- **Ignore app alerts in the daily brief.** Under Daily brief settings, "Ignore alerts from apps" lets you tick apps to leave out of the brief, its widgets and the recap. Chat questions about notifications still see everything.
+
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.
 

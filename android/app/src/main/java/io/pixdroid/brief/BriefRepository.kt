@@ -113,7 +113,8 @@ object BriefRepository {
                 r.text to "$d $t"
             }
         }.getOrDefault(emptyList())
-        val recent = NotificationStore.snapshot().filter { it.timeMs >= nowMs - 12 * 3600_000L }
+        val ignored = prefs.briefIgnoredApps
+        val recent = NotificationStore.snapshot().filter { it.timeMs >= nowMs - 12 * 3600_000L && it.packageName !in ignored }
         val counts = recent.groupingBy { it.appLabel }.eachCount()
         val msg = runCatching { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) }.getOrNull()
         Brief(

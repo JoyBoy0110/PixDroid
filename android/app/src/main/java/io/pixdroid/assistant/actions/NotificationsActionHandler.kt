@@ -30,8 +30,10 @@ class NotificationsActionHandler : ActionHandler {
         val cutoff = System.currentTimeMillis() - sinceMinutes * 60_000L
         val fmt = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
 
+        // "brief" is set only by the daily brief; a question in chat still sees every app.
+        val ignored = if (request.boolParam("brief") == true) io.pixdroid.prefs.PixPrefs.from(context).briefIgnoredApps else emptySet()
         val matches = NotificationStore.snapshot()
-            .filter { it.timeMs >= cutoff }
+            .filter { it.timeMs >= cutoff && it.packageName !in ignored }
             .filter {
                 appFilter.isEmpty() ||
                     it.appLabel.lowercase().contains(appFilter) ||
