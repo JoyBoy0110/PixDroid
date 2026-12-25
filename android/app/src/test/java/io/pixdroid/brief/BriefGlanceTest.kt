@@ -24,4 +24,14 @@ class BriefGlanceTest {
         assertEquals("Nothing left today.", b.summary())
         assertEquals("07:00" to "Alarm", nextUp(b).let { it.big to it.title })
     }
+
+    @Test
+    fun anotherAppsAlarmIsNotCalledYours() {
+        val night = brief.copy(events = emptyList(), part = Part.NIGHT, alarmFrom = AlarmSource("Reminder app", "x.y", false))
+        assertEquals("Nothing left today. Reminder app has an alarm at 07:00.", night.summary())
+        assertEquals("Reminder app", nextUp(night).title)
+        val clock = night.copy(alarmFrom = AlarmSource("Clock", "c.k", true))
+        assertEquals("Nothing left today. Your alarm is set for 07:00.", clock.summary())
+        assertEquals("Alarm", nextUp(clock).title)
+    }
 }

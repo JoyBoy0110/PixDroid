@@ -22,7 +22,7 @@ internal data class NextUp(val label: String, val big: String, val title: String
 
 internal fun nextUp(b: Brief): NextUp {
     if ("schedule" in b.cards) b.upcoming().firstOrNull { !it.allDay }?.let { return NextUp(b.scheduleTitle, it.time, it.title) }
-    if ("alarm" in b.cards) b.alarm?.let { (time, day) -> return NextUp(day, time, "Alarm") }
+    if ("alarm" in b.cards) b.alarm?.let { (time, day) -> return NextUp(day, time, b.alarmFrom?.takeUnless { it.isClock }?.app ?: "Alarm") }
     if ("reminders" in b.cards) b.reminders.firstOrNull()?.let { (text, whenText) -> return NextUp(whenText.substringBeforeLast(' '), whenText.substringAfterLast(' '), text) }
     return NextUp(b.scheduleTitle, "—", "Nothing planned")
 }

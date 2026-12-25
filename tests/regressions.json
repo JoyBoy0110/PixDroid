@@ -1448,6 +1448,15 @@
     "selftest": "widgets"
   },
   {
+    "id": "unknown-next-alarm",
+    "version": "4.1.1",
+    "type": "fix",
+    "title": "Next alarm showed a time the user never set",
+    "cause": "nextAlarmClock returns alarms armed by any app and the brief did not say which one.",
+    "expect": "The card, widgets and summary name the app; a non-clock app's alarm is not called yours.",
+    "selftest": "next_alarm"
+  },
+  {
     "id": "google-token-login",
     "version": "4.4.0",
     "type": "feature",

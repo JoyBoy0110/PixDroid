@@ -3,10 +3,12 @@ package io.pixdroid.brief
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import io.pixdroid.AppLog
@@ -28,6 +30,9 @@ import java.util.Locale
 
 data class BriefEvent(val time: String, val title: String, val allDay: Boolean)
 
+/** The app that armed the next alarm. Android reports alarms from any app, not only the Clock. */
+data class AlarmSource(val app: String, val packageName: String, val isClock: Boolean)
+
 /** Everything the Brief screen and the home screen widget show, gathered on the phone. */
 data class Brief(
     val now: LocalDateTime,
@@ -46,6 +51,7 @@ data class Brief(
     val cards: Set<String> = BRIEF_CARDS.map { it.first }.toSet(),
     /** Which parts of the weather card are switched on (see WEATHER_PARTS). */
     val weatherParts: Set<String> = DEFAULT_WEATHER_PARTS,
+    val alarmFrom: AlarmSource? = null,
 )
 
 /** Events still ahead: all of tomorrow's, or today's that have not started yet. */
@@ -67,7 +73,10 @@ fun Brief.summary(): String {
             else -> "${next.size} things $left$first."
         }
     }
-    if ("alarm" in cards && (part == Part.EVENING || part == Part.NIGHT)) alarm?.let { out += "Your alarm is set for ${it.first}." }
+    if ("alarm" in cards && (part == Part.EVENING || part == Part.NIGHT)) alarm?.let {
+        val other = alarmFrom?.takeUnless { from -> from.isClock }
+        out += if (other == null) "Your alarm is set for ${it.first}." else "${other.app} has an alarm at ${it.first}."
+    }
     return out.joinToString(" ").ifEmpty { subtitleFor(part) }
 }
 
@@ -95,9 +104,9 @@ object BriefRepository {
         val showDayOffset = if (tomorrow) 1 else 0
         val events = if (calOk) runCatching { events(app, showDayOffset) }.getOrDefault(emptyList()) else emptyList()
         val nowMs = System.currentTimeMillis()
-        val alarm = runCatching {
-            (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock?.triggerTime?.let { alarmLabel(it, nowMs) }
-        }.getOrNull()
+        val next = runCatching { (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock }.getOrNull()
+        val alarm = next?.let { alarmLabel(it.triggerTime, nowMs) }
+        val alarmFrom = next?.showIntent?.creatorPackage?.let { alarmSource(app, it) }
         val reminders = runCatching {
             Reminders.all(app).filter { it.at > nowMs }.sortedBy { it.at }.take(3).map { r ->
                 val (t, d) = alarmLabel(r.at, nowMs)
@@ -110,9 +119,17 @@ object BriefRepository {
         Brief(
             now, part, weather, note, if (tomorrow) "Tomorrow" else "Today", events, calOk, alarm, reminders,
             notificationSummary(counts), recent.size, msg?.content, msg?.timestamp,
-            prefs.briefCards, parts,
+            prefs.briefCards, parts, alarmFrom,
         )
     }
+
+    /** A clock app is one that can set alarms when asked. */
+    private fun alarmSource(context: Context, pkg: String): AlarmSource? = runCatching {
+        val pm = context.packageManager
+        val label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        val isClock = pm.queryIntentActivities(Intent(AlarmClock.ACTION_SET_ALARM).setPackage(pkg), 0).isNotEmpty()
+        AlarmSource(label, pkg, isClock)
+    }.getOrNull()
 
     // ── Calendar ───────────────────────────────────────────────────────────
     private fun events(context: Context, dayOffset: Int): List<BriefEvent> {

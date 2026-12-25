@@ -133,6 +133,12 @@ fun BriefScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                             Text(time, color = TextPrimary, fontSize = 44.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                             Text(day, color = TextSecondary, fontSize = 15.sp)
                         }
+                        b.alarmFrom?.let { from ->
+                            Text("Set by ${from.app}", color = TextSecondary, fontSize = 15.sp)
+                            context.packageManager.getLaunchIntentForPackage(from.packageName)?.let { open ->
+                                OutlinedButton(onClick = { runCatching { context.startActivity(open) } }) { Text("Open ${from.app}") }
+                            }
+                        }
                     }
                 }
                 "reminders" -> if (b.reminders.isNotEmpty()) GlassCard("Reminders") {

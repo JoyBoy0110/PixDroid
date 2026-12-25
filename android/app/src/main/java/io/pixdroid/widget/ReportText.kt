@@ -68,7 +68,7 @@ fun briefLines(b: io.pixdroid.brief.Brief): List<ReportLine> {
     if ("schedule" in b.cards) if (b.calendarAllowed) {
         block("📅 ${b.scheduleTitle}", if (b.events.isEmpty()) listOf("Nothing planned") else b.events.map { "${it.time}  ${it.title}" })
     } else block("📅 ${b.scheduleTitle}", listOf("Allow calendar access in PixDroid"))
-    if ("alarm" in b.cards) b.alarm?.let { (t, d) -> block("⏰ Next alarm", listOf("$t · $d")) }
+    if ("alarm" in b.cards) b.alarm?.let { (t, d) -> block("⏰ Next alarm", listOf(listOfNotNull(t, d, b.alarmFrom?.app).joinToString(" · "))) }
     if ("reminders" in b.cards) block("✅ Reminders", b.reminders.map { (t, w) -> "$t · $w" })
     if ("notifications" in b.cards && b.notificationCount > 0) block("🔔 Notifications", listOf("${b.notificationCount} in 12 h", b.notifications))
     val recap = if ("recap" in b.cards) b.recap?.let { reportLines(it) }.orEmpty().filter { !it.hero } else emptyList()

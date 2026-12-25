@@ -130,6 +130,9 @@ object SelfTest {
             "Reopen PixDroid"
         )
 
+        val alarmApp = context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.showIntent?.creatorPackage
+        out += Check("next_alarm", true, "next alarm set by: ${alarmApp ?: "none"}")
+
         val widgets = android.appwidget.AppWidgetManager.getInstance(context).installedProviders.count { it.provider.packageName == context.packageName }
         out += Check("widgets", widgets >= 5, "home screen widgets offered: $widgets of 5", "Reinstall PixDroid")
 
