@@ -13,6 +13,7 @@ import io.pixdroid.di.flavorModule
 import io.pixdroid.receiver.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -35,12 +36,6 @@ class PixDroidApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
-        val prefs = io.pixdroid.prefs.PixPrefs.from(this)
-        prefs.googleAccount?.let {
-            val spaces = io.pixdroid.account.UserSpace.of(this)
-            if (spaces.canKeep(it)) spaces.signIn(it, keep = true)
-            prefs.googleAccount = null
-        }
         io.pixdroid.feature.chat.voice.EarconMuter.recover(this)
         AppForeground.init(this)
         val koinApp = startKoin {
@@ -87,6 +82,19 @@ class PixDroidApp : Application() {
             koin.get<io.pixdroid.core.data.local.dao.MessageDao>()
                 .latestAgentMessage(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID)
                 .distinctUntilChanged().collect { io.pixdroid.widget.PixDailyWidget.updateAll(this@PixDroidApp) }
+        }
+        // Save to Drive: shortly after chats change, and when the app comes to the front or leaves it.
+        scope.launch {
+            val db: io.pixdroid.core.data.local.AppDatabase = koin.get()
+            kotlinx.coroutines.flow.merge(
+                db.conversationDao().observeAll().debounce(SYNC_DELAY_MS),
+                AppForeground.changes,
+            ).collect {
+                if (io.pixdroid.prefs.PixPrefs.from(this@PixDroidApp).saveToDrive) {
+                    runCatching { io.pixdroid.account.DriveSync.sync(this@PixDroidApp, db) }
+                        .onFailure { AppLog.add("Drive", "not saved: ${it.message}") }
+                }
+            }
         }
         scope.launch { settingsStore.settings.collect { WebSocketClient.gatewayKey = it.apiKey } }
         scope.launch {
@@ -138,6 +146,7 @@ class PixDroidApp : Application() {
 
     companion object {
         private const val TAG = "PixDroidApp"
+        private const val SYNC_DELAY_MS = 10_000L
         private const val MODE_REFRESH_MS = 20_000L
         private const val DEFAULT_WS_URL = "ws://127.0.0.1:18793/ws"
     }

@@ -37,11 +37,6 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getBoolean("save_to_drive", false)
         set(v) = sp.edit { putBoolean("save_to_drive", v) }
 
-    /** Connected by 4.3.0, before accounts had their own space. Read once, then cleared. */
-    var googleAccount: String?
-        get() = sp.getString("google_account", null)
-        set(v) = sp.edit { if (v == null) remove("google_account") else putString("google_account", v) }
-
     /** Newest mail (IMAP uid) already checked for events; 0 until the first scan sets the starting point. */
     var mailLastUid: Int
         get() = sp.getInt("mail_last_uid", 0)
@@ -252,6 +247,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
             }
             putString(KEY_CUSTOM_PERSONAS, arr.toString())
         }
+
+    /** The saved custom personalities as stored, for the Drive copy. */
+    var customPersonalitiesJson: String
+        get() = sp.getString(KEY_CUSTOM_PERSONAS, "").orEmpty()
+        set(v) = sp.edit { putString(KEY_CUSTOM_PERSONAS, v) }
 
     fun allPersonalities(): List<Personality> = BUILT_IN_PERSONALITIES + customPersonalities
 

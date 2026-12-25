@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,10 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.google.android.gms.auth.api.identity.Identity
+import io.pixdroid.account.DriveSync
 import io.pixdroid.account.UserSpace
 import io.pixdroid.backend.api.BackendLifecycle
 import io.pixdroid.backend.config.ConfigApiClient
+import io.pixdroid.core.data.local.AppDatabase
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
@@ -78,6 +82,16 @@ fun GoogleCard(signInOnly: Boolean = false) {
     var status by remember { mutableStateOf("") }
     var keepQuestion by remember { mutableStateOf<String?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var drive by remember { mutableStateOf(prefs.saveToDrive) }
+    var saved by remember { mutableStateOf("") }
+    val db: AppDatabase = koinInject()
+
+    fun syncNow() {
+        saved = "Saving to Drive…"
+        scope.launch {
+            saved = runCatching { DriveSync.sync(context, db) }.fold({ "Saved to your Drive." }, { "Not saved: ${it.message}" })
+        }
+    }
     // What is waiting for Google's dialog, so it survives a screen rotation.
     var pending by rememberSaveable { mutableStateOf("") }
 
@@ -138,6 +152,14 @@ fun GoogleCard(signInOnly: Boolean = false) {
         }
     }
 
+    fun granted(what: String) {
+        if (what != "appdata") return apply(on + what)
+        drive = true
+        prefs.saveToDrive = true
+        status = ""
+        syncNow()
+    }
+
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val what = pending
         pending = ""
@@ -145,7 +167,7 @@ fun GoogleCard(signInOnly: Boolean = false) {
         runCatching { Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(result.data) }
             .onSuccess { r ->
                 if (what == "signin") r.accessToken?.let(::signedIn) ?: run { status = "Google gave no token." }
-                else apply(on + what)
+                else granted(what)
             }
             .onFailure { status = "Google did not allow it: ${it.message}" }
     }
@@ -163,7 +185,7 @@ fun GoogleCard(signInOnly: Boolean = false) {
                         consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
                     }
                     signing -> r.accessToken?.let(::signedIn) ?: run { status = "Google gave no token." }
-                    else -> apply(on + what)
+                    else -> granted(what)
                 }
             }
             .addOnFailureListener { status = "Google did not allow it: ${it.message}" }
@@ -208,8 +230,21 @@ fun GoogleCard(signInOnly: Boolean = false) {
                     }
                 }
                 Text("Calendar and contacts already sync with Google through your phone.", color = TextSecondary)
-                OutlinedButton(onClick = { confirmSignOut = true }) { Text("Sign out") }
             }
+            Text("Where chats are saved", color = TextPrimary)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !drive, onClick = { drive = false; prefs.saveToDrive = false; saved = "" }, label = { Text("This phone") })
+                FilterChip(selected = drive, onClick = { ask("appdata") }, label = { Text("Google Drive") })
+            }
+            if (drive) {
+                Text(
+                    "Chats and memory also go to a hidden PixDroid folder in your Drive. They can quote your mail. Keys, passwords and pictures stay on the phone.",
+                    color = TextSecondary
+                )
+                OutlinedButton(onClick = { syncNow() }) { Text("Sync now") }
+            }
+            if (saved.isNotEmpty()) Text(saved, color = TextSecondary)
+            if (!signInOnly) OutlinedButton(onClick = { confirmSignOut = true }) { Text("Sign out") }
         }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
     }

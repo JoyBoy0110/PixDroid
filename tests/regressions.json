@@ -1509,5 +1509,14 @@
     "cause": "Everyone using the phone shared one set of chats, memory, settings and keys.",
     "expect": "Sign out hides an account's data and signing in again brings it back.",
     "selftest": "user_space"
+  },
+  {
+    "id": "drive-save",
+    "version": "4.6.0",
+    "type": "feature",
+    "title": "Chats and memory can be saved to the account's Drive",
+    "cause": "Chats and memory existed only on one phone.",
+    "expect": "Chats and memory save to Drive and merge without losing anything.",
+    "selftest": "drive_sync"
   }
 ]

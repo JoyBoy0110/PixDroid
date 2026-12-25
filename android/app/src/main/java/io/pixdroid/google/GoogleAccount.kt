@@ -71,7 +71,7 @@ object GoogleAccount {
             )
         }
         val result = Tasks.await(authorize(context, email, listOf(service)), 20, TimeUnit.SECONDS)
-        if (result.hasResolution()) error("Google needs your OK again: open PixDroid, Preferences, You and accounts, and turn the switch on again")
+        if (result.hasResolution()) error("Google needs your OK again: open PixDroid, Preferences, You and accounts, and choose it again")
         return result.accessToken ?: error("Google gave no token")
     }
 

@@ -273,6 +273,9 @@
 - **Continue with Google**: sign in with Google's account picker (optional). Each account has its own chats, memory, settings and keys on the phone, and signing out hides them until it signs in again.
 - Gmail and Drive are now separate switches you turn on after signing in.
 
+### 4.6.0
+- **Where chats are saved**: keep them on this phone, or also in your Google Drive (a hidden PixDroid folder). Chats and memory follow your account to another phone. Keys, passwords and pictures stay on the phone.
+
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.
 

@@ -10,17 +10,21 @@ object AppForeground {
     var visible: Boolean = false
         private set
     private var started = 0
+    /** Told when the app comes to the front or leaves it. */
+    val changes = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     fun init(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 started++
                 visible = true
+                changes.value = true
             }
 
             override fun onActivityStopped(activity: Activity) {
                 started = (started - 1).coerceAtLeast(0)
                 visible = started > 0
+                changes.value = visible
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

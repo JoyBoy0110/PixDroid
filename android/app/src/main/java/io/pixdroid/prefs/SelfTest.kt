@@ -139,8 +139,18 @@ object SelfTest {
         val parked = java.io.File(context.dataDir, "spaces").list()?.size ?: 0
         out += Check("user_space", true, "${if (io.pixdroid.account.UserSpace.of(context).email() == null) "not signed in" else "signed in"}, $parked other space(s) on this phone")
         out += googleCheck(context)
+        out += driveCheck(context)
         out += backendChecks(api)
         return out
+    }
+
+    private suspend fun driveCheck(context: Context): Check {
+        if (!PixPrefs.from(context).saveToDrive) return Check("drive_sync", true, "saving on this phone only")
+        val db: io.pixdroid.core.data.local.AppDatabase = org.koin.core.context.GlobalContext.get().get()
+        return runCatching { io.pixdroid.account.DriveSync.sync(context, db) }.fold(
+            { Check("drive_sync", true, "saved to Drive") },
+            { Check("drive_sync", false, "not saved: ${it.message}", "Preferences > You and accounts > Sync now") }
+        )
     }
 
     private suspend fun googleCheck(context: Context): Check {

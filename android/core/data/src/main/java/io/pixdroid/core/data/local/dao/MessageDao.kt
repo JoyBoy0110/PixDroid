@@ -23,6 +23,12 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE conversationId = :conversationId AND sender = 'AGENT' AND content NOT LIKE '⚠️%' ORDER BY timestamp DESC LIMIT 1")
     suspend fun latestAgentMessageOnce(conversationId: String): MessageEntity?
 
+    @Query("SELECT * FROM messages")
+    suspend fun all(): List<MessageEntity>
+
+    @Query("DELETE FROM messages WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(message: MessageEntity)
 
