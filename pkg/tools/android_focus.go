@@ -9,7 +9,7 @@ import (
 // that suggest the user needs them. Matching is a case-insensitive substring test.
 var categoryKeywords = map[string][]string{
 	"alarm":          {"alarm", "timer", "wake me", "remind", "countdown", "שעון", "טיימר", "התראה", "תעיר", "אזעקה", "アラーム", "タイマー"},
-	"calendar":       {"calendar", "meeting", "event", "schedule", "appointment", "agenda", "today", "tomorrow", "tonight", "this week", "next week", "busy", "free time", "ticket", "יומן", "פגישה", "אירוע", "מחר", "היום", "השבוע", "לוח זמנים", "カレンダー", "予定", "会議"},
+	"calendar":       {"calendar", "calender", "calandar", "meeting", "event", "schedule", "appointment", "agenda", "today", "tomorrow", "tonight", "this week", "next week", "busy", "free time", "ticket", "יומן", "פגישה", "אירוע", "מחר", "היום", "השבוע", "לוח זמנים", "カレンダー", "予定", "会議"},
 	"contacts":       {"contact", "phone number", "who is", "number of", "אנשי קשר", "איש קשר", "מספר", "連絡先"},
 	"communication":  {"call ", "call\n", "dial", "phone", "sms", "text ", "message", "whatsapp", "email", "mail", "התקשר", "חייג", "תתקשר", "שלח", "הודעה", "אבא", "אמא", "電話", "メッセージ"},
 	"media":          {"music", "play", "song", "pause", "skip", "next track", "playlist", "spotify", "youtube", "volume", "playing", "listening", "apple music", "מתנגן", "משמיע", "שיר", "נגן", "מוזיקה", "תנגן", "עצור", "音楽", "再生"},
@@ -34,10 +34,11 @@ var optionalGroups = []struct{ tools, words []string }{
 }
 
 // UnwantedTools lists the optional tools to leave out of a request. It is empty when no android
-// category can be inferred from texts, so an unclear request is offered everything.
-func UnwantedTools(texts []string, used map[string]bool) map[string]bool {
+// category can be inferred from texts and there is no previous turn's category to go on, so an unclear
+// request is offered everything.
+func UnwantedTools(texts []string, used map[string]bool, previous []string) map[string]bool {
 	all := strings.ToLower(strings.Join(texts, "\n"))
-	if len(ClassifyAndroidCategories(all)) == 0 {
+	if len(ClassifyAndroidCategories(all)) == 0 && len(previous) == 0 {
 		return nil
 	}
 	has := func(list []string, ok func(string) bool) bool {

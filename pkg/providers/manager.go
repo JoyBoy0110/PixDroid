@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 	"sync"
@@ -279,7 +280,9 @@ func (m *Manager) run(ctx context.Context, attempt func(entry) (*LLMResponse, bo
 				return nil, m.explain(err, fails)
 			}
 			wait, hinted := retryHint(err)
-			m.markFailed(e.name, err)
+			if !tooLarge(err) { // the next, smaller request fits: no reason to skip this model for it
+				m.markFailed(e.name, err)
+			}
 			if Transient(err) {
 				busy = err
 				if hinted && (hint < 0 || wait < hint) {
@@ -401,6 +404,12 @@ func isEmptyReply(r *LLMResponse) bool {
 	return r != nil && strings.TrimSpace(r.Content) == "" && len(r.ToolCalls) == 0
 }
 
+// tooLarge reports a request too large for this model right now (HTTP 413).
+func tooLarge(err error) bool {
+	status, _ := apiResponse(err)
+	return status == http.StatusRequestEntityTooLarge || strings.Contains(strings.ToLower(err.Error()), "request too large")
+}
+
 // swappable reports whether trying a different model could fix err. Errors caused by the
 // request itself (for example a prompt that is too long) are returned as they are.
 func swappable(err error) bool {
@@ -410,7 +419,7 @@ func swappable(err error) bool {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return true
 	}
-	if errors.Is(err, errEmptyReply) {
+	if errors.Is(err, errEmptyReply) || tooLarge(err) {
 		return true
 	}
 	s := strings.ToLower(err.Error())

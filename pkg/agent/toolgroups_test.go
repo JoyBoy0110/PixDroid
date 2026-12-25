@@ -9,6 +9,7 @@ import (
 	"github.com/JoyBoy0110/pixdroid/pkg/bus"
 	"github.com/JoyBoy0110/pixdroid/pkg/config"
 	"github.com/JoyBoy0110/pixdroid/pkg/providers"
+	"github.com/JoyBoy0110/pixdroid/pkg/tools"
 )
 
 func testConfig(t *testing.T) *config.Config {
@@ -60,5 +61,34 @@ func TestUnofferedToolCallRetriesWithAllTools(t *testing.T) {
 	got, err := al.ProcessDirect(context.Background(), "add a meeting tomorrow at 9", "k")
 	if err != nil || got != "ok" || len(p.offered) != 2 || p.offered[1] <= p.offered[0] {
 		t.Fatalf("got=%q err=%v offered=%v", got, err, p.offered)
+	}
+}
+
+// A follow-up that names nothing keeps the previous turn's categories instead of offering everything.
+func TestFollowUpKeepsPreviousTurnsCategories(t *testing.T) {
+	al := NewAgentLoop(testConfig(t), bus.NewMessageBus(), &mockProvider{})
+	offered := func(msgs ...providers.Message) (string, string) {
+		al.focusAndroidTools(msgs, nil)
+		return toolDefNames(focusToolGroups(msgs, al.modeToolDefs(context.Background()))), al.androidOffer()
+	}
+	said := func(text string) providers.Message { return providers.Message{Role: "user", Content: text} }
+	did := providers.Message{Role: "assistant", ToolCalls: []providers.ToolCall{{Function: &providers.FunctionCall{
+		Name: "android", Arguments: `{"action":"steps","steps":[{"action":"delete_event","event_id":"1"}]}`}}}}
+	names, android := offered(said("hmm"), did, said("and the rest"), said("yes do it"))
+	_, everything := offered(said("yes do it"))
+	if android != everything { // the deletion is two turns back
+		t.Errorf("old turn narrowed the offer: %s", android)
+	}
+	names, android = offered(said("hmm"), did, said("yes do it"))
+	if android == everything || strings.Contains(names, "send_email") {
+		t.Errorf("previous turn not used: tools=%s android=%s", names, android)
+	}
+}
+
+func TestMisspelledCalendarIsCalendar(t *testing.T) {
+	for _, text := range []string{"my calender", "the calandar"} {
+		if got := tools.ClassifyAndroidCategories(text); len(got) != 1 || got[0] != "calendar" {
+			t.Errorf("%q: %v", text, got)
+		}
 	}
 }

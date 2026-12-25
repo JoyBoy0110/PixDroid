@@ -1875,6 +1875,11 @@ func (al *AgentLoop) focusAndroidTools(messages []providers.Message, used map[st
 		}
 	}
 	if len(set) == 0 {
+		for _, c := range previousTurnCategories(messages) {
+			set[c] = true
+		}
+	}
+	if len(set) == 0 {
 		at.SetFocus(nil)
 		return
 	}
@@ -1899,6 +1904,35 @@ func recentUserTexts(messages []providers.Message) []string {
 	return recent
 }
 
+// previousTurnCategories are the categories of the android actions called in the turn before this one,
+// including the actions inside a step list. A short follow-up ("yes, do it") names none itself.
+func previousTurnCategories(messages []providers.Message) []string {
+	var cats []string
+	users := 0
+	for i := len(messages) - 1; i >= 0 && users < 2; i-- {
+		if messages[i].Role == "user" && messages[i].Content != "" {
+			users++
+		}
+		if users != 1 {
+			continue // still in this turn
+		}
+		for _, tc := range messages[i].ToolCalls {
+			if tc.Function == nil || tc.Function.Name != "android" {
+				continue
+			}
+			var args map[string]interface{}
+			_ = json.Unmarshal([]byte(tc.Function.Arguments), &args)
+			calls, _, _, _ := tools.ExpandSteps([]providers.ToolCall{{Name: "android", Arguments: args}})
+			for _, call := range calls {
+				if a, _ := call.Arguments["action"].(string); tools.ActionCategory(a) != "" {
+					cats = append(cats, tools.ActionCategory(a))
+				}
+			}
+		}
+	}
+	return cats
+}
+
 // focusToolGroups drops the optional tools this request has no use for. The input is not modified.
 func focusToolGroups(messages []providers.Message, defs []providers.ToolDefinition) []providers.ToolDefinition {
 	used := map[string]bool{}
@@ -1910,7 +1944,7 @@ func focusToolGroups(messages []providers.Message, defs []providers.ToolDefiniti
 			used[tc.Name] = true
 		}
 	}
-	unwanted := tools.UnwantedTools(recentUserTexts(messages), used)
+	unwanted := tools.UnwantedTools(recentUserTexts(messages), used, previousTurnCategories(messages))
 	out := make([]providers.ToolDefinition, 0, len(defs))
 	for _, d := range defs {
 		if !unwanted[d.Function.Name] {

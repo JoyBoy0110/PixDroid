@@ -148,3 +148,15 @@ func TestEmptyReplyFallsThroughToTheNextModel(t *testing.T) {
 		t.Fatalf("single model: %v %v", resp, err)
 	}
 }
+
+func TestTooLargeSwapsWithoutCooldown(t *testing.T) {
+	a := &fakeLLM{name: "a", err: errors.New("413 Request too large for model on tokens per minute")}
+	b := &fakeLLM{name: "b"}
+	m := newTestManager(true, a, b)
+	for i := 1; i <= 2; i++ {
+		resp, err := m.Chat(context.Background(), nil, nil, "", nil)
+		if err != nil || resp.Content != "b" || a.calls != i {
+			t.Fatalf("call %d: resp=%v err=%v a.calls=%d", i, resp, err, a.calls)
+		}
+	}
+}
