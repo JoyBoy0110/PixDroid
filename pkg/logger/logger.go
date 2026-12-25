@@ -42,6 +42,13 @@ type LogEntry struct {
 	Caller    string                 `json:"caller,omitempty"`
 }
 
+// GetLevel returns the level below which messages are dropped.
+func GetLevel() LogLevel {
+	mu.RLock()
+	defer mu.RUnlock()
+	return currentLevel
+}
+
 func SetLevel(level LogLevel) {
 	mu.Lock()
 	defer mu.Unlock()

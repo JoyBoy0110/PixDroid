@@ -108,7 +108,6 @@ func (cb *ContextBuilder) hasTool(name string) bool {
 
 func (cb *ContextBuilder) getIdentity() string {
 	workspacePath, _ := filepath.Abs(cb.workspace)
-	toolsSection := cb.buildToolsSection()
 
 	return fmt.Sprintf(`## Runtime
 Termux (Android)
@@ -117,28 +116,7 @@ Termux (Android)
 Your working directory is: %s
 Treat this directory as the single global workspace for file operations unless explicitly instructed otherwise.
 
-%s`, workspacePath, toolsSection)
-}
-
-func (cb *ContextBuilder) buildToolsSection() string {
-	if cb.tools == nil {
-		return ""
-	}
-
-	summaries := cb.tools.GetSummaries()
-	if len(summaries) == 0 {
-		return ""
-	}
-
-	var sb strings.Builder
-	sb.WriteString("## Available Tools\n\n")
-	sb.WriteString("Tool names are case-sensitive. Call tools exactly as listed.\n\n")
-	for _, s := range summaries {
-		sb.WriteString(s)
-		sb.WriteString("\n")
-	}
-
-	return sb.String()
+Tool names are case-sensitive. Call tools exactly as listed.`, workspacePath)
 }
 
 // ---------------------------------------------------------------------------
@@ -502,17 +480,10 @@ func (cb *ContextBuilder) BuildMessages(history []providers.Message, summary str
 		systemPrompt += "\n\n## Summary of Previous Conversation\n\n" + summary
 	}
 
-	// The clock changes every minute, so it goes last to keep the rest of the prompt a
-	// stable prefix that providers can cache.
-	now := time.Now()
-	systemPrompt += "\n\n## Current Time\n" + now.Format("2006-01-02 15:04 MST (Monday)") +
-		"\nNext 14 days: " + upcomingDays(now) +
-		"\nTake dates from this list; never count weekdays yourself."
-
 	// Sanitize tool messages: remove orphaned tool responses and strip
 	// tool_calls whose responses are missing. This prevents API errors
 	// after context compression or mid-execution cancellation.
-	history = sanitizeToolMessages(history)
+	history = trimOldToolResults(sanitizeToolMessages(history), currentMessage == "")
 
 	messages = append(messages, providers.Message{
 		Role:    "system",
@@ -520,6 +491,11 @@ func (cb *ContextBuilder) BuildMessages(history []providers.Message, summary str
 	})
 
 	messages = append(messages, history...)
+
+	// A rebuild after compression has the current message in history already; never add an empty one.
+	if currentMessage == "" && len(media) == 0 {
+		return messages
+	}
 
 	userMsg := providers.Message{
 		Role:    "user",

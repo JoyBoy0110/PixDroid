@@ -895,6 +895,7 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 // Returns the final content, an optional calendar-card marker for the app, the iteration count, and any error.
 func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.Message, opts processOptions, currentStatus *atomic.Value) (string, string, int, error) {
 	iteration := 0
+	turnStart := time.Now() // one clock per turn, so iterations share a cached prefix
 	var finalContent string
 	var cardEvents []cardEvent // events of the latest calendar lookup, drawn as a day view in the app
 	usedAndroidCats := map[string]bool{}
@@ -962,16 +963,19 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				"system_prompt_len": len(messages[0].Content),
 			})
 
-		// Log full messages (detailed)
-		logger.DebugCF("agent", "Full LLM request",
-			map[string]interface{}{
-				"iteration":     iteration,
-				"messages_json": formatMessagesForLog(messages),
-				"tools_json":    formatToolsForLog(providerToolDefs),
-			})
+		if logger.GetLevel() <= logger.DEBUG { // formatting every message is wasted work otherwise
+			// Log full messages (detailed)
+			logger.DebugCF("agent", "Full LLM request",
+				map[string]interface{}{
+					"iteration":     iteration,
+					"messages_json": formatMessagesForLog(messages),
+					"tools_json":    formatToolsForLog(providerToolDefs),
+				})
+		}
 
 		var response *providers.LLMResponse
 		var err error
+		shrunk := false
 
 		// Retry loop for context/token errors
 		maxRetries := 2
@@ -991,7 +995,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			if iteration >= 2 {
 				sent = ledger.withProgress(messages) // lets another model continue after a swap
 			}
-			response, err = al.callLLM(ctx, sent, providerToolDefs, llmOpts, opts)
+			response, err = al.callLLM(ctx, withClock(sent, turnStart), providerToolDefs, llmOpts, opts)
 
 			if err == nil {
 				break // Success
@@ -1011,6 +1015,16 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				providerToolDefs = allToolDefs
 				retry--
 				continue
+			}
+
+			// Too big for this plan: send less, once. The saved chat is left alone.
+			if tooLarge(errMsg) {
+				if !shrunk {
+					shrunk = true
+					messages = shrinkOutgoing(messages)
+					continue
+				}
+				break
 			}
 
 			// Check for context window errors (provider specific, but usually contain "token" or "invalid")
@@ -1091,6 +1105,9 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			return "", "", iteration, fmt.Errorf("LLM call failed after retries: %w", err)
 		}
 
+		if u := response.Usage; u != nil {
+			debuglog.Default.Addf("tokens", "iter=%d prompt=%d reply=%d", iteration, u.PromptTokens, u.CompletionTokens)
+		}
 		debuglog.Default.Addf("reply", "iter=%d text=%q tool_calls=%s", iteration,
 			debuglog.Clip(response.Content, 200), toolCallsForLog(response.ToolCalls))
 
@@ -1495,7 +1512,8 @@ func (al *AgentLoop) updateToolContexts(channel, chatID string, metadata map[str
 func (al *AgentLoop) maybeSummarize(sessionKey, channel, chatID, locale string) {
 	newHistory := al.sessions.GetHistory(sessionKey)
 	tokenEstimate := al.estimateTokens(newHistory)
-	threshold := al.contextWindow * 75 / 100
+	// Small plans refuse long requests well before the context window fills.
+	threshold := min(al.contextWindow*75/100, 12000)
 
 	if len(newHistory) > 40 || tokenEstimate > threshold {
 		if _, loading := al.summarizing.LoadOrStore(sessionKey, true); !loading {
