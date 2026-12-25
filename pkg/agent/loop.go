@@ -1088,8 +1088,10 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		debuglog.Default.Addf("reply", "iter=%d text=%q tool_calls=%s", iteration,
 			debuglog.Clip(response.Content, 200), toolCallsForLog(response.ToolCalls))
 
-		// Before anything is stored, so every check below applies to each step on its own.
-		calls, fromSteps, lastSteps := tools.ExpandSteps(response.ToolCalls)
+		// A step list runs as separate calls, so every check below applies to each step on its own. History and
+		// the rate limit keep the model's own calls: one assistant message, one result per call.
+		modelCalls := response.ToolCalls
+		calls, origin, fromSteps, lastSteps := tools.ExpandSteps(modelCalls)
 		response.ToolCalls = calls
 
 		// Check if no tool calls - we're done
@@ -1129,7 +1131,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			Role:    "assistant",
 			Content: response.Content,
 		}
-		for _, tc := range response.ToolCalls {
+		for _, tc := range modelCalls {
 			argumentsJSON, _ := json.Marshal(tc.Arguments)
 			assistantMsg.ToolCalls = append(assistantMsg.ToolCalls, providers.ToolCall{
 				ID:   tc.ID,
@@ -1145,16 +1147,36 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Save assistant message with tool calls to session
 		al.sessions.AddFullMessage(opts.SessionKey, assistantMsg)
 
-		// Rate-limit check up front (once per call), then run independent calls concurrently.
+		// Rate-limit check up front (once per call the model made), then run independent calls concurrently.
+		callErrs := make([]error, len(modelCalls))
+		for i, tc := range modelCalls {
+			if callErrs[i] = al.rateLimiter.checkToolCall(); callErrs[i] != nil {
+				debuglog.Default.Addf("tool", "%s %s -> error=true refused: %v", tc.Name,
+					debuglog.Clip(fmt.Sprint(tc.Arguments), 160), callErrs[i])
+			}
+		}
 		limitErrs := make([]error, len(response.ToolCalls))
 		for i := range response.ToolCalls {
-			limitErrs[i] = al.rateLimiter.checkToolCall()
+			limitErrs[i] = callErrs[origin[i]]
 		}
 		var prefetched map[int]*tools.ToolResult
 		if !fromSteps { // steps run strictly in order
 			prefetched = al.prefetchParallel(ctx, response.ToolCalls, limitErrs, opts)
 		}
 		stepFailed, allChanges, recorded := false, true, []string(nil)
+		outputs, media := make([][]string, len(modelCalls)), make([][]string, len(modelCalls))
+		record := func(idx int, content string, files []string) {
+			i := origin[idx]
+			outputs[i], media[i] = append(outputs[i], content), append(media[i], files...)
+		}
+		// saveResults adds one tool message per call the model made, in call order.
+		saveResults := func() {
+			for i, tc := range modelCalls {
+				msg := providers.Message{Role: "tool", Content: joinStepResults(outputs[i]), Media: media[i], ToolCallID: tc.ID}
+				messages = append(messages, msg)
+				al.sessions.AddFullMessage(opts.SessionKey, msg)
+			}
+		}
 
 		// Execute tool calls
 		fastTexts := make([]string, 0, len(response.ToolCalls))
@@ -1173,23 +1195,16 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 						"tool":      tc.Name,
 						"iteration": iteration,
 					})
-				toolResultMsg := providers.Message{
-					Role:       "tool",
-					Content:    i18n.Tf(locale, "agent.rate_limited_tool", err),
-					ToolCallID: tc.ID,
-				}
-				messages = append(messages, toolResultMsg)
-				al.sessions.AddFullMessage(opts.SessionKey, toolResultMsg)
+				content := i18n.Tf(locale, "agent.rate_limited_tool", err)
+				record(idx, content, nil)
 				stepFailed = true
 				if tools.ChangesSomething(tc.Name, tc.Arguments) {
-					ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), toolResultMsg.Content, false)
+					ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), content, false)
 				}
 				continue
 			}
 			if fromSteps && stepFailed && tools.IsDeletion(tc.Arguments) {
-				skipped := providers.Message{Role: "tool", Content: tools.SkippedDeletion, ToolCallID: tc.ID}
-				messages = append(messages, skipped)
-				al.sessions.AddFullMessage(opts.SessionKey, skipped)
+				record(idx, tools.SkippedDeletion, nil)
 				ledger.add(iteration, stepLabel(tc.Name, tc.Arguments), tools.SkippedDeletion, false)
 				continue
 			}
@@ -1343,24 +1358,22 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				}
 			}
 
-			toolResultMsg := providers.Message{
-				Role:       "tool",
-				Content:    contentForLLM,
-				Media:      toolResult.Media,
-				ToolCallID: tc.ID,
-			}
-			messages = append(messages, toolResultMsg)
+			record(idx, contentForLLM, toolResult.Media)
 
-			// Save tool result message to session
-			al.sessions.AddFullMessage(opts.SessionKey, toolResultMsg)
-
-			// Cancellation checkpoint after each tool execution
-			select {
-			case <-ctx.Done():
+			// Cancellation checkpoint after each tool execution. What already ran is saved, so the next turn knows.
+			if ctx.Err() != nil {
+				for k := idx + 1; k < len(response.ToolCalls); k++ {
+					content := "Not run: the request was cancelled."
+					if r, ok := prefetched[k]; ok {
+						content = r.ForLLM
+					}
+					record(k, content, nil)
+				}
+				saveResults()
 				return finalContent, "", iteration, ctx.Err()
-			default:
 			}
 		}
+		saveResults()
 
 		// The model said these steps were all that was left, and they all worked: code writes the report.
 		if al.fastActions && lastSteps && allChanges && !stepFailed && len(recorded) > 0 && !isDailyReview(opts) {
@@ -1389,6 +1402,18 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 	}
 
 	return finalContent, calendarCardMarker(cardEvents), iteration, nil
+}
+
+// joinStepResults is the result of one model call: plain for a single step, numbered for a step list.
+func joinStepResults(results []string) string {
+	if len(results) == 1 {
+		return results[0]
+	}
+	lines := make([]string, len(results))
+	for i, r := range results {
+		lines[i] = fmt.Sprintf("%d. %s", i+1, r)
+	}
+	return strings.Join(lines, "\n")
 }
 
 func nonEmpty(in []string) []string {

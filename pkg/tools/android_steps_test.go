@@ -19,7 +19,7 @@ func TestExpandSteps(t *testing.T) {
 		"array":  `{"action":"steps","last":true,"steps":[{"action":"delete_event","event_id":5},{"action":"set_timer","steps":[{}]}]}`,
 		"string": `{"action":"steps","last":"true","steps":"[{\"action\":\"delete_event\",\"event_id\":\"5\"},{\"action\":\"set_timer\"}]"}`,
 	} {
-		out, expanded, last := ExpandSteps([]providers.ToolCall{stepsCall(raw)})
+		out, _, expanded, last := ExpandSteps([]providers.ToolCall{stepsCall(raw)})
 		if !expanded || !last || len(out) != 2 || out[0].ID == out[1].ID || out[0].Arguments["event_id"] != "5" ||
 			out[1].Arguments["steps"] != nil || !strings.Contains(out[0].Function.Arguments, "delete_event") {
 			t.Errorf("%s: expanded=%v last=%v %+v", name, expanded, last, out)
@@ -28,7 +28,7 @@ func TestExpandSteps(t *testing.T) {
 	tooMany := `{"action":"steps","steps":[` + strings.Repeat(`{"action":"set_timer"},`, maxSteps) + `{"action":"set_timer"}]}`
 	for _, raw := range []string{tooMany, `{"action":"steps"}`, `{"action":"steps","steps":"nope"}`,
 		`{"action":"steps","steps":[{"title":"x"}]}`, `{"action":"steps","steps":[{"action":"steps"}]}`} {
-		out, expanded, last := ExpandSteps([]providers.ToolCall{stepsCall(raw)})
+		out, _, expanded, last := ExpandSteps([]providers.ToolCall{stepsCall(raw)})
 		if expanded || last || len(out) != 1 || out[0].Arguments["action"] != "steps" {
 			t.Errorf("%.60s must be left as it is", raw)
 		}

@@ -72,7 +72,7 @@ func RunToolLoop(ctx context.Context, config ToolLoopConfig, messages []provider
 		}
 
 		var expanded bool
-		response.ToolCalls, expanded, _ = ExpandSteps(response.ToolCalls)
+		response.ToolCalls, _, expanded, _ = ExpandSteps(response.ToolCalls)
 		failed := false
 
 		// 4. If no tool calls, we're done

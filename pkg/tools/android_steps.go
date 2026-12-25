@@ -16,14 +16,15 @@ const (
 
 // ExpandSteps replaces each android action=steps call by one ordinary call per step, so every check that
 // applies to a single call applies to each step. Invalid or oversized calls are left as they are, and
-// AndroidTool.Execute explains what is wrong. expanded reports that something was replaced; last that
-// every call was a steps call saying nothing else is left to do.
-func ExpandSteps(calls []providers.ToolCall) (out []providers.ToolCall, expanded, last bool) {
+// AndroidTool.Execute explains what is wrong. origin[i] is the index in calls that out[i] came from,
+// expanded reports that something was replaced; last that every call was a steps call saying nothing
+// else is left to do.
+func ExpandSteps(calls []providers.ToolCall) (out []providers.ToolCall, origin []int, expanded, last bool) {
 	last = true
-	for _, call := range calls {
+	for n, call := range calls {
 		steps := parseSteps(call)
 		if steps == nil {
-			out = append(out, call)
+			out, origin = append(out, call), append(origin, n)
 			last = false
 			continue
 		}
@@ -31,6 +32,7 @@ func ExpandSteps(calls []providers.ToolCall) (out []providers.ToolCall, expanded
 		last = last && fmt.Sprint(call.Arguments["last"]) == "true"
 		for i, args := range steps {
 			raw, _ := json.Marshal(args)
+			origin = append(origin, n)
 			out = append(out, providers.ToolCall{
 				ID:        fmt.Sprintf("%s_%d", call.ID, i+1),
 				Type:      "function",
@@ -40,7 +42,7 @@ func ExpandSteps(calls []providers.ToolCall) (out []providers.ToolCall, expanded
 			})
 		}
 	}
-	return out, expanded, expanded && last
+	return out, origin, expanded, expanded && last
 }
 
 // parseSteps returns the steps of a valid steps call, or nil.

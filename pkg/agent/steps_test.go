@@ -133,3 +133,81 @@ func TestUnfinishedStepsDoNotEndTheTurn(t *testing.T) {
 		t.Fatalf("calls=%d reply=%q", len(p.seen), got)
 	}
 }
+
+// The logged incident: 16 creates, 2 more, then 14 updates. A step list is one tool call, so the
+// default limit of 30 a minute refuses nothing and the history stays short.
+func TestStepListCountsAsOneToolCall(t *testing.T) {
+	list := func(action string, n int, last bool) *providers.LLMResponse {
+		var steps []interface{}
+		for i := 0; i < n; i++ {
+			steps = append(steps, map[string]interface{}{"action": action, "event_id": fmt.Sprint(i),
+				"title": fmt.Sprintf("m%d-%d", n, i), "start_time": "2026-12-28T09:15:00"})
+		}
+		return &providers.LLMResponse{ToolCalls: []providers.ToolCall{{ID: fmt.Sprintf("c%d", n), Name: "android",
+			Arguments: map[string]interface{}{"action": "steps", "steps": steps, "last": last}}}}
+	}
+	got, p, ran, al := runSteps(t, 0, list("create_event", 16, false), list("create_event", 2, false), list("update_event", 14, true))
+	if len(p.seen) != 3 || len(ran) != 32 || strings.Contains(got, "Rate limited") {
+		t.Fatalf("calls=%d ran=%d reply=%q", len(p.seen), len(ran), got)
+	}
+	third := p.seen[2]
+	if len(third) != 6 || third[3].ToolCallID != "c16" || !strings.HasPrefix(third[3].Content, "1. Event created") ||
+		!strings.Contains(third[3].Content, "\n16. Event created") {
+		t.Fatalf("messages=%d first result=%q", len(third), third[3].Content)
+	}
+	saved := 0
+	for _, m := range al.sessions.GetHistory("k") {
+		if m.Role == "tool" {
+			saved++
+		}
+	}
+	if saved != 3 {
+		t.Fatalf("saved tool messages = %d, want one per model call", saved)
+	}
+}
+
+func TestRateLimitStillRefusesRealCalls(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.RateLimits.MaxToolCallsPerMinute = 1
+	first, second := stepsReply(true, "a", "b"), stepsReply(true, "c", "d")
+	p := &scriptProvider{replies: []*providers.LLMResponse{
+		{ToolCalls: append(first.ToolCalls, second.ToolCalls...)}, {Content: "Half."}}}
+	al := NewAgentLoop(cfg, bus.NewMessageBus(), p)
+	var ran []string
+	al.RegisterTool(phoneStub{ran: &ran})
+	if _, err := al.ProcessDirect(context.Background(), "do it", "k"); err != nil {
+		t.Fatal(err)
+	}
+	refused := p.seen[1][len(p.seen[1])-1]
+	if len(ran) != 2 || refused.ToolCallID != "sc" || !strings.Contains(refused.Content, "2. Rate limited") {
+		t.Fatalf("ran=%v result=%q", ran, refused.Content)
+	}
+}
+
+// cancelStub cancels the turn while running the step titled "stop".
+type cancelStub struct {
+	calendarStub
+	cancel context.CancelFunc
+}
+
+func (s cancelStub) Execute(ctx context.Context, args map[string]interface{}) *tools.ToolResult {
+	if args["title"] == "stop" {
+		s.cancel()
+	}
+	return s.calendarStub.Execute(ctx, args)
+}
+
+func TestCancelMidListKeepsWhatRan(t *testing.T) {
+	al := NewAgentLoop(testConfig(t), bus.NewMessageBus(), &scriptProvider{replies: []*providers.LLMResponse{stepsReply(true, "a", "stop", "c")}})
+	ctx, cancel := context.WithCancel(context.Background())
+	al.RegisterTool(cancelStub{cancel: cancel})
+	if _, err := al.ProcessDirect(ctx, "do it", "k"); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range al.sessions.GetHistory("k") {
+		if m.Role == "tool" && strings.Contains(m.Content, "2. Event created") && strings.Contains(m.Content, "3. Not run") {
+			return
+		}
+	}
+	t.Fatalf("results not saved: %+v", al.sessions.GetHistory("k"))
+}
