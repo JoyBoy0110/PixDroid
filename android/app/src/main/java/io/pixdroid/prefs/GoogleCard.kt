@@ -1,16 +1,19 @@
 package io.pixdroid.prefs
 
-import android.accounts.AccountManager
+import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,12 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.auth.api.identity.Identity
+import io.pixdroid.account.UserSpace
+import io.pixdroid.backend.api.BackendLifecycle
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
 import io.pixdroid.google.GoogleAccount
+import io.pixdroid.reminders.ReminderScheduler
+import io.pixdroid.reminders.Reminders
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -36,7 +45,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.koin.compose.koinInject
 
-private val ALL = listOf("gmail", "drive_read", "drive_write")
+private val SERVICES = listOf("gmail", "drive_read", "drive_write")
 
 private fun labelOf(service: String) = when (service) {
     "gmail" -> "Gmail: read and send"
@@ -44,20 +53,36 @@ private fun labelOf(service: String) = when (service) {
     else -> "Drive: save new files"
 }
 
-/** The real Google connection: Google's own dialog once, then a switch per service. */
+/** Restarts the app so it opens another account's space. */
+private suspend fun restartApp(context: Context, backend: BackendLifecycle) {
+    Reminders.all(context).forEach { ReminderScheduler.cancel(context, it.id) }
+    backend.stop()
+    // Flush preference writes that are still on their way to disk.
+    listOf("pixdroid_prefs", "pix_profile", "pixdroid").forEach { context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().commit() }
+    val launcher = context.packageManager.getLaunchIntentForPackage(context.packageName)!!.component
+    context.startActivity(Intent.makeRestartActivityTask(launcher))
+    Runtime.getRuntime().exit(0)
+}
+
+/** Sign in with Google, then what that account lets the assistant do and where its chats are saved. */
 @Composable
-fun GoogleCard() {
+fun GoogleCard(signInOnly: Boolean = false) {
     val context = LocalContext.current
     val api: ConfigApiClient = koinInject()
+    val backend: BackendLifecycle = koinInject()
     val scope = rememberCoroutineScope()
     val prefs = remember { PixPrefs.from(context) }
-    var account by remember { mutableStateOf(prefs.googleAccount) }
+    val spaces = remember { UserSpace.of(context) }
+    var email by remember { mutableStateOf(spaces.email()) }
     var on by remember { mutableStateOf(emptySet<String>()) }
     var status by remember { mutableStateOf("") }
-    // The services waiting for Google's dialog, comma separated, so they survive a screen rotation.
+    var keepQuestion by remember { mutableStateOf<String?>(null) }
+    var confirmSignOut by remember { mutableStateOf(false) }
+    // What is waiting for Google's dialog, so it survives a screen rotation.
     var pending by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(email) {
+        if (email == null || signInOnly) return@LaunchedEffect
         runCatching {
             val mail = api.getEmail()["google"]?.jsonPrimitive?.booleanOrNull == true
             val drive = api.getConfig()["google"]?.jsonObject
@@ -66,95 +91,125 @@ fun GoogleCard() {
         }.onFailure { status = "The assistant is still starting." }
     }
 
-    suspend fun save(next: Set<String>) {
-        val email = account.orEmpty()
-        val mail = "gmail" in next
-        if (mail != "gmail" in on) {
-            val before = api.getEmail()["username"]?.jsonPrimitive?.content.orEmpty()
-            api.saveEmail(
-                JsonObject(mapOf("google" to JsonPrimitive(mail), "username" to JsonPrimitive(if (mail) email else "")))
-            )
-            // Mail ids of another mailbox mean nothing here: start watching from now.
-            if (mail && !before.equals(email, ignoreCase = true)) prefs.mailLastUid = 0
-        }
-        // Last, because saving the config restarts the backend.
-        api.saveConfig(
-            JsonObject(
-                mapOf(
-                    "google" to JsonObject(
-                        mapOf("drive_read" to JsonPrimitive("drive_read" in next), "drive_write" to JsonPrimitive("drive_write" in next))
-                    )
-                )
-            )
-        )
-        on = next
-    }
-
     fun apply(next: Set<String>) {
         status = "Saving…"
         scope.launch {
-            status = runCatching { save(next) }.fold({ "Saved." }, { "Could not save: ${it.message}" })
+            status = runCatching {
+                val mail = "gmail" in next
+                if (mail != "gmail" in on) {
+                    val address = if (mail) email.orEmpty() else ""
+                    api.saveEmail(JsonObject(mapOf("google" to JsonPrimitive(mail), "username" to JsonPrimitive(address))))
+                    // Mail ids of another mailbox mean nothing here: start watching from now.
+                    if (mail) prefs.mailLastUid = 0
+                }
+                // Last, because saving the config restarts the backend.
+                val drive = mapOf("drive_read" to JsonPrimitive("drive_read" in next), "drive_write" to JsonPrimitive("drive_write" in next))
+                api.saveConfig(JsonObject(mapOf("google" to JsonObject(drive))))
+                on = next
+            }.fold({ "Saved." }, { "Could not save: ${it.message}" })
+        }
+    }
+
+    fun finishSignIn(address: String, keep: Boolean) {
+        scope.launch {
+            if (spaces.signIn(address, keep)) {
+                status = "Opening your account…"
+                restartApp(context, backend)
+            } else {
+                email = spaces.email()
+                status = ""
+            }
+        }
+    }
+
+    fun signedIn(token: String) {
+        status = "Signing in…"
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { GoogleAccount.whoIs(token) } }
+                .onSuccess { address ->
+                    when {
+                        // On a first start there is nothing to decide about.
+                        !prefs.setupShown -> finishSignIn(address, keep = true)
+                        spaces.canKeep(address) -> keepQuestion = address
+                        else -> finishSignIn(address, keep = false)
+                    }
+                }
+                .onFailure { status = "Could not sign in: ${it.message}" }
         }
     }
 
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        val services = pending.split(",").filter { it.isNotEmpty() }
+        val what = pending
         pending = ""
         // A refusal by Google also comes back as "cancelled"; its reason is in the data.
         runCatching { Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(result.data) }
-            .onSuccess { apply(on + services) }
+            .onSuccess { r ->
+                if (what == "signin") r.accessToken?.let(::signedIn) ?: run { status = "Google gave no token." }
+                else apply(on + what)
+            }
             .onFailure { status = "Google did not allow it: ${it.message}" }
     }
 
-    fun turnOn(services: List<String>) {
-        val email = account ?: return
+    /** [what] is "signin" or one service to switch on. */
+    fun ask(what: String) {
         status = "Asking Google…"
-        GoogleAccount.authorize(context, email, services)
+        val signing = what == "signin"
+        GoogleAccount.authorize(context, if (signing) null else email, listOf(if (signing) "appdata" else what))
             .addOnSuccessListener { r ->
                 val intent = r.pendingIntent
-                if (r.hasResolution() && intent != null) {
-                    pending = services.joinToString(",")
-                    consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
-                } else apply(on + services)
+                when {
+                    r.hasResolution() && intent != null -> {
+                        pending = what
+                        consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
+                    }
+                    signing -> r.accessToken?.let(::signedIn) ?: run { status = "Google gave no token." }
+                    else -> apply(on + what)
+                }
             }
             .addOnFailureListener { status = "Google did not allow it: ${it.message}" }
     }
 
-    val chooser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) ?: return@rememberLauncherForActivityResult
-        account = email
-        prefs.googleAccount = email
-        on = emptySet()
-        turnOn(ALL)
+    keepQuestion?.let { address ->
+        AlertDialog(
+            onDismissRequest = { keepQuestion = null; status = "" },
+            title = { Text("Keep the chats on this phone?") },
+            text = { Text("Yes: the chats, memory and settings here become $address's. No: $address starts empty, and these stay without an account.") },
+            confirmButton = { TextButton(onClick = { keepQuestion = null; finishSignIn(address, true) }) { Text("Yes, keep them") } },
+            dismissButton = { TextButton(onClick = { keepQuestion = null; finishSignIn(address, false) }) { Text("No, start empty") } },
+        )
+    }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text("Sign out?") },
+            text = { Text("This account's chats, memory and settings are hidden until it signs in again. PixDroid restarts.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    scope.launch { if (spaces.signOut()) restartApp(context, backend) else email = spaces.email() }
+                }) { Text("Sign out") }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+        )
     }
 
-    GlassCard("Google") {
-        val email = account
-        if (email == null) {
-            Text("Sign in once with Google so the assistant can use your Gmail and Drive. No password to type.", color = TextPrimary)
-            Button(onClick = {
-                chooser.launch(AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null))
-            }) { Text("Connect Google") }
+    GlassCard("Google account") {
+        val address = email
+        if (address == null) {
+            Text("Optional. Sign in to keep your own chats and settings, and to save them to your Google Drive if you want.", color = TextPrimary)
+            Button(onClick = { ask("signin") }) { Text("Continue with Google") }
         } else {
-            Text("Connected: $email", color = TextPrimary)
-            ALL.forEach { service ->
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(labelOf(service), color = TextPrimary)
-                    Switch(checked = service in on, onCheckedChange = { if (it) turnOn(listOf(service)) else apply(on - service) })
+            Text("Signed in: $address", color = TextPrimary)
+            if (!signInOnly) {
+                SERVICES.forEach { service ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text(labelOf(service), color = TextPrimary)
+                        Switch(checked = service in on, onCheckedChange = { if (it) ask(service) else apply(on - service) })
+                    }
                 }
+                Text("Calendar and contacts already sync with Google through your phone.", color = TextSecondary)
+                OutlinedButton(onClick = { confirmSignOut = true }) { Text("Sign out") }
             }
-            Text("Calendar and contacts already sync with Google through your phone.", color = TextSecondary)
-            OutlinedButton(onClick = {
-                status = "Disconnecting…"
-                scope.launch {
-                    status = runCatching { save(emptySet()) }.fold({
-                        GoogleAccount.revoke(context, email)
-                        prefs.googleAccount = null
-                        account = null
-                        "Disconnected."
-                    }, { "Could not disconnect: ${it.message}" })
-                }
-            }) { Text("Disconnect") }
         }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
     }

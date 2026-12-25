@@ -14,7 +14,9 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import io.pixdroid.AppLog
-import io.pixdroid.prefs.PixPrefs
+import io.pixdroid.account.UserSpace
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -31,24 +33,36 @@ object GoogleAccount {
         "gmail" to "https://mail.google.com/",
         "drive_read" to "https://www.googleapis.com/auth/drive.readonly",
         "drive_write" to "https://www.googleapis.com/auth/drive.file",
+        // The app's own hidden Drive folder: where chats are saved. Asked for at sign-in.
+        "appdata" to "https://www.googleapis.com/auth/drive.appdata",
     )
 
-    private fun request(email: String, services: Collection<String>) = AuthorizationRequest.builder()
+    // No email yet means signing in: Google shows its account picker.
+    private fun request(email: String?, services: Collection<String>) = AuthorizationRequest.builder()
         .setRequestedScopes(services.map { Scope(SCOPES.getValue(it)) })
-        .setAccount(Account(email, "com.google"))
+        .apply {
+            if (email == null) setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT) else setAccount(Account(email, "com.google"))
+        }
         .build()
 
     /** The consent for [services]. A result with a resolution needs Google's dialog first. */
-    fun authorize(context: Context, email: String, services: Collection<String>): Task<AuthorizationResult> =
+    fun authorize(context: Context, email: String?, services: Collection<String>): Task<AuthorizationResult> =
         Identity.getAuthorizationClient(context).authorize(request(email, services))
 
-    fun revoke(context: Context, email: String): Task<Void> = Identity.getAuthorizationClient(context).revokeAccess(
-        RevokeAccessRequest.builder().setAccount(Account(email, "com.google")).setScopes(SCOPES.values.map(::Scope)).build()
-    )
+    /** The email behind a token. Blocking. */
+    fun whoIs(token: String): String {
+        val request = Request.Builder().url("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")
+            .header("Authorization", "Bearer $token").build()
+        OkHttpClient().newCall(request).execute().use { response ->
+            val body = response.body.string()
+            check(response.isSuccessful) { "Google Drive answered ${response.code}: ${body.take(300)}" }
+            return JSONObject(body).getJSONObject("user").getString("emailAddress")
+        }
+    }
 
     /** A token without asking the person. Blocking: never call it on the main thread. */
     fun token(context: Context, service: String, refused: String = ""): String {
-        val email = PixPrefs.from(context).googleAccount ?: error("No Google account is connected (Preferences, You and accounts)")
+        val email = UserSpace.of(context).email() ?: error("Not signed in with Google (Preferences, You and accounts)")
         require(service in SCOPES) { "unknown service $service" }
         if (refused.isNotEmpty()) {
             Tasks.await(
@@ -57,7 +71,7 @@ object GoogleAccount {
             )
         }
         val result = Tasks.await(authorize(context, email, listOf(service)), 20, TimeUnit.SECONDS)
-        if (result.hasResolution()) error("Google needs your OK again: open PixDroid, Preferences, You and accounts, and connect Google")
+        if (result.hasResolution()) error("Google needs your OK again: open PixDroid, Preferences, You and accounts, and turn the switch on again")
         return result.accessToken ?: error("Google gave no token")
     }
 

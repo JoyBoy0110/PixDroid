@@ -32,7 +32,12 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getStringSet("blocked_calendars", emptySet()).orEmpty()
         set(v) = sp.edit { putStringSet("blocked_calendars", v) }
 
-    /** The Google account the person connected; null when none. */
+    /** Save chats and memory to the account's Drive, or keep them on this phone only. */
+    var saveToDrive: Boolean
+        get() = sp.getBoolean("save_to_drive", false)
+        set(v) = sp.edit { putBoolean("save_to_drive", v) }
+
+    /** Connected by 4.3.0, before accounts had their own space. Read once, then cleared. */
     var googleAccount: String?
         get() = sp.getString("google_account", null)
         set(v) = sp.edit { if (v == null) remove("google_account") else putString("google_account", v) }

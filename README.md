@@ -75,7 +75,7 @@ Open **Preferences** (the gear in the chat).
 
 "Connect Google" works once a Google Cloud project knows the app. Set it up once, separate from other apps:
 
-1. Create a project in the [Google Cloud console](https://console.cloud.google.com) and enable the Gmail API and the Google Drive API.
+1. Create a project in the [Google Cloud console](https://console.cloud.google.com) and enable the Gmail API and the Google Drive API. Under Data Access add the scopes `https://mail.google.com/`, `.../auth/drive.readonly`, `.../auth/drive.file` and `.../auth/drive.appdata` (all `https://www.googleapis.com/...`).
 2. Set the audience to **External** and press **Publish app**, so any Google account can sign in. Without verification, each person sees an "unverified app" warning once (Advanced, then continue), and the project is limited to 100 people. Do not pick **Personal**: it allows one account only and can't be changed later.
 3. Create an OAuth client of type "Android" with the package `io.pixdroid` and the SHA-1 `1E:F7:99:1D:F6:F9:4D:33:C2:7E:4B:8C:1B:EB:54:DE:E8:08:41:18`, the public fingerprint of the release key. Nothing goes into the code.
 
@@ -402,6 +402,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 4.4.1
 - **Ignore app alerts in the daily brief.** Under Daily brief settings, "Ignore alerts from apps" lets you tick apps to leave out of the brief, its widgets and the recap. Chat questions about notifications still see everything.
+
+### 4.5.0
+- **Continue with Google**: sign in with Google's account picker (optional). Each account has its own chats, memory, settings and keys on the phone, and signing out hides them until it signs in again.
+- Gmail and Drive are now separate switches you turn on after signing in.
 
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.

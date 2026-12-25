@@ -24,9 +24,23 @@ import org.koin.core.context.startKoin
 import java.net.URLEncoder
 
 class PixDroidApp : Application() {
+    private var switched = false
+
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // Before anything opens a database or a preference file.
+        switched = io.pixdroid.account.UserSpace.of(base).applyPending()
+    }
+
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        val prefs = io.pixdroid.prefs.PixPrefs.from(this)
+        prefs.googleAccount?.let {
+            val spaces = io.pixdroid.account.UserSpace.of(this)
+            if (spaces.canKeep(it)) spaces.signIn(it, keep = true)
+            prefs.googleAccount = null
+        }
         io.pixdroid.feature.chat.voice.EarconMuter.recover(this)
         AppForeground.init(this)
         val koinApp = startKoin {
@@ -49,6 +63,9 @@ class PixDroidApp : Application() {
             { io.pixdroid.core.data.remote.AssistantModeSource.readAloud() }
 
         io.pixdroid.brief.BriefPopup.register(this)
+        if (switched) {
+            io.pixdroid.reminders.ReminderScheduler.rescheduleAll(this)
+        }
         val koin = koinApp.koin
         val backendLifecycle: BackendLifecycle = koin.get()
         val settingsStore: GatewaySettingsStore = koin.get()

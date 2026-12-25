@@ -1500,5 +1500,14 @@
     "cause": "The daily brief listed every app's notifications, with no way to leave noisy apps out.",
     "expect": "Apps ticked under Daily brief > Ignore alerts from apps do not appear in the brief, its widgets or the recap.",
     "go_test": "TestDailyBriefFlagReachesPhone"
+  },
+  {
+    "id": "google-users",
+    "version": "4.5.0",
+    "type": "feature",
+    "title": "Each Google account has its own space on the phone",
+    "cause": "Everyone using the phone shared one set of chats, memory, settings and keys.",
+    "expect": "Sign out hides an account's data and signing in again brings it back.",
+    "selftest": "user_space"
   }
 ]

@@ -103,6 +103,7 @@ fun SetupWizardScreen(onDone: () -> Unit) {
         Text("Step ${step + 1} of 2", color = TextSecondary)
 
         if (step == 0) {
+            if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard(signInOnly = true)
             GlassCard("1. Choose your AI model") {
                 Text(
                     "PixDroid needs an AI model to think with. Pick a service, paste its API key and you are done. " +

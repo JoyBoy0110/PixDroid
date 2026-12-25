@@ -136,17 +136,19 @@ object SelfTest {
         val widgets = android.appwidget.AppWidgetManager.getInstance(context).installedProviders.count { it.provider.packageName == context.packageName }
         out += Check("widgets", widgets >= 5, "home screen widgets offered: $widgets of 5", "Reinstall PixDroid")
 
+        val parked = java.io.File(context.dataDir, "spaces").list()?.size ?: 0
+        out += Check("user_space", true, "${if (io.pixdroid.account.UserSpace.of(context).email() == null) "not signed in" else "signed in"}, $parked other space(s) on this phone")
         out += googleCheck(context)
         out += backendChecks(api)
         return out
     }
 
     private suspend fun googleCheck(context: Context): Check {
-        val email = PixPrefs.from(context).googleAccount ?: return Check("google_account", true, "not connected")
+        val email = io.pixdroid.account.UserSpace.of(context).email() ?: return Check("google_account", true, "not signed in")
         return withContext(Dispatchers.IO) {
-            runCatching { GoogleAccount.token(context, "gmail") }.fold(
-                { Check("google_account", true, "connected, token received") },
-                { Check("google_account", false, "no token: ${it.cause?.message ?: it.message}", "Preferences > You and accounts > Connect Google") }
+            runCatching { GoogleAccount.token(context, "appdata") }.fold(
+                { Check("google_account", true, "signed in, token received") },
+                { Check("google_account", false, "no token: ${it.cause?.message ?: it.message}", "Preferences > You and accounts > Continue with Google") }
             )
         }
     }

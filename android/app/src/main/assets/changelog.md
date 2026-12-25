@@ -269,6 +269,10 @@
 ### 4.4.1
 - **Ignore app alerts in the daily brief.** Under Daily brief settings, "Ignore alerts from apps" lets you tick apps to leave out of the brief, its widgets and the recap. Chat questions about notifications still see everything.
 
+### 4.5.0
+- **Continue with Google**: sign in with Google's account picker (optional). Each account has its own chats, memory, settings and keys on the phone, and signing out hides them until it signs in again.
+- Gmail and Drive are now separate switches you turn on after signing in.
+
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.
 

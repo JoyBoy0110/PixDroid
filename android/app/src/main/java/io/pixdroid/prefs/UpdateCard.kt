@@ -105,7 +105,7 @@ fun UpdateCard() {
 
     GlassCard("Fresh start") {
         Text(
-            "Wipes everything PixDroid stored on this phone (chats, memory, models, settings, linked accounts) like a new install, without uninstalling. " +
+            "Wipes everything PixDroid stored on this phone for every account (chats, memory, models, settings) like a new install, without uninstalling. " +
                 "Use it after an update if old data causes trouble.",
             color = TextSecondary
         )

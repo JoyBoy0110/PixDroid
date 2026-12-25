@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API keys and other accounts' data stay out of Android's cloud backup. -->
+<full-backup-content>
+    <exclude domain="file" path=".pixdroid/config.json" />
+    <exclude domain="root" path="spaces" />
+</full-backup-content>
