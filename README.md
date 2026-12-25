@@ -391,10 +391,6 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
 
-### 4.4.0
-- **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
-- **Google Drive**: ask PixDroid to find a file, read it or save a new one.
-
 ### 4.1.0
 - **New daily brief.** Page, pop-up and widgets in a Now Brief style: your appearance style, tinted by the time of day. A summary sentence under the greeting; at night the alarm and tomorrow come first.
 - **Three new widgets.** A 4×2 brief, 2×2 weather and 2×2 next up.
@@ -403,6 +399,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 
 ### 4.1.1
 - **Next alarm says which app set it.** Android reports alarms from any app, so the brief and its widgets now name the app, and the brief card has a button to open it. An alarm from an app that is not a clock is no longer called yours.
+
+### 4.4.0
+- **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
+- **Google Drive**: ask PixDroid to find a file, read it or save a new one.
 
 ### 4.0.3
 - **"What mode are you in?"** is answered at once: the mode that is on, or why none is.
