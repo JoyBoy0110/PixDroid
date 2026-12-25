@@ -141,6 +141,7 @@ func createToolRegistry(workspace string, restrict bool, cfg *config.Config, msg
 		androidTool.SetSendCallback(sendCallbackWithType)
 		registry.Register(androidTool)
 	}
+	registry.Register(tools.NewPackagesTool(cfg, dataDir, registry))
 
 	// Message tool - available to both agent and subagent
 	// Subagent uses it to communicate directly with user

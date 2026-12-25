@@ -4,6 +4,21 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.Role
+import io.pixdroid.assistant.NotificationStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Modifier
@@ -64,6 +79,7 @@ fun BriefCard(prefs: PixPrefs) {
                 }
             }
         }
+        IgnoredApps(prefs)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Pop-up when I unlock my phone", color = TextPrimary, modifier = Modifier.weight(1f))
             Switch(checked = popup, onCheckedChange = {
@@ -87,4 +103,58 @@ fun BriefCard(prefs: PixPrefs) {
             else context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text("Test pop-up now") }
     }
+}
+
+/** Picks the apps whose notifications the brief leaves out. */
+@Composable
+private fun IgnoredApps(prefs: PixPrefs) {
+    val context = LocalContext.current
+    var ignored by remember { mutableStateOf(prefs.briefIgnoredApps) }
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }) {
+        Text(if (ignored.isEmpty()) "Ignore alerts from apps" else "Ignored apps: ${ignored.size}")
+    }
+    if (!open) return
+    var apps by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        apps = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.packageName }
+            // Apps without an icon can still send alerts, so add whoever sent one and whatever is already ignored.
+            (launchable + NotificationStore.snapshot().map { it.packageName } + ignored).distinct()
+                .filter { it != context.packageName }
+                .map { pkg -> pkg to (runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull() ?: pkg) }
+                // Ignored ones first, as they were when the list opened.
+                .sortedWith(compareBy({ it.first !in ignored }, { it.second.lowercase() }))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Done") } },
+        title = { Text("Ignore alerts from") },
+        text = {
+            Column {
+                OutlinedTextField(query, { query = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                val all = apps
+                if (all == null) Text("Loading apps…")
+                else LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(all.filter { it.second.contains(query.trim(), ignoreCase = true) }, key = { it.first }) { (pkg, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(value = pkg in ignored, role = Role.Checkbox) { on ->
+                                ignored = if (on) ignored + pkg else ignored - pkg
+                                prefs.briefIgnoredApps = ignored
+                                refreshWidgets(context)
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = pkg in ignored, onCheckedChange = null, modifier = Modifier.padding(vertical = 12.dp))
+                            Text(label, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            }
+        },
+    )
 }

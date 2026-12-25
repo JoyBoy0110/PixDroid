@@ -87,7 +87,7 @@ func jobFor(sec string) (partJob, bool) {
 			ask:   "Mention only what matters, grouped by app. Skip ads, music players and chatter.",
 			empty: "- No new notifications.",
 			fetch: func(ctx context.Context, in ComposeInput) (string, error) {
-				return in.Exec(ctx, "android", map[string]interface{}{"action": "read_notifications", "since_minutes": 720})
+				return in.Exec(ctx, "android", map[string]interface{}{"action": "read_notifications", "since_minutes": 720, "brief": true})
 			},
 		}, true
 	case SectionMemory:

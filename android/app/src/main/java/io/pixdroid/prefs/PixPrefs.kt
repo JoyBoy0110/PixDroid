@@ -129,6 +129,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getString("brief_cards", null)?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: io.pixdroid.brief.BRIEF_CARDS.map { it.first }.toSet()
         set(v) = sp.edit { putString("brief_cards", v.joinToString(",")) }
 
+    /** Packages whose notifications the daily brief, its widgets and the recap leave out. */
+    var briefIgnoredApps: Set<String>
+        get() = sp.getStringSet("brief_ignored_apps", emptySet()).orEmpty()
+        set(v) = sp.edit { putStringSet("brief_ignored_apps", v) }
+
     /** Which parts of the brief's weather card are switched on. */
     var briefWeatherParts: Set<String>
         get() = sp.getString("brief_weather_parts", null)?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: io.pixdroid.brief.DEFAULT_WEATHER_PARTS

@@ -1482,5 +1482,23 @@
     "cause": "Gmail and Drive depend on Play services, which only the phone can check.",
     "expect": "A connected account hands out a token without asking again.",
     "selftest": "google_account"
+  },
+  {
+    "id": "package-tracking",
+    "version": "4.4.0",
+    "type": "feature",
+    "title": "Package tracking from Shop, mail and notifications",
+    "cause": "There was no way to ask where a parcel is.",
+    "expect": "Shop orders are read after one sign-in, and tracking numbers in mail or notifications are listed without inventing any.",
+    "go_test": "TestTrackingNumber"
+  },
+  {
+    "id": "brief-ignore-apps",
+    "version": "4.4.1",
+    "type": "fix",
+    "title": "Ignore chosen apps' alerts in the daily brief",
+    "cause": "The daily brief listed every app's notifications, with no way to leave noisy apps out.",
+    "expect": "Apps ticked under Daily brief > Ignore alerts from apps do not appear in the brief, its widgets or the recap.",
+    "go_test": "TestDailyBriefFlagReachesPhone"
   }
 ]
