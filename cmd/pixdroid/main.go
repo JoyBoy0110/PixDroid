@@ -10,6 +10,7 @@ import (
 	"bufio"
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -611,10 +612,10 @@ func gatewayCmd() {
 			if err != nil {
 				return tools.ErrorResult(fmt.Sprintf("Heartbeat error: %v", err))
 			}
-			if strings.Contains(response, "HEARTBEAT_OK") && len(agent.StripHeartbeatToken(response)) < 24 {
+			if !agent.HeartbeatWorthSending(response) {
 				return tools.SilentResult("Heartbeat OK")
 			}
-			return tools.SilentResult(response)
+			return &tools.ToolResult{ForLLM: response, ForUser: response}
 		})
 
 		if wsCh, ok := channelManager.GetChannel("websocket"); ok {
@@ -879,7 +880,13 @@ func setupCronTool(agentLoop *agent.AgentLoop, msgBus *bus.MessageBus, workspace
 
 	// Set the onJob handler
 	cronService.SetOnJob(func(job *cron.CronJob) (string, error) {
-		result := cronTool.ExecuteJob(context.Background(), job)
+		// One stuck job must not hold up every later reminder.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		result := cronTool.ExecuteJob(ctx, job)
+		if strings.HasPrefix(result, "Error:") {
+			return result, errors.New(result)
+		}
 		return result, nil
 	})
 

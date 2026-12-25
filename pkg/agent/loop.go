@@ -477,11 +477,20 @@ func (al *AgentLoop) ProcessQuietHeartbeat(ctx context.Context, content, channel
 		Channel:         channel,
 		ChatID:          chatID,
 		UserMessage:     content,
-		DefaultResponse: "I've completed processing but have no response to give.",
+		DefaultResponse: noResponseText,
 		NoHistory:       true,
 		Quiet:           true,
 	})
 }
+
+// HeartbeatWorthSending reports whether a heartbeat answer says something the user should see.
+func HeartbeatWorthSending(response string) bool {
+	r := strings.TrimSpace(response)
+	return r != "" && r != noResponseText && !strings.Contains(r, "HEARTBEAT_OK") && !strings.Contains(r, SilentReplyToken)
+}
+
+// noResponseText is the placeholder for a turn that produced no words.
+const noResponseText = "I've completed processing but have no response to give."
 
 // showsProgress says whether status lines, thought steps and streamed text go to the chat for this run.
 func (o processOptions) showsProgress() bool {
@@ -677,8 +686,7 @@ func (al *AgentLoop) processSystemMessage(ctx context.Context, msg bus.InboundMe
 		return "", nil
 	}
 
-	// Agent acts as dispatcher only - subagent handles user interaction via message tool
-	// Don't forward result here, subagent should use message tool to communicate with user
+	// The finished task's answer goes to the chat that asked for it.
 	logger.InfoCF("agent", "Subagent completed",
 		map[string]interface{}{
 			"sender_id":   msg.SenderID,
@@ -686,7 +694,9 @@ func (al *AgentLoop) processSystemMessage(ctx context.Context, msg bus.InboundMe
 			"content_len": len(content),
 		})
 
-	// Agent only logs, does not respond to user
+	if content = strings.TrimSpace(content); content != "" && !strings.Contains(content, SilentReplyToken) {
+		al.bus.PublishOutbound(bus.OutboundMessage{Channel: originChannel, ChatID: strings.TrimPrefix(msg.ChatID, originChannel+":"), Content: content})
+	}
 	return "", nil
 }
 

@@ -80,7 +80,12 @@ func (sm *SubagentManager) Spawn(ctx context.Context, task, label, originChannel
 	sm.tasks[taskID] = subagentTask
 
 	// Start task in background with context cancellation support
-	go sm.runTask(ctx, subagentTask, callback)
+	// The turn that spawned it ends right away, so the task gets its own lifetime.
+	taskCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+	go func() {
+		defer cancel()
+		sm.runTask(taskCtx, subagentTask, callback)
+	}()
 
 	if label != "" {
 		return fmt.Sprintf("Spawned subagent '%s' for task: %s", label, task), nil
