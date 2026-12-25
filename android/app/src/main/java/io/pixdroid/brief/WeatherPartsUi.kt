@@ -41,7 +41,9 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
         Text("Tomorrow's Outlook", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
         Text(w.outlook, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
-    if ("rain" in parts && w.hours.isNotEmpty()) {
+    // The hourly strip already shows the rain chance, so it covers the rain strip.
+    val hourly = "hourly" in parts && d.hours48.isNotEmpty()
+    if ("rain" in parts && !hourly && w.hours.isNotEmpty()) {
         Heading("Precipitation probability")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             w.hours.forEach { h ->
@@ -53,8 +55,8 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
             }
         }
     }
-    if ("hourly" in parts && d.hours48.isNotEmpty()) {
-        Heading("Hourly forecast")
+    if (hourly) {
+        Heading(if ("rain" in parts) "Hourly forecast and rain chance" else "Hourly forecast")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             d.hours48.forEach { h ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -74,7 +76,8 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
             }
         }
     }
-    if ("week" in parts) {
+    // The long list has the same days as the strip.
+    if ("week" in parts && ("daily" !in parts || w.weekLong.isEmpty())) {
         Heading("7-day forecast")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             w.week.take(7).forEach { day ->
@@ -121,9 +124,11 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
     // Small tiles, two to a row: UV, humidity, wind, dew point, pressure, visibility.
     val tiles = buildList<Triple<String, String, String>> {
         if ("uv" in parts) d.uv?.let { add(Triple("☀️ UV index", "${uvWords(it)}${if (it == 0) "" else " ($it)"}", "Peak today: ${d.uvMax ?: it}")) }
-        if ("humidity" in parts) d.humidity?.let { add(Triple("💧 Humidity", humidityWords(it, d.humidityYesterday), "$it%")) }
+        val dew = d.dew?.takeIf { "dew" in parts }
+        val humidity = d.humidity?.takeIf { "humidity" in parts }
+        if (humidity != null) add(Triple("💧 Humidity", humidityWords(humidity, d.humidityYesterday), "$humidity%" + (dew?.let { " · dew $it°" } ?: "")))
         if ("wind" in parts) d.windKmh?.let { add(Triple("🌬️ Wind", windWords(it), "$it km/h" + (d.windDeg?.let { deg -> " ${compass(deg)}" } ?: ""))) }
-        if ("dew" in parts) d.dew?.let { add(Triple("🌡️ Dew point", dewWords(it), "$it°")) }
+        if (humidity == null) dew?.let { add(Triple("🌡️ Dew point", dewWords(it), "$it°")) }
         if ("pressure" in parts) d.pressure?.let { add(Triple("⏱️ Pressure", pressureWords(d.pressureChange3h), "$it mb")) }
         if ("visibility" in parts) d.visibilityKm?.let { add(Triple("👁️ Visibility", visibilityWords(it), "%.1f km".format(java.util.Locale.US, it))) }
     }
@@ -143,52 +148,55 @@ internal fun WeatherParts(w: WeatherBrief, parts: Set<String>, now: LocalDateTim
         }
     }
 
-    if ("sun" in parts) {
-        val line = sunLine(now, d)
-        if (line != null || d.sunrise != null) Panel("🌅 Sun") {
-            line?.let { Text(it, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
-            val p = sunProgress(now, d)
-            if (p != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
-                Box(Modifier.fillMaxWidth(p).height(8.dp).background(Color(0xFFFBBF24)))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                d.sunrise?.let { Text("↑ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-                d.sunset?.let { Text("↓ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-            }
-        }
-    }
-    if ("moon" in parts) {
-        val deg = w.extras.moonDegrees ?: moonDegrees(now.toLocalDate())
-        Panel("${moonEmoji(deg)} Moon") {
-            Text(moonName(deg), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            val rise = w.extras.moonrise
-            val set = w.extras.moonset
-            if (rise != null || set != null) Text(
-                listOfNotNull(rise?.let { "↑ $it" }, set?.let { "↓ $it" }).joinToString("   "),
-                color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            ) else Text("Moonrise and moonset are not available right now.", color = SOFT, fontSize = 12.sp)
-        }
-    }
-    if ("aqi" in parts) {
-        Panel("🍃 Air quality") {
-            val aqi = w.extras.aqi
-            if (aqi == null) Text("Air quality is not available for your area right now.", color = SOFT, fontSize = 13.sp)
-            else {
-                Text("${aqiWords(aqi)} ($aqi)", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
-                    Box(Modifier.fillMaxWidth((aqi / 300f).coerceIn(0.03f, 1f)).height(8.dp).background(aqiColor(aqi)))
+    val line = if ("sun" in parts) sunLine(now, d) else null
+    val sun = "sun" in parts && (line != null || d.sunrise != null)
+    val moonDeg = if ("moon" in parts) w.extras.moonDegrees ?: moonDegrees(now.toLocalDate()) else null
+    if (sun || moonDeg != null) {
+        Panel(if (!sun) "${moonEmoji(moonDeg!!)} Moon" else if (moonDeg == null) "🌅 Sun" else "🌅 Sun and moon") {
+            if (sun) {
+                line?.let { Text(it, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+                val p = sunProgress(now, d)
+                if (p != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
+                    Box(Modifier.fillMaxWidth(p).height(8.dp).background(Color(0xFFFBBF24)))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    d.sunrise?.let { Text("↑ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                    d.sunset?.let { Text("↓ %02d:%02d".format(it.hour, it.minute), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
+            if (moonDeg != null) {
+                Text((if (sun) "${moonEmoji(moonDeg)} " else "") + moonName(moonDeg), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                val rise = w.extras.moonrise
+                val set = w.extras.moonset
+                if (rise != null || set != null) Text(
+                    listOfNotNull(rise?.let { "↑ $it" }, set?.let { "↓ $it" }).joinToString("   "),
+                    color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                ) else Text("Moonrise and moonset are not available right now.", color = SOFT, fontSize = 12.sp)
+            }
         }
     }
-    if ("pollen" in parts) {
-        Panel("🌿 Pollen") {
-            if (w.extras.pollen.isEmpty()) Text("Pollen is only measured in some regions (mostly Europe), nothing for your area.", color = SOFT, fontSize = 13.sp)
-            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                w.extras.pollen.forEach { p ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(p.name, color = SOFT, fontSize = 12.sp)
-                        Text(p.level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val air = "aqi" in parts
+    val pollen = "pollen" in parts
+    if (air || pollen) {
+        Panel(if (!pollen) "🍃 Air quality" else if (!air) "🌿 Pollen" else "🍃 Air quality and pollen") {
+            if (air) {
+                val aqi = w.extras.aqi
+                if (aqi == null) Text("Air quality is not available for your area right now.", color = SOFT, fontSize = 13.sp)
+                else {
+                    Text("${aqiWords(aqi)} ($aqi)", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(FAINT)) {
+                        Box(Modifier.fillMaxWidth((aqi / 300f).coerceIn(0.03f, 1f)).height(8.dp).background(aqiColor(aqi)))
+                    }
+                }
+            }
+            if (pollen) {
+                if (w.extras.pollen.isEmpty()) Text("Pollen is only measured in some regions (mostly Europe), nothing for your area.", color = SOFT, fontSize = 13.sp)
+                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    w.extras.pollen.forEach { p ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(p.name, color = SOFT, fontSize = 12.sp)
+                            Text(p.level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }

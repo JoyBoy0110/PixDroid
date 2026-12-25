@@ -291,10 +291,15 @@ fun weatherWidgetLines(w: WeatherBrief, parts: Set<String>, now: LocalDateTime):
     out += "${w.temp}° ${sky.text} · ↑${w.hi}° ↓${w.lo}°" + (if ("feels" in parts && d.feels != null) " · feels ${d.feels}°" else "") + " · ${w.place}"
     if ("summary" in parts) out += "${sky.text}. Highs ${w.hi}° and lows ${w.lo}°."
     if ("outlook" in parts) out += w.outlook
-    if ("rain" in parts) out += "Rain chance: " + w.hours.take(4).joinToString(" · ") { "${it.label.take(2)}h ${it.pop}%" }
-    if ("hourly" in parts) out += "Next hours: " + d.hours48.drop(1).filterIndexed { i, _ -> i % 3 == 2 }.take(4).joinToString(" · ") { "%02dh %s%d°".format(it.time.hour, skyFor(it.code, it.day).emoji, it.temp) }
+    val hourly = "hourly" in parts && d.hours48.size > 3
+    if ("rain" in parts && !hourly) out += "Rain chance: " + w.hours.take(4).joinToString(" · ") { "${it.label.take(2)}h ${it.pop}%" }
+    // Every third hour, with the highest rain chance of the three so a shower in between still shows.
+    if ("hourly" in parts) out += "Next hours: " + d.hours48.drop(1).windowed(3, 3).take(4).joinToString(" · ") { three ->
+        val h = three.last()
+        "%02dh %s%d°".format(h.time.hour, skyFor(h.code, h.day).emoji, h.temp) + if ("rain" in parts) " ☂${three.maxOf { it.pop }}%" else ""
+    }
     if ("vsyesterday" in parts) vsYesterday(w.temp, d.tempYesterdaySameHour)?.let { out += "${it.first} (${it.second})" }
-    if ("week" in parts) out += "Week: " + w.week.drop(1).take(4).joinToString(" · ") { "${it.label} ${skyFor(it.code).emoji}${it.hi}°" }
+    if ("week" in parts && ("daily" !in parts || w.weekLong.size < 2)) out += "Week: " + w.week.drop(1).take(4).joinToString(" · ") { "${it.label} ${skyFor(it.code).emoji}${it.hi}°" }
     if ("daily" in parts) out += "Days: " + w.weekLong.drop(1).take(6).joinToString(" · ") { "${it.label} ${it.hi}°/${it.lo}°" }
     if ("running" in parts && d.hours48.isNotEmpty()) {
         val s = d.hours48.take(3).map { runScore(it.temp, it.pop, d.windKmh, w.extras.aqi) }

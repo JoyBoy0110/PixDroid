@@ -116,4 +116,12 @@ class WeatherPartsTest {
         assertTrue(more.contains("Air quality: Moderate (71)"))
         assertTrue(more.contains("Sunset will be at 16:40"))
     }
+
+    @Test
+    fun widgetLinesMergeRainIntoHourlyAndWeekIntoDaily() {
+        val w = parseWeather(sample(), "Yavne", now)!!
+        val lines = weatherWidgetLines(w, setOf("rain", "hourly", "week", "daily"), now).joinToString("\n")
+        assertTrue(!lines.contains("Rain chance") && !lines.contains("Week:"))
+        assertTrue(lines.contains("☂20%") && lines.contains("Days:"))
+    }
 }
