@@ -26,6 +26,8 @@ type ComposeInput struct {
 	Now      time.Time
 	Exec     Exec
 	Write    Write
+	// Plain writes a section from its data without the model; false means the model should.
+	Plain func(section, data string) (string, bool)
 	// PartTimeout bounds one section (default 40 s).
 	PartTimeout time.Duration
 }
@@ -135,7 +137,7 @@ func jobFor(sec string) (partJob, bool) {
 	return partJob{}, false
 }
 
-var reNothing = regexp.MustCompile(`(?i)^\s*(no |0 )(events?|notifications?|reminders?)|nothing (is )?(playing|found)|no (media|music)|not playing`)
+var reNothing = regexp.MustCompile(`(?i)^\s*(no |0 )(events?|notifications?|reminders?)|^\s*events found: 0\b|nothing (is )?(playing|found)|no (media|music)|not playing`)
 
 func isNothing(data string) bool {
 	d := strings.TrimSpace(data)
@@ -201,6 +203,11 @@ func runPart(ctx context.Context, in ComposeInput, sec string, job partJob) stri
 	}
 	if isNothing(data) {
 		return "- " + job.title + " is not available right now."
+	}
+	if in.Plain != nil {
+		if out, ok := in.Plain(sec, data); ok {
+			return out
+		}
 	}
 	sys := in.systemPrompt(fmt.Sprintf("Output only %s short lines, each starting with \"- \". Times like 09:00, temperatures like 18°. No headings, no bold, no tables.", lines(in.Length)))
 	user := fmt.Sprintf("Section: %s.\nNow: %s.\n%s\n\nData:\n%s", job.title, in.Now.Format("Mon 2 Jan 15:04"), job.ask, data)

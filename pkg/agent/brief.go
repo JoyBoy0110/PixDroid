@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/dailyreview"
@@ -33,6 +34,7 @@ func (al *AgentLoop) composeDailyBrief(ctx context.Context, opts processOptions)
 		Length:   dr.Length,
 		Lang:     localeLanguages[opts.Locale],
 		Now:      started,
+		Plain:    plainSection(localeLanguages[opts.Locale]),
 		Exec: func(ctx context.Context, tool string, args map[string]interface{}) (string, error) {
 			res := al.tools.ExecuteWithContext(ctx, tool, args, opts.Channel, opts.ChatID, nil)
 			if res == nil {
@@ -60,4 +62,34 @@ func (al *AgentLoop) composeDailyBrief(ctx context.Context, opts processOptions)
 	text := dailyreview.Compose(ctx, in)
 	logger.InfoCF("agent", "Daily brief composed from parts", map[string]interface{}{"sections": len(in.Sections), "ms": time.Since(started).Milliseconds()})
 	return text, true
+}
+
+// plainSection writes the calendar part of the brief straight from the events: a list needs no model.
+// Other languages still go to the model, which can word the headings and times in them.
+func plainSection(lang string) func(string, string) (string, bool) {
+	return func(section, data string) (string, bool) {
+		if section != dailyreview.SectionCalendar || (lang != "" && lang != "English") {
+			return "", false
+		}
+		events := parseEventsResult(data)
+		if len(events) == 0 {
+			return "", false
+		}
+		var timed, allDay []string
+		for _, e := range events {
+			if e.AllDay {
+				allDay = append(allDay, "- All day: "+e.Title)
+				continue
+			}
+			line := "- " + e.Title
+			if st, err := time.Parse("2006-01-02T15:04:05", e.Start); err == nil {
+				line = "- " + st.Format("15:04") + " " + e.Title
+			}
+			if e.Location != "" {
+				line += " (" + e.Location + ")"
+			}
+			timed = append(timed, line)
+		}
+		return strings.Join(append(timed, allDay...), "\n"), true
+	}
 }
