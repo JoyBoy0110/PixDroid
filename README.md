@@ -388,6 +388,11 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Choose the calendar**: name a calendar when adding an event.
 - **Calendars PixDroid can use** (Preferences → Calendar): switch any calendar off; all are on by default.
 - Fixed: a long task no longer stops after the first event it adds.
+- **No more long silent waits**: when a model is at its limit, the next saved model answers right away. If all are busy, it waits once (up to 30 seconds) and tries again.
+- **Tasks with many steps**: the model lists every change once, and PixDroid runs, checks and reports them. A failed step stops later deletions.
+- **Handover**: if a model runs out mid-task, the next one is told what is done. If none is free, the reply says what was and wasn't done.
+- **Smaller requests**: email, file, user and sub-agent tools are sent only when the task needs them.
+- **Better bug reports**: they list failures you didn't notice, changes made on the phone, and whole turns of the log.
 
 ### 4.0.0
 - **Softer accessories.** Curved, fitted to each character body.
