@@ -991,10 +991,11 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 			}
 
 			// Check for context window errors (provider specific, but usually contain "token" or "invalid")
-			isContextError := strings.Contains(errMsg, "token") ||
+			// A rate limit ("tokens per minute") or a timeout is not a full context window.
+			isContextError := !providers.Transient(err) && (strings.Contains(errMsg, "token") ||
 				strings.Contains(errMsg, "context") ||
 				strings.Contains(errMsg, "invalidparameter") ||
-				strings.Contains(errMsg, "length")
+				strings.Contains(errMsg, "length"))
 
 			if isContextError && retry < maxRetries {
 				logger.WarnCF("agent", "Context window error detected, attempting compression", map[string]interface{}{
@@ -1870,7 +1871,8 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 	if err == nil {
 		return resp, nil
 	}
-	if ctx.Err() != nil {
+	// A busy model was already waited for and retried by the manager; asking again would repeat all of it.
+	if ctx.Err() != nil || (!streamed && providers.Transient(err)) {
 		return nil, err
 	}
 	logger.WarnCF("agent", "Streaming failed, falling back to a normal request", map[string]interface{}{"error": err.Error()})

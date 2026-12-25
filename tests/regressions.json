@@ -1302,5 +1302,14 @@
     "cause": "The instant reply fired after any successful create_event.",
     "expect": "Instant reply only on the first step.",
     "go_test": "TestFastReplyDoesNotEndMultiStepTask"
+  },
+  {
+    "id": "hidden-retry-wait",
+    "version": "4.0.1",
+    "type": "fix",
+    "title": "A rate limited model stalled the answer for up to a minute per call",
+    "cause": "The OpenAI and Anthropic SDKs slept out Retry-After themselves and could not be cancelled.",
+    "expect": "Another saved model answers at once; a lone model is waited for once, cancellably.",
+    "go_test": "TestRateLimitedModelSwapsWithoutWaiting"
   }
 ]

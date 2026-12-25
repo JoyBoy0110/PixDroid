@@ -115,6 +115,8 @@ func NewCompatible(compatCfg CompatibleConfig, opts ...config.Option) (*Compatib
 
 	clientOpts := []option.RequestOption{
 		option.WithAPIKey(apiKey),
+		// No SDK retries: they sleep out Retry-After uncancellably; providers.Manager retries instead.
+		option.WithMaxRetries(0),
 		option.WithHTTPClient(cfg.HTTPClient()),
 	}
 

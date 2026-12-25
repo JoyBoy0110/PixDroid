@@ -112,6 +112,8 @@ func New(opts ...config.Option) (*Provider, error) {
 
 	clientOpts := []option.RequestOption{
 		option.WithAPIKey(apiKey),
+		// No SDK retries: they sleep out Retry-After uncancellably; providers.Manager retries instead.
+		option.WithMaxRetries(0),
 	}
 
 	if baseURL != "" {

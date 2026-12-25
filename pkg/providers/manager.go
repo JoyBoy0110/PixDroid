@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -171,7 +172,7 @@ func (m *Manager) GetDefaultModel() string {
 }
 
 // order returns the profiles to try, best first: the active one, then the rest in saved order;
-// profiles that failed recently go last. With auto-swap off only the active one is returned.
+// profiles that failed recently go last, soonest to be free first. With auto-swap off only the active one is returned.
 func (m *Manager) order(ctx context.Context) []entry {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -206,12 +207,24 @@ func (m *Manager) order(ctx context.Context) []entry {
 			ready = append(ready, e)
 		}
 	}
+	sort.SliceStable(cooling, func(i, j int) bool { return m.cool[cooling[i].name].Before(m.cool[cooling[j].name]) })
 	return append(ready, cooling...)
 }
 
-func (m *Manager) markFailed(name string) {
+// markFailed puts a model on hold: for the time the server asked for when that is shorter, else cooldown.
+func (m *Manager) markFailed(name string, err error) {
+	d := cooldown
+	if hint, ok := retryHint(err); ok && hint < d {
+		d = hint
+	}
 	m.mu.Lock()
-	m.cool[name] = time.Now().Add(cooldown)
+	m.cool[name] = time.Now().Add(d)
+	m.mu.Unlock()
+}
+
+func (m *Manager) clearCooldown(name string) {
+	m.mu.Lock()
+	delete(m.cool, name)
 	m.mu.Unlock()
 }
 
@@ -232,27 +245,68 @@ func (e entry) pick(messages []Message) LLMProvider {
 }
 
 func (m *Manager) Chat(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}) (*LLMResponse, error) {
-	var lastErr error
-	var fails []string
-	list := m.order(ctx)
-	for i, e := range list {
+	return m.run(ctx, func(e entry) (*LLMResponse, bool, error) {
 		resp, err := e.pick(messages).Chat(ctx, messages, tools, model, options)
-		if err == nil && isEmptyReply(resp) && i < len(list)-1 && ctx.Err() == nil {
-			err = errEmptyReply
+		return resp, false, err
+	})
+}
+
+// run tries the models in order. attempt returns the reply, whether text already reached the user, and the
+// error. When every model is busy it waits once (cancellable) and goes through the list again.
+func (m *Manager) run(ctx context.Context, attempt func(entry) (*LLMResponse, bool, error)) (*LLMResponse, error) {
+	for pass := 0; ; pass++ {
+		var fails []string
+		var lastErr, busy error
+		hint := time.Duration(-1)
+		list := m.order(ctx)
+		for i, e := range list {
+			resp, shown, err := attempt(e)
+			if err == nil && !shown && isEmptyReply(resp) && i < len(list)-1 && ctx.Err() == nil {
+				err = errEmptyReply
+			}
+			if err == nil {
+				m.clearCooldown(e.name)
+				return resp, nil
+			}
+			lastErr = err
+			fails = append(fails, e.name+" – "+Reason(err))
+			// Never swap once text has reached the user: the reply would be duplicated.
+			if ctx.Err() != nil || shown {
+				return nil, m.explain(err, fails)
+			}
+			if !swappable(err) {
+				m.logNoSwap(err, len(list))
+				return nil, m.explain(err, fails)
+			}
+			wait, hinted := retryHint(err)
+			m.markFailed(e.name, err)
+			if Transient(err) {
+				busy = err
+				if hinted && (hint < 0 || wait < hint) {
+					hint = wait
+				}
+			}
+			if i < len(list)-1 {
+				debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
+			}
 		}
-		if err == nil {
-			return resp, nil
+		m.logNoSwap(lastErr, len(list))
+		if busy == nil {
+			return nil, m.explain(lastErr, fails)
 		}
-		lastErr = err
-		fails = append(fails, e.name+" – "+Reason(err))
-		if ctx.Err() != nil || !swappable(err) || i == len(list)-1 {
-			m.logNoSwap(err, len(list))
-			return nil, m.explain(err, fails)
+		if hint < 0 {
+			hint = time.Second
 		}
-		m.markFailed(e.name)
-		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
+		if pass > 0 || hint > maxRetryWait {
+			return nil, m.explain(busy, fails)
+		}
+		debuglog.Default.Addf("model", "every model is busy; trying again in %s", hint)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(hint):
+		}
 	}
-	return nil, lastErr
 }
 
 // explain wraps the final error of the vision set so the user is told which vision models failed and why.
@@ -321,44 +375,22 @@ func (m *Manager) logNoSwap(err error, tried int) {
 }
 
 func (m *Manager) ChatStream(ctx context.Context, messages []Message, tools []ToolDefinition, model string, options map[string]interface{}, onDelta func(string)) (*LLMResponse, error) {
-	var lastErr error
-	var fails []string
-	list := m.order(ctx)
-	for i, e := range list {
+	return m.run(ctx, func(e entry) (*LLMResponse, bool, error) {
 		var gotOutput atomic.Bool
 		p := e.pick(messages)
-		var resp *LLMResponse
-		var err error
 		if sp, ok := p.(StreamingProvider); ok {
-			resp, err = sp.ChatStream(ctx, messages, tools, model, options, func(d string) {
+			resp, err := sp.ChatStream(ctx, messages, tools, model, options, func(d string) {
 				gotOutput.Store(true)
 				onDelta(d)
 			})
-		} else {
-			resp, err = p.Chat(ctx, messages, tools, model, options)
-			if err == nil && resp != nil && resp.Content != "" {
-				onDelta(resp.Content)
-			}
+			return resp, gotOutput.Load(), err
 		}
-		if err == nil && isEmptyReply(resp) && !gotOutput.Load() && i < len(list)-1 && ctx.Err() == nil {
-			err = errEmptyReply
+		resp, err := p.Chat(ctx, messages, tools, model, options)
+		if err == nil && resp != nil && resp.Content != "" {
+			onDelta(resp.Content)
 		}
-		if err == nil {
-			return resp, nil
-		}
-		lastErr = err
-		fails = append(fails, e.name+" – "+Reason(err))
-		// Never swap once text has reached the user: the reply would be duplicated.
-		if ctx.Err() != nil || gotOutput.Load() || !swappable(err) || i == len(list)-1 {
-			if ctx.Err() == nil && !gotOutput.Load() {
-				m.logNoSwap(err, len(list))
-			}
-			return nil, m.explain(err, fails)
-		}
-		m.markFailed(e.name)
-		debuglog.Default.Addf("model", "%s failed (%s); trying %s", e.name, short(err), list[i+1].name)
-	}
-	return nil, lastErr
+		return resp, false, err
+	})
 }
 
 // errEmptyReply marks a call that succeeded but produced neither text nor a tool call. Some models do this
