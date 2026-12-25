@@ -107,7 +107,7 @@ func TestWinkCharacterIsShipped(t *testing.T) {
 // Both phone bugs are one line each, so keep a guard on them.
 func TestOverlayReplyAndWakeFixes(t *testing.T) {
 	for file, want := range map[string]string{
-		"core/data/src/main/java/io/pixdroid/core/data/repository/AssistantConnectionImpl.kt": `"delta", "delta_end" -> Unit`,
+		"core/data/src/main/java/io/pixdroid/core/data/repository/AssistantConnectionImpl.kt": `"delta_end" -> _partialText.value = ""`,
 		"app/src/main/java/io/pixdroid/wake/WakeEngine.kt":                                    "phonetic(spoken[it].word) == phonetic(target[it])",
 	} {
 		src, err := os.ReadFile("../../android/" + file)

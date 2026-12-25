@@ -1527,5 +1527,167 @@
     "cause": "Each email in the list was fetched with its own request.",
     "expect": "The whole list is fetched in one request.",
     "go_test": "TestRecentReadsHeadersBodyAndFlags"
+  },
+  {
+    "id": "fast-lane-guessing",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Questions and cancels triggered phone actions",
+    "cause": "The no-model parser matched substrings.",
+    "expect": "Questions, cancels and double requests go to the model.",
+    "go_test": "TestFastLaneLeavesQuestionsAndCancelsToTheModel"
+  },
+  {
+    "id": "413-deleted-history",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "A too-large request deleted chat history",
+    "cause": "The 413 text contains 'token' and was treated as a full context window.",
+    "expect": "Only the outgoing request is shrunk.",
+    "go_test": "TestTooLargeShrinksOnlyTheOutgoingRequest"
+  },
+  {
+    "id": "missed-one-time-reminder",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Reminders missed while the phone was off never fired",
+    "cause": "Overdue one-time jobs got no next run on load.",
+    "expect": "An overdue job fires once on start.",
+    "go_test": "TestOverdueOneTimeJobStillFiresAfterARestart"
+  },
+  {
+    "id": "subagent-result-dropped",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Background task results never reached the chat",
+    "cause": "The handler only logged them.",
+    "expect": "The result is posted to the chat that asked.",
+    "go_test": "TestSubagentResultReachesTheChat"
+  },
+  {
+    "id": "heartbeat-answer-dropped",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Heartbeat answers were thrown away",
+    "cause": "Every answer was wrapped as silent.",
+    "expect": "Real answers are sent, HEARTBEAT_OK is not.",
+    "go_test": "TestHeartbeatAnswersAreSentOnlyWhenTheySaySomething"
+  },
+  {
+    "id": "claude-stream-tool-call",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Streamed Claude tool calls failed",
+    "cause": "Each fragment repeated the call ID and was read as a new call.",
+    "expect": "One call with complete arguments.",
+    "go_test": "TestStreamedToolCallWithRepeatedIDIsOneCall"
+  },
+  {
+    "id": "jpeg-labelled-png",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Pictures were labelled PNG",
+    "cause": "The data URL type was hardcoded.",
+    "expect": "The type follows the picture bytes.",
+    "go_test": "TestPicturesAreLabelledByContent"
+  },
+  {
+    "id": "advert-became-event",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Adverts became calendar events when no model answered",
+    "cause": "The rule fallback accepted any text with a date.",
+    "expect": "Adverts and statements are not events.",
+    "go_test": "TestAdvertsDoNotBecomeEventsWithoutAModel"
+  },
+  {
+    "id": "search-link-tracking",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Web search links were broken",
+    "cause": "The redirect tracking parameter stayed on the URL.",
+    "expect": "The clean target URL.",
+    "go_test": "TestSearchLinksLoseTheTrackingSuffix"
+  },
+  {
+    "id": "tool-panic-killed-backend",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "A panic in a tool stopped the backend",
+    "cause": "No recover anywhere.",
+    "expect": "The tool returns an error.",
+    "go_test": "TestToolPanicBecomesAnError"
+  },
+  {
+    "id": "socket-lost-messages",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Briefs and routine messages were lost until the chat was opened",
+    "cause": "The chat socket connected only from the chat screen and closed with it.",
+    "expect": "Messages arrive and notify after a reboot or swipe-away.",
+    "selftest": "backend"
+  },
+  {
+    "id": "wake-off-after-reboot",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Wake word stayed off after a restart or engine failure",
+    "cause": "Only the settings switch started it and failures were never reset.",
+    "expect": "Opening the app restarts listening and a failed engine restarts.",
+    "selftest": "mic_service"
+  },
+  {
+    "id": "type-text-action",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "The type text action always failed",
+    "cause": "The accessibility service could not list windows.",
+    "expect": "Text is typed into the focused field.",
+    "selftest": "accessibility"
+  },
+  {
+    "id": "panel-camera",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "The camera in the chat panel sent no picture",
+    "cause": "The panel never bound a camera preview.",
+    "expect": "The panel shows a preview and the message carries a photo.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "photo-format",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Photos were sent full size in any format",
+    "cause": "Raw bytes were stored as .jpg and mislabelled.",
+    "expect": "Photos go out as upright JPEG, at most 1600 px.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "long-reply-silent",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Long or first replies could be silent",
+    "cause": "Speech started before the engine was ready and long texts were refused.",
+    "expect": "Long replies are read in pieces once the engine is ready.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "missing-event-success",
+    "version": "4.8.0",
+    "type": "fix",
+    "title": "Changing a missing calendar event reported success",
+    "cause": "Zero changed rows counted as success.",
+    "expect": "A missing event returns an error.",
+    "selftest": "backend"
+  },
+  {
+    "id": "owner-only-developer-options",
+    "version": "4.8.0",
+    "type": "feature",
+    "title": "Developer options only for the owner's Google account",
+    "cause": "Anyone installing the app saw them.",
+    "expect": "Other accounts see only app updates.",
+    "selftest": "backend"
   }
 ]
