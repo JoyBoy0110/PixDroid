@@ -558,10 +558,11 @@ fun PreferencesScreen(
 
         if (section == "accounts") {
             AccountCard()
+            if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard()
             ConnectedAccountsCard()
             var ownServer by remember { mutableStateOf(false) }
             if (ownServer) EmailCard() else GlassCard("Own mail server (optional)") {
-                Text("Email is sent through your linked Google or Microsoft account. Only use this if you want to send from your own SMTP server instead.", color = TextSecondary)
+                Text("Connect Google above to use Gmail. Only use this for another mail server, or an app password.", color = TextSecondary)
                 OutlinedButton(onClick = { ownServer = true }) { Text("Set up") }
             }
         }

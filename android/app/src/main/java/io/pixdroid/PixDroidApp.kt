@@ -34,6 +34,8 @@ class PixDroidApp : Application() {
             modules(appModule, flavorModule, configModule)
         }
         NotificationHelper.createNotificationChannel(this)
+        // Before the backend starts. Termux runs it as another user, which the socket refuses.
+        if (BuildConfig.FLAVOR == "embedded") io.pixdroid.google.GoogleAccount.serve(this)
         io.pixdroid.prefs.PixPrefs.from(this).applyTheme()
         io.pixdroid.prefs.PixPrefs.from(this).applyMascot()
         io.pixdroid.core.data.remote.PersonalitySource.provider =

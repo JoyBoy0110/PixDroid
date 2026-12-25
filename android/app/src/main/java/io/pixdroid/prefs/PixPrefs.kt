@@ -32,6 +32,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getStringSet("blocked_calendars", emptySet()).orEmpty()
         set(v) = sp.edit { putStringSet("blocked_calendars", v) }
 
+    /** The Google account the person connected; null when none. */
+    var googleAccount: String?
+        get() = sp.getString("google_account", null)
+        set(v) = sp.edit { if (v == null) remove("google_account") else putString("google_account", v) }
+
     /** Newest mail (IMAP uid) already checked for events; 0 until the first scan sets the starting point. */
     var mailLastUid: Int
         get() = sp.getInt("mail_last_uid", 0)

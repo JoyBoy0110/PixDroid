@@ -71,6 +71,14 @@ Open **Preferences** (the gear in the chat).
 - "Hey Pix, set a timer for ten minutes."
 - Share a picture of a ticket: "Add this to my calendar."
 
+## Google sign-in
+
+"Connect Google" works once a Google Cloud project knows the app. Set it up once, separate from other apps:
+
+1. Create a project in the [Google Cloud console](https://console.cloud.google.com) and enable the Gmail API and the Google Drive API.
+2. Set the audience to **Personal**, signed in with the Google account PixDroid will use. Only that account can sign in, no verification is needed, and the choice can't be changed later.
+3. Create an OAuth client of type "Android" with the package `io.pixdroid` and the SHA-1 `1E:F7:99:1D:F6:F9:4D:33:C2:7E:4B:8C:1B:EB:54:DE:E8:08:41:18`, the public fingerprint of the release key. Nothing goes into the code.
+
 ## Build from source
 
 Requirements: Go 1.25.6+, JDK 21, Android SDK 36 (build-tools 36.0.0).
@@ -382,6 +390,10 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - The overlay and voice now read out each calendar event with its time, length and place instead of only "You have 3 events".
 - The overlay can open the full chat: tap the answer card or the new chat button in its controls.
 - An empty reply from a model ("I've completed processing but have no response") now hands the turn to the next saved model instead of being shown.
+
+### 4.2.0
+- **Connect Google** (Preferences → You and accounts): sign in once with Google's own dialog. Gmail needs no app password any more, and each service has its own switch.
+- **Google Drive**: ask PixDroid to find a file, read it or save a new one.
 
 ### 4.1.0
 - **New daily brief.** Page, pop-up and widgets in a Now Brief style: your appearance style, tinted by the time of day. A summary sentence under the greeting; at night the alarm and tomorrow come first.

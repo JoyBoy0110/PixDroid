@@ -1446,5 +1446,23 @@
     "cause": "The brief and widgets had one plain look and repeated boxes.",
     "expect": "Five widgets are offered and the brief follows the appearance style and time of day.",
     "selftest": "widgets"
+  },
+  {
+    "id": "google-token-login",
+    "version": "4.2.0",
+    "type": "feature",
+    "title": "Gmail signs in with Google instead of an app password",
+    "cause": "Mail needed an app password typed in, and Google accounts in the app granted nothing.",
+    "expect": "Mail logs in with a Google token and asks for a new one when it is refused.",
+    "go_test": "TestGoogleLoginRetriesRefusedToken"
+  },
+  {
+    "id": "google-connection",
+    "version": "4.2.0",
+    "type": "feature",
+    "title": "Google connection gives the backend a token on the phone",
+    "cause": "Gmail and Drive depend on Play services, which only the phone can check.",
+    "expect": "A connected account hands out a token without asking again.",
+    "selftest": "google_account"
   }
 ]

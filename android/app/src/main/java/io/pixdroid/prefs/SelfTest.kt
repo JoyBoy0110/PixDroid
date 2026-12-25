@@ -18,6 +18,9 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import io.pixdroid.google.GoogleAccount
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** One thing the assistant depends on. [name] matches the `selftest` field of tests/regressions.json. */
 data class Check(val name: String, val ok: Boolean, val detail: String, val fix: String = "")
@@ -130,8 +133,19 @@ object SelfTest {
         val widgets = android.appwidget.AppWidgetManager.getInstance(context).installedProviders.count { it.provider.packageName == context.packageName }
         out += Check("widgets", widgets >= 5, "home screen widgets offered: $widgets of 5", "Reinstall PixDroid")
 
+        out += googleCheck(context)
         out += backendChecks(api)
         return out
+    }
+
+    private suspend fun googleCheck(context: Context): Check {
+        val email = PixPrefs.from(context).googleAccount ?: return Check("google_account", true, "not connected")
+        return withContext(Dispatchers.IO) {
+            runCatching { GoogleAccount.token(context, "gmail") }.fold(
+                { Check("google_account", true, "connected, token received") },
+                { Check("google_account", false, "no token: ${it.cause?.message ?: it.message}", "Preferences > You and accounts > Connect Google") }
+            )
+        }
     }
 
     private suspend fun backendChecks(api: ConfigApiClient): List<Check> {
