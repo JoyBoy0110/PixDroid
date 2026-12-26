@@ -28,6 +28,7 @@ func init() {
 		"agent.steps_more":               "and %d more",
 		"agent.steps_no_model":           "No model was free to continue, so something may still be left to do.",
 		"agent.steps_max_rounds":         "I stopped after %d rounds, so something may still be left to do.",
+		"agent.not_done_claim":           "I couldn't set that: nothing was actually done. Please ask again.",
 	})
 
 	register("ja", map[string]string{
@@ -57,5 +58,6 @@ func init() {
 		"agent.steps_more":               "ほか %d 件",
 		"agent.steps_no_model":           "続きを担当できるモデルがなかったため、未完了の作業が残っている可能性があります。",
 		"agent.steps_max_rounds":         "%d 回で中断したため、未完了の作業が残っている可能性があります。",
+		"agent.not_done_claim":           "設定できませんでした。実際には何も実行されていません。もう一度お願いします。",
 	})
 }

@@ -8,7 +8,7 @@ import (
 
 var (
 	reRemindStart = regexp.MustCompile(`^(?:remind me|תזכיר לי|תזכירי לי)\s+(?:to\s+|about\s+|that\s+)?(.+)$`)
-	reSetReminder = regexp.MustCompile(`^(?:(?:can|could|will) you |please |pix |hey pix )*(?:set|create|add|make|put)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?reminder\s*(.*)$`)
+	reSetReminder = regexp.MustCompile(`^(?:(?:can|could|will) you |please |pix |hey pix )*(?:(?:set|create|add|make|put)\s+(?:me\s+)?)?(?:a\s+|an\s+|the\s+)?reminder\b\s*(.*)$`)
 	reInWord      = regexp.MustCompile(`(?:^|\s)(?:in|בעוד)\s+`)
 	reAfterDur    = regexp.MustCompile(`^[\s,:.-]*(?:(?:from now|to|about|that|saying)(?:\s+|$))*`)
 	reAtTime      = regexp.MustCompile(`(?:\bat\s+|בשעה\s+|(?:^|\s)ב-?)(\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)`)
@@ -151,7 +151,8 @@ func normalizeReminderPhrase(t string) string {
 	}
 	rest := strings.TrimSpace(m[1])
 	rest = strings.TrimPrefix(rest, "for ")
-	if d := strings.TrimPrefix(rest, "to "); reLeadDuration.MatchString(d) { // "set a reminder for 2 minutes"
+	d := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(rest, "to "), "of "), "the ")
+	if reLeadDuration.MatchString(d) { // "set a reminder for 2 minutes", "reminder of the 2 minutes"
 		rest = "in " + d
 	}
 	if rest != "" && rest[0] >= '0' && rest[0] <= '9' {

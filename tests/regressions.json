@@ -1860,5 +1860,50 @@
     "cause": "Subjects were buried in nested pages and the daily brief was split in two.",
     "expect": "Every subject is one tap from Preferences, and asking where a setting is names the new place.",
     "go_test": "TestSettingReply"
+  },
+  {
+    "id": "reminder-verbless",
+    "version": "4.12.1",
+    "type": "fix",
+    "title": "A spoken reminder was not set",
+    "cause": "The offline parser needed a verb such as 'set' and did not read 'of the 2 minutes'.",
+    "expect": "'reminder of the 2 minutes saying walking' sets a reminder.",
+    "go_test": "TestParseOfflineReminders"
+  },
+  {
+    "id": "claimed-not-done",
+    "version": "4.12.1",
+    "type": "fix",
+    "title": "The reply said a reminder was set when no tool ran",
+    "cause": "Nothing checked a model's claim against the tools it called.",
+    "expect": "The model is told to call the tool; if it still does not, the reply says nothing was done.",
+    "go_test": "TestClaimWithoutAction"
+  },
+  {
+    "id": "wake-up-notification-setting",
+    "version": "4.12.1",
+    "type": "fix",
+    "title": "Asking to hide the wake up notification gave Clock app steps",
+    "cause": "The settings finder did not know the wording.",
+    "expect": "It names the PixDroid setting.",
+    "go_test": "TestSettingReplyWakeUpNotification"
+  },
+  {
+    "id": "report-missed-overlay-turn",
+    "version": "4.12.1",
+    "type": "fix",
+    "title": "A bad-answer report showed an older turn",
+    "cause": "The overlay has no rating button and the report only quoted the chat.",
+    "expect": "The report lists the latest requests, overlay included.",
+    "selftest": "backend"
+  },
+  {
+    "id": "voice-server-disconnected",
+    "version": "4.12.1",
+    "type": "fix",
+    "title": "Voice showed speech error 11",
+    "cause": "A dropped speech service was treated as a failure.",
+    "expect": "Listening restarts once without an error.",
+    "selftest": "mic"
   }
 ]

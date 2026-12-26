@@ -15,7 +15,7 @@ type setting struct {
 
 var settingsMap = []setting{
 	{"Wake-up", "Hide the background service notification", "backend notification|background notification|service notification|background service|התראת הרקע|התראת שרת|התראה של הרקע"},
-	{"Wake-up", "Hide the listening notification", "listening notification|mic notification|microphone notification|wake notification|התראת ההאזנה"},
+	{"Wake-up", "Hide the listening notification", "listening notification|mic notification|microphone notification|wake notification|wake up notification|wake-up notification|התראת ההאזנה"},
 	{"Wake-up", "Run without notifications (test)", "listen without notification|without a notification|without notifications"},
 	{"Wake-up", "Listen for my names", "wake word|wake name|wake up name|my names|hey pix|מילת הפעלה|שם ההפעלה"},
 	{"Wake-up", "Engine", "wake engine|wake up engine"},

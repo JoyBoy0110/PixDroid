@@ -1,5 +1,6 @@
 package io.pixdroid.feature.chat.assistant
 
+import io.pixdroid.feature.chat.voice.shouldRetryListening
 import io.pixdroid.feature.chat.component.speakable
 import android.content.ContentResolver
 import android.speech.SpeechRecognizer
@@ -389,8 +390,9 @@ class AssistantManager(
         speakAndDrain(first, speechQueue, speak = shouldSpeak(viaVoice = true))
     }
 
-    private suspend fun listen(): String? {
+    private suspend fun listen(retried: Boolean = false): String? {
         var finalText: String? = null
+        var retry = false
         sttWrapper.startListening().collect { result ->
             when (result) {
                 is SttResult.Partial -> {
@@ -408,6 +410,8 @@ class AssistantManager(
                         result.code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                     ) {
                         finalText = ""
+                    } else if (shouldRetryListening(result.code, retried)) {
+                        retry = true
                     } else {
                         _state.update {
                             it.copy(
@@ -420,6 +424,10 @@ class AssistantManager(
                     }
                 }
             }
+        }
+        if (retry) {
+            delay(300)
+            return listen(retried = true)
         }
         return finalText
     }

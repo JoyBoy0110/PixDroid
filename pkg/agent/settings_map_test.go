@@ -46,3 +46,10 @@ func TestSettingsMapMatchesTheApp(t *testing.T) {
 		}
 	}
 }
+
+func TestSettingReplyWakeUpNotification(t *testing.T) {
+	got, ok := settingReply("where can I hide wake up notification")
+	if !ok || !strings.Contains(got, "Hide the listening notification") {
+		t.Fatalf("got %q, %v", got, ok)
+	}
+}

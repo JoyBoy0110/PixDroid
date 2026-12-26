@@ -82,6 +82,7 @@ object HandOff {
             appendLine("What it answered:")
             appendLine(readable(answer.content).take(MAX_PER_MESSAGE * 2))
             appendLine()
+            section("Latest requests, the overlay included (the rated answer may not be the failed one)", ReportCheck.requests(log))
             section("Problems found automatically (all recorded turns)", ReportCheck.problems(log))
             section("Changes made on the phone", ReportCheck.changes(log))
             if (answer.thoughts.isNotEmpty()) {

@@ -224,8 +224,9 @@ class VoiceModeManager(
         speakAndDrain(first, speechQueue)
     }
 
-    private suspend fun listen(): String? {
+    private suspend fun listen(retried: Boolean = false): String? {
         var finalText: String? = null
+        var retry = false
         sttWrapper.startListening().collect { result ->
             when (result) {
                 is SttResult.Partial -> {
@@ -243,6 +244,8 @@ class VoiceModeManager(
                         result.code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                     ) {
                         finalText = ""
+                    } else if (shouldRetryListening(result.code, retried)) {
+                        retry = true
                     } else {
                         _state.update {
                             it.copy(
@@ -255,6 +258,10 @@ class VoiceModeManager(
                     }
                 }
             }
+        }
+        if (retry) {
+            delay(300)
+            return listen(retried = true)
         }
         return finalText
     }

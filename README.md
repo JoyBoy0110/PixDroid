@@ -414,6 +414,12 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.12.1
+- **"Reminder in 2 minutes saying ..." works**, and Pix no longer says something was set when nothing was done.
+- **"Where do I hide the wake up notification?"** shows the right setting.
+- **Better bug reports**: they list your latest requests, including ones from the side-button overlay.
+- **Voice** retries quietly when the speech service drops.
+
 ### 4.12.0
 - **Settings reordered**: every subject is one tap from Preferences in four groups, with a status card on top and the daily brief settings in one place.
 - **Reminders keep their text.** "Remind me in two minutes to ..." showed only "Reminder".

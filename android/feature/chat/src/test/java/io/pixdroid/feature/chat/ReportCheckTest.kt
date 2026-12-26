@@ -50,4 +50,10 @@ class ReportCheckTest {
         assertTrue(!text.contains("user=\"old\"") && !text.contains("ignored:"))
         assertTrue(text.contains("1 wake-word lines left out"))
     }
+
+    @Test
+    fun latestRequestsComeFromTheTurnLines() {
+        val log = "21:28:47.507 turn    chat=ws:a mode=text user=\"reminder of the 2 minutes saying walking\""
+        assertEquals(listOf("21:28:47 \"reminder of the 2 minutes saying walking\""), ReportCheck.requests(log))
+    }
 }

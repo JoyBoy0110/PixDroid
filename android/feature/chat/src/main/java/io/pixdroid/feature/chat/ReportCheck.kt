@@ -42,6 +42,12 @@ object ReportCheck {
         return found.values.map { (text, n) -> if (n > 1) "$text (x$n)" else text }.takeLast(MAX_PROBLEMS)
     }
 
+    /** The last few things asked anywhere, the side-button overlay included, which the chat does not show. */
+    fun requests(log: String, count: Int = 5): List<String> = log.lineSequence().mapNotNull { line ->
+        val (time, kind, msg) = LINE.find(line)?.destructured ?: return@mapNotNull null
+        if (kind != "turn") null else "$time \"${msg.substringAfter("user=\"", "").removeSuffix("\"").take(120)}\""
+    }.toList().takeLast(count)
+
     /** What each turn changed on the phone, flagging turns that removed more than they made. */
     fun changes(log: String): List<String> {
         val out = mutableListOf<String>()

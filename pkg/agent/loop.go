@@ -959,6 +959,7 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 	lastOK := ""                       // first line of the latest successful device-tool result, used when there is no better note
 	var ledger stepLedger              // every change tried this turn, and whether it worked
 	answered := false                  // false when the loop ran out of iterations
+	toolsCalled, corrected := false, false
 
 	// Use locale from opts (set by processMessage), default to "en"
 	locale := opts.Locale
@@ -1173,6 +1174,16 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 		// Check if no tool calls - we're done
 		if len(response.ToolCalls) == 0 {
 			finalContent = response.Content
+			if !toolsCalled && claimsWithoutAction(opts.UserMessage, finalContent) {
+				debuglog.Default.Addf("error", "reply claimed an action but no tool ran: %q", debuglog.Clip(finalContent, 160))
+				if !corrected && iteration < al.maxIterations {
+					corrected = true
+					messages = append(messages, providers.Message{Role: "assistant", Content: finalContent},
+						providers.Message{Role: "user", Content: claimCorrection})
+					continue
+				}
+				finalContent = i18n.T(locale, "agent.not_done_claim")
+			}
 			answered = true
 			al.thought(opts, "Writing the answer")
 			logger.InfoCF("agent", "LLM response without tool calls (direct answer)",
@@ -1182,6 +1193,8 @@ func (al *AgentLoop) runLLMIteration(ctx context.Context, messages []providers.M
 				})
 			break
 		}
+
+		toolsCalled = true
 
 		// Log tool calls
 		toolNames := make([]string, 0, len(response.ToolCalls))
