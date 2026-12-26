@@ -4,12 +4,16 @@ import (
 	"strings"
 
 	"github.com/JoyBoy0110/pixdroid/pkg/i18n"
+	"github.com/JoyBoy0110/pixdroid/pkg/providers"
 )
 
 // shortLLMError turns a long provider failure into one short line the user can act on.
 // The full text stays in the debug log. Errors that did not come from the model are returned as is.
 func shortLLMError(locale string, err error) string {
 	msg := err.Error()
+	if strings.Contains(msg, providers.ErrNoVisionModel.Error()) {
+		return i18n.T(locale, "agent.err_no_vision")
+	}
 	if i := strings.Index(msg, "vision models failed: "); i >= 0 {
 		why := msg[i+len("vision models failed: "):]
 		if j := strings.LastIndex(why, " ["); j >= 0 {

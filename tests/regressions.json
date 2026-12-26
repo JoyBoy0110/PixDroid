@@ -1761,5 +1761,14 @@
     "cause": "The key field is left blank to keep the saved key, so it looked like no key was saved.",
     "expect": "Editing a model with a saved key shows dots; saving without typing keeps the key.",
     "selftest": "overlay"
+  },
+  {
+    "id": "model-list-file",
+    "version": "4.9.0",
+    "type": "feature",
+    "title": "Model list export and import with vision flags",
+    "cause": "Models could only be typed one by one, and pictures could reach a model that cannot read them.",
+    "expect": "Import previews, skips services without a key, never deletes; pictures go only to vision models.",
+    "go_test": "TestImportModelFile"
   }
 ]

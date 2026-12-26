@@ -27,6 +27,8 @@ type modelProfileOut struct {
 	BaseURL        string `json:"base_url"`
 	VisionModel    string `json:"vision_model"`
 	HasKey         bool   `json:"has_key"`
+	Vision         bool   `json:"vision"`
+	Disabled       bool   `json:"disabled"`
 	Active         bool   `json:"active"`
 	CoolingSeconds int    `json:"cooling_seconds"`
 }
@@ -63,7 +65,7 @@ func (s *Server) modelsView() modelsOut {
 	for _, p := range profiles {
 		out.Profiles = append(out.Profiles, modelProfileOut{
 			Name: p.Name, Model: p.Model, BaseURL: p.BaseURL, VisionModel: p.VisionModel,
-			HasKey: p.APIKey != "", Active: p.Name == active, CoolingSeconds: cooling[p.Name],
+			HasKey: p.APIKey != "", Vision: p.Vision, Disabled: p.Disabled, Active: p.Name == active, CoolingSeconds: cooling[p.Name],
 		})
 	}
 	return out
@@ -197,12 +199,16 @@ func sanitizeProfiles(in *modelsIn, old map[string]config.ModelProfile) string {
 			return fmt.Sprintf("two models are named %q", p.Name)
 		}
 		seen[p.Name] = true
+		was, known := old[p.Name]
 		if p.APIKey == "" {
-			p.APIKey = old[p.Name].APIKey
+			p.APIKey = was.APIKey
+		}
+		// The screen does not send these.
+		p.Provider, p.ProviderName, p.AccountID, p.KeyURL, p.Note = was.Provider, was.ProviderName, was.AccountID, was.KeyURL, was.Note
+		if !known {
+			p.Vision = p.Vision || config.KnownVision(p.Model)
 		}
 	}
-	if len(in.Profiles) > 0 && !seen[in.Active] {
-		in.Active = in.Profiles[0].Name
-	}
+	in.Active = enabledActive(in.Profiles, in.Active)
 	return ""
 }

@@ -61,6 +61,8 @@ func (s *Server) Start() error {
 	mux.HandleFunc("GET /api/models", s.authMiddleware(s.handleGetModels))
 	mux.HandleFunc("PUT /api/models", s.authMiddleware(s.handlePutModels))
 	mux.HandleFunc("POST /api/models/activate", s.authMiddleware(s.handleActivateModel))
+	mux.HandleFunc("POST /api/models/export", s.authMiddleware(s.handleExportModels))
+	mux.HandleFunc("POST /api/models/import", s.authMiddleware(s.handleImportModels))
 	mux.HandleFunc("GET /api/vision-models", s.authMiddleware(s.handleGetVisionModels))
 	mux.HandleFunc("PUT /api/vision-models", s.authMiddleware(s.handlePutVisionModels))
 	mux.HandleFunc("POST /api/vision-models/activate", s.authMiddleware(s.handleActivateVisionModel))

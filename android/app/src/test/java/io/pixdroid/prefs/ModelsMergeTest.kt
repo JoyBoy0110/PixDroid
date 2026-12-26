@@ -28,6 +28,12 @@ class ModelsMergeTest {
         assertEquals("Groq 3", uniqueName("Groq", listOf("Groq", "Groq 2")))
     }
 
+    @Test fun visionAndOffSurviveASave() {
+        val json = modelsToJson(listOf(ModelItem("A", "x", vision = true, disabled = true)), auto = true)
+        val (back, _) = parseModels(json)
+        assertEquals(true to true, back[0].vision to back[0].disabled)
+    }
+
     @Test fun savedKeyShowsDotsButStaysBlank() {
         val t = SavedKeyDots.filter(AnnotatedString(""))
         assertEquals(12, t.text.length)

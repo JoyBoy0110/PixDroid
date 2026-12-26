@@ -61,6 +61,15 @@ type ModelProfile struct {
 	APIKey      string `json:"api_key"`
 	BaseURL     string `json:"base_url"`
 	VisionModel string `json:"vision_model"`
+	// Vision marks a model that reads pictures; only those are used for picture turns.
+	Vision   bool `json:"vision"`
+	Disabled bool `json:"disabled,omitempty"`
+	// Details of the service, kept so an exported model list imports back unchanged.
+	Provider     string `json:"provider,omitempty"`
+	ProviderName string `json:"provider_name,omitempty"`
+	AccountID    string `json:"account_id,omitempty"`
+	KeyURL       string `json:"key_url,omitempty"`
+	Note         string `json:"note,omitempty"`
 }
 
 // EmailConfig is the mail account the send_email tool uses (SMTP). Set from Preferences → Email.

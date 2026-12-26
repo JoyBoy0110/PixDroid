@@ -156,6 +156,26 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
         }.ensureSuccess().body()
     }
 
+    /** The saved models as a .md file. With [keys] the API keys are in it as plain text. */
+    suspend fun exportModels(keys: Boolean): String {
+        val resp: JsonObject = client.post("$baseUrl/api/models/export") {
+            contentType(ContentType.Application.Json)
+            setBody(JsonObject(mapOf("keys" to kotlinx.serialization.json.JsonPrimitive(keys))))
+        }.ensureSuccess().body()
+        return (resp["markdown"] as kotlinx.serialization.json.JsonPrimitive).content
+    }
+
+    /** Previews an exported file, or saves it when [apply] is true. Returns added, updated and skipped lines. */
+    suspend fun importModels(markdown: String, apply: Boolean): JsonObject {
+        return client.post("$baseUrl/api/models/import") {
+            contentType(ContentType.Application.Json)
+            setBody(JsonObject(mapOf(
+                "markdown" to kotlinx.serialization.json.JsonPrimitive(markdown),
+                "apply" to kotlinx.serialization.json.JsonPrimitive(apply),
+            )))
+        }.ensureSuccess().body()
+    }
+
     /** Switches the active model right away, no restart. */
     suspend fun activateModel(name: String, vision: Boolean = false): JsonObject {
         return client.post("$baseUrl/api/${if (vision) "vision-models" else "models"}/activate") {

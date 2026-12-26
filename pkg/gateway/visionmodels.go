@@ -46,7 +46,7 @@ func (s *Server) visionView() modelsOut {
 	for _, p := range profiles {
 		out.Profiles = append(out.Profiles, modelProfileOut{
 			Name: p.Name, Model: p.Model, BaseURL: p.BaseURL,
-			HasKey: p.APIKey != "", Active: p.Name == active, CoolingSeconds: cooling[p.Name],
+			HasKey: p.APIKey != "", Vision: true, Active: p.Name == active, CoolingSeconds: cooling[p.Name],
 		})
 	}
 	return out

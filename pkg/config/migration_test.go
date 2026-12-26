@@ -206,3 +206,13 @@ func TestMigrateV5ToV6_EnablesNowPlaying(t *testing.T) {
 		t.Error("NowPlaying should be enabled after migration")
 	}
 }
+
+func TestMigrationAddsVisionModelsToKeyedServices(t *testing.T) {
+	cfg := &Config{Version: 14}
+	cfg.LLM = LLMConfig{Model: "gemini/gemini-3.1-flash", APIKey: "fake"}
+	migrateConfig(cfg)
+	p := cfg.Models.Profiles
+	if len(p) != 3 || p[0].Name != "Default" || !p[0].Vision || p[1].Model != "gemini/gemini-3.8-flash" || cfg.Models.Active != "Default" {
+		t.Fatalf("%+v", cfg.Models)
+	}
+}

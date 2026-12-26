@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -70,7 +71,12 @@ func (m *Manager) Reload(cfg *config.Config) error {
 	var firstErr error
 	var skipped []string
 	active := -1
+	// A list with everything switched off still has to answer, so the switches are ignored then.
+	anyOn := slices.ContainsFunc(profiles, func(p config.ModelProfile) bool { return !p.Disabled })
 	for _, pr := range profiles {
+		if pr.Disabled && anyOn {
+			continue
+		}
 		p, err := NewAnyLLMAdapter(pr.Model, pr.APIKey, pr.BaseURL)
 		if err != nil {
 			if len(cfg.Models.Profiles) == 0 {

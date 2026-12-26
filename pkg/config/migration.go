@@ -2,7 +2,7 @@ package config
 
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 14
+const ConfigVersion = 15
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -26,6 +26,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV11ToV12,
 		migrateV12ToV13,
 		migrateV13ToV14,
+		migrateV14ToV15,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -257,4 +258,26 @@ func migrateV13ToV14(cfg *Config) {
 	a.SetReminder = a.SetAlarm
 	a.ListReminders = a.SetAlarm
 	a.DeleteReminder = a.SetAlarm
+}
+
+// Models saved before the vision flag existed keep reading pictures if they are known to, and
+// Gemini, OpenRouter and Z.ai keys get their vision models.
+func migrateV14ToV15(cfg *Config) {
+	for i := range cfg.Models.Profiles {
+		p := &cfg.Models.Profiles[i]
+		p.Vision = p.Vision || KnownVision(p.Model)
+	}
+	list := cfg.Models.Profiles
+	if len(list) == 0 {
+		if cfg.LLM.APIKey == "" {
+			return
+		}
+		list = []ModelProfile{cfg.LLMProfile()}
+	}
+	if more := AddVisionDefaults(list); len(more) > len(list) {
+		if len(cfg.Models.Profiles) == 0 {
+			cfg.Models.Active, cfg.Models.AutoSwap = list[0].Name, true
+		}
+		cfg.Models.Profiles = more
+	}
 }

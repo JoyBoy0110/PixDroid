@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.component.PixScreen
+import io.pixdroid.core.ui.theme.NeonCyan
 import io.pixdroid.core.ui.theme.TextPrimary
 import io.pixdroid.core.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
@@ -52,6 +53,8 @@ internal data class ModelItem(
     val hasKey: Boolean = false,
     val active: Boolean = false,
     val cooling: Int = 0,
+    val vision: Boolean = false,
+    val disabled: Boolean = false,
 )
 
 internal fun parseModels(o: JsonObject): Pair<List<ModelItem>, Boolean> {
@@ -65,6 +68,8 @@ internal fun parseModels(o: JsonObject): Pair<List<ModelItem>, Boolean> {
             hasKey = p["has_key"]?.jsonPrimitive?.booleanOrNull == true,
             active = p["active"]?.jsonPrimitive?.booleanOrNull == true,
             cooling = p["cooling_seconds"]?.jsonPrimitive?.intOrNull ?: 0,
+            vision = p["vision"]?.jsonPrimitive?.booleanOrNull == true,
+            disabled = p["disabled"]?.jsonPrimitive?.booleanOrNull == true,
         )
     }
     return list to (o["auto_swap"]?.jsonPrimitive?.booleanOrNull ?: true)
@@ -80,6 +85,8 @@ internal fun modelsToJson(items: List<ModelItem>, auto: Boolean): JsonObject = J
                     "base_url" to JsonPrimitive(it.baseUrl.trim()),
                     "vision_model" to JsonPrimitive(it.visionModel.trim()),
                     "api_key" to JsonPrimitive(it.apiKey.trim()),
+                    "vision" to JsonPrimitive(it.vision),
+                    "disabled" to JsonPrimitive(it.disabled),
                 )
             )
         }),
@@ -179,14 +186,20 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
             }
         }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
+        if (!vision) ModelFileCard(api) {
+            scope.launch {
+                runCatching { api.getModels(false) }.onSuccess { apply(it, "Imported.") }
+            }
+        }
         items.forEachIndexed { idx, m ->
-            GlassCard(m.name + if (m.active) "  ·  active" else "") {
+            GlassCard(m.name + (if (m.active) "  ·  active" else "") + (if (m.disabled) "  ·  off" else "")) {
+                if (m.vision) Text("Vision", color = NeonCyan)
                 Text(m.model, color = TextPrimary)
                 if (m.baseUrl.isNotBlank()) Text(m.baseUrl, color = TextSecondary)
                 if (!m.hasKey) Text("No API key saved", color = TextSecondary)
                 if (m.cooling > 0) Text("Failed recently, skipped for ${m.cooling / 60 + 1} min", color = TextSecondary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!m.active) {
+                    if (!m.active && !m.disabled) {
                         Button(onClick = {
                             scope.launch {
                                 runCatching { api.activateModel(m.name, vision) }
@@ -208,6 +221,10 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
                         }
                     }) { Text("Test") }
                     OutlinedButton(onClick = { draft = m; editing = true }) { Text("Edit") }
+                    if (!vision) OutlinedButton(onClick = {
+                        save(items.map { if (it.name == m.name) it.copy(disabled = !m.disabled) else it }, auto,
+                            if (m.disabled) "Turned on." else "Turned off.")
+                    }) { Text(if (m.disabled) "Turn on" else "Turn off") }
                     if (idx > 0) OutlinedButton(onClick = {
                         save(items.toMutableList().also { it.add(idx - 1, it.removeAt(idx)) }, auto, "Order changed.")
                     }) { Text("Up") }
@@ -229,6 +246,10 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
             OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
+            if (!vision && editing) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = draft.vision, onCheckedChange = { draft = draft.copy(vision = it) })
+                Text("Vision: this model reads pictures", color = TextPrimary)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = draft.name.isNotBlank() && draft.model.isNotBlank(), onClick = {
                     val next = if (editing) items.map { if (it.name == draft.name) draft.copy(active = it.active) else it }
