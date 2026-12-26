@@ -84,6 +84,7 @@ type processOptions struct {
 	SendResponse    bool              // Whether to send response via bus
 	NoHistory       bool              // If true, don't load session history (for heartbeat)
 	Quiet           bool              // If true, send nothing to the chat while working (status, thoughts, streamed text)
+	MustReply       bool              // If true, a NO_REPLY answer becomes a short "can't reply" message
 	InputMode       string            // "voice" or "text"
 	Metadata        map[string]string // Channel metadata (e.g. client_type)
 	ResolvedUser    *User             // Resolved user from user directory (nil if unknown)
@@ -503,6 +504,18 @@ func HeartbeatWorthSending(response string) bool {
 	return r != "" && r != noResponseText && !strings.Contains(r, "HEARTBEAT_OK") && !strings.Contains(r, SilentReplyToken)
 }
 
+// answeredByTool reports whether this turn already spoke to the user (message) or closed the assistant (exit).
+func answeredByTool(history []providers.Message) bool {
+	for i := len(history) - 1; i >= 0 && history[i].Role != "user"; i-- {
+		for _, tc := range history[i].ToolCalls {
+			if tc.Function != nil && (tc.Function.Name == "message" || tc.Function.Name == "exit") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // noResponseText is the placeholder for a turn that produced no words.
 const noResponseText = "I've completed processing but have no response to give."
 
@@ -587,6 +600,14 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		return reply, nil
 	}
 
+	// "Where is the setting for X": the app knows its own screens, no model needed.
+	if msg.Channel == "websocket" {
+		if reply, ok := settingReply(msg.Content); ok {
+			al.recordFast(msg, reply)
+			return reply, nil
+		}
+	}
+
 	// Send migration notice once on first message
 	al.migrationOnce.Do(func() {
 		if al.userStore != nil && al.userStore.NeedsMigration() {
@@ -641,6 +662,7 @@ func (al *AgentLoop) processMessage(ctx context.Context, msg bus.InboundMessage)
 		Metadata:        msg.Metadata,
 		ResolvedUser:    resolvedUser,
 		Locale:          locale,
+		MustReply:       msg.Channel == "websocket",
 	})
 	// Fail-safe: when no model could answer (no tokens, no internet), simple commands still work offline.
 	if isModelFailure(err) {
@@ -861,12 +883,19 @@ func (al *AgentLoop) runAgentLoop(ctx context.Context, opts processOptions) (str
 
 	// Handle NO_REPLY token — suppress sending to user
 	if strings.TrimSpace(finalContent) == SilentReplyToken {
-		al.sessions.AddMessage(opts.SessionKey, "assistant", "[silent]")
+		// Someone typing or talking in the app always gets an answer, unless a tool already gave one.
+		reply := ""
+		if opts.MustReply && !answeredByTool(al.sessions.GetHistory(opts.SessionKey)) {
+			reply = i18n.T(locale, "agent.no_reply")
+			al.sessions.AddMessage(opts.SessionKey, "assistant", reply)
+		} else {
+			al.sessions.AddMessage(opts.SessionKey, "assistant", "[silent]")
+		}
 		_ = al.sessions.Save(opts.SessionKey)
 		if opts.EnableSummary {
 			al.maybeSummarize(opts.SessionKey, opts.Channel, opts.ChatID, locale)
 		}
-		return "", nil
+		return reply, nil
 	}
 
 	// The heartbeat acknowledgement belongs to scheduled checks only. If a model blurts it out in a normal chat, drop it.
@@ -2071,7 +2100,12 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 	send := func(typ, content string) {
 		al.bus.PublishOutbound(bus.OutboundMessage{Channel: opts.Channel, ChatID: opts.ChatID, Content: content, Type: typ})
 	}
+	var all strings.Builder
 	flush := func() {
+		// Hold the text back while it may still turn out to be the silent token.
+		if strings.HasPrefix(SilentReplyToken, strings.TrimSpace(all.String())) {
+			return
+		}
 		if pending.Len() > 0 {
 			send("delta", pending.String())
 			pending.Reset()
@@ -2083,6 +2117,7 @@ func (al *AgentLoop) callLLM(ctx context.Context, messages []providers.Message, 
 			return
 		}
 		streamed = true
+		all.WriteString(d)
 		pending.WriteString(d)
 		if time.Since(last) > 60*time.Millisecond {
 			flush()

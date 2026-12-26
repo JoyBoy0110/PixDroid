@@ -1779,5 +1779,32 @@
     "cause": "A separate Vision model screen duplicated the list and imports never reached it.",
     "expect": "Old vision models move to the top of the list tagged Vision; pictures follow the list order.",
     "go_test": "TestMigrationMovesTheVisionListIntoTheOneList"
+  },
+  {
+    "id": "close-offline",
+    "version": "4.11.0",
+    "type": "fix",
+    "title": "\"Close yourself\" did nothing",
+    "cause": "The close command went to a model, so it needed internet and the model could answer NO_REPLY.",
+    "expect": "\"close yourself\" closes the overlay on the phone with no model call.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "no-reply-shown",
+    "version": "4.11.0",
+    "type": "fix",
+    "title": "NO_REPLY shown in the chat",
+    "cause": "The silent token was streamed to the app and nothing replaced it.",
+    "expect": "The app never shows NO_REPLY; a user message gets a short can't-reply sentence instead.",
+    "go_test": "TestSilentTokenBecomesAReplyInTheApp"
+  },
+  {
+    "id": "settings-finder",
+    "version": "4.11.0",
+    "type": "feature",
+    "title": "Ask where a setting is",
+    "cause": "The app could not say where its own settings are, and offline it could not answer at all.",
+    "expect": "\"Where is the setting for X\" is answered with the screen path, with no model call.",
+    "go_test": "TestSettingReply"
   }
 ]

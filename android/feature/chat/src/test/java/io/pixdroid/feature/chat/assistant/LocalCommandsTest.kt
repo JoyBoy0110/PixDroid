@@ -30,6 +30,16 @@ class LocalCommandsTest {
     }
 
     @Test
+    fun understandsClose() {
+        for (t in listOf("close yourself", "Close yourself.", "pix close", "please go away", "can you close yourself now", "תסגור את עצמך", "פיקס סגור")) {
+            assertEquals(LocalCommands.Command.Close, LocalCommands.parse(t), t)
+        }
+        for (t in listOf("close YouTube", "close the door", "how do I close a tab", "close the app", "תסגור את הטלוויזיה")) {
+            assertNull(LocalCommands.parse(t), t)
+        }
+    }
+
+    @Test
     fun leavesEverythingElseToTheModel() {
         for (t in listOf("", "open YouTube", "what is chat gpt", "open chat history with Dan", "chat with me about the weather", "open the door", "send a chat message to mom")) {
             assertNull(LocalCommands.parse(t), t)

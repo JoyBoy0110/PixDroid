@@ -283,7 +283,7 @@ class AssistantManager(
 
     /** One user message, spoken or typed: local commands first, otherwise to the model and wait for the answer. */
     private suspend fun handleUserText(text: String, viaVoice: Boolean, speechQueue: Channel<String>) {
-        // "Open chat" never goes to a model: no tokens, and it works offline.
+        // "Open chat" and "close yourself" never go to a model: no tokens, and it works offline.
         val local = LocalCommands.parse(text)
         if (local != null && onLocalCommand?.invoke(local) == true) return
         _state.update { it.copy(phase = VoicePhase.SENDING, recognizedText = text, chatHistory = it.chatHistory + ChatTurn("user", text)) }

@@ -280,6 +280,11 @@
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.11.0
+- **"Close yourself" works offline.** The phone closes the assistant itself, with no model call.
+- **Ask where a setting is** ("where do I hide the background notification?") and get the exact screen, offline.
+- **No more NO_REPLY** in the chat. If there is nothing to answer, Pix says it can't reply to that.
+
 ### 4.10.0
 - **One model list**: the separate Vision model screen is gone. Tag models with Vision; pictures use them from the top of the list. Your old vision models moved to the top, tagged.
 

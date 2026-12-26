@@ -245,6 +245,11 @@ class AssistantService : LifecycleService(), SavedStateRegistryOwner {
                     openChat()
                     true
                 }
+                io.pixdroid.feature.chat.assistant.LocalCommands.Command.Close -> {
+                    io.pixdroid.AppLog.add("assist", "local command: close (no model used)")
+                    shutdown()
+                    true
+                }
             }
         }
         assistantManager.start(serviceScope)
