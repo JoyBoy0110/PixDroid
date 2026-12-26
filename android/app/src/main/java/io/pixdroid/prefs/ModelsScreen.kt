@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -17,9 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.pixdroid.backend.config.ConfigApiClient
 import io.pixdroid.core.ui.component.GlassCard
@@ -97,6 +101,15 @@ internal fun uniqueName(base: String, taken: List<String>): String {
     var i = 2
     while ("$base $i" in taken) i++
     return "$base $i"
+}
+
+/** Draws dots in the empty key field so a saved key does not look missing. The value stays blank, which keeps the saved key. */
+internal val SavedKeyDots = VisualTransformation { text ->
+    if (text.isNotEmpty()) PasswordVisualTransformation().filter(text)
+    else TransformedText(AnnotatedString("\u2022".repeat(12)), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int) = 0
+        override fun transformedToOriginal(offset: Int) = 0
+    })
 }
 
 private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
@@ -211,8 +224,8 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
             OutlinedTextField(draft.model, { draft = draft.copy(model = it) }, Modifier.fillMaxWidth(), label = { Text("Model (e.g. openai/gpt-oss-120b)") }, singleLine = true)
             OutlinedTextField(
                 draft.apiKey, { draft = draft.copy(apiKey = it) }, Modifier.fillMaxWidth(),
-                label = { Text(if (editing && draft.hasKey) "API key (leave blank to keep the saved one)" else "API key") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                label = { Text(if (editing && draft.hasKey) "API key (saved, type to replace)" else "API key") },
+                singleLine = true, visualTransformation = if (editing && draft.hasKey) SavedKeyDots else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
             OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
