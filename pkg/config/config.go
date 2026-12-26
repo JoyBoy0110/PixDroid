@@ -109,8 +109,7 @@ type Config struct {
 	LLM     LLMConfig `json:"llm" label:"LLM"`
 	// Models are saved model profiles with quick/auto swap (Preferences → Models).
 	Models ModelsConfig `json:"models"`
-	// Vision is a separate set of saved models used only for turns with a picture (Preferences → Assistant → Vision model).
-	// It is independent of Models: its own list, active model and auto-swap.
+	// Vision was a separate list for pictures; it is read only to move old entries into Models (migration v16).
 	Vision ModelsConfig `json:"vision"`
 	// Email is the SMTP account behind the send_email tool (Preferences → Email).
 	Email       EmailConfig       `json:"email"`

@@ -46,22 +46,20 @@ internal val VISION_PROVIDERS = listOf(
     ModelProvider("Anthropic (Claude)", "Paid", "anthropic/claude-sonnet-4-6", "", "https://console.anthropic.com/settings/keys"),
 )
 
-/** The "?" guide: services, example model names and where to get each API key. [onUse] fills the form with a service. */
+/** The "?" guide: services, example model names and where to get each API key. [onUse] fills the form; its flag says the model reads pictures. */
 @Composable
-internal fun ModelGuideDialog(onDismiss: () -> Unit, vision: Boolean = false, onUse: ((ModelProvider) -> Unit)? = null) {
+internal fun ModelGuideDialog(onDismiss: () -> Unit, onUse: ((ModelProvider, Boolean) -> Unit)? = null) {
     val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (vision) "Where to get a vision model" else "Where to get a model") },
+        title = { Text("Where to get a model") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
-                    if (vision)
-                        "A vision model must be able to look at pictures, so a normal chat model will not work here. Create an account, make an API key, then paste it in PixDroid with the model name below. These models are only used when a picture is involved (tickets, screenshots, pictures in emails). Save several and turn on automatic swap to roll over when one hits its limit."
-                    else
-                        "Create an account, make an API key, then paste it in PixDroid with the model name below. Names and free limits change, so check the service's model list if one stops working. Save several and turn on automatic swap to roll over when one hits its limit."
+                    "Create an account, make an API key, then paste it in PixDroid with the model name below. Names and free limits change, so check the service's model list if one stops working. Save several and turn on automatic swap to roll over when one hits its limit. Only models with Vision on are used for pictures (tickets, screenshots, pictures in emails)."
                 )
-                (if (vision) VISION_PROVIDERS else MODEL_PROVIDERS).forEach { p ->
+                (MODEL_PROVIDERS.map { it to false } + VISION_PROVIDERS.map { it to true }).forEach { (p, sees) ->
+                    if (p === VISION_PROVIDERS.first()) Text("Models that read pictures", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(p.name, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
                         Text(p.free)
@@ -70,7 +68,7 @@ internal fun ModelGuideDialog(onDismiss: () -> Unit, vision: Boolean = false, on
                         if (p.note.isNotEmpty()) Text(p.note)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { runCatching { uri.openUri(p.keyUrl) } }) { Text("Get a key") }
-                            if (onUse != null) TextButton(onClick = { onUse(p); onDismiss() }) { Text("Use this") }
+                            if (onUse != null) TextButton(onClick = { onUse(p, sees); onDismiss() }) { Text("Use this") }
                         }
                     }
                 }

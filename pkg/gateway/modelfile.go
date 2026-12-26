@@ -53,18 +53,13 @@ func accountFromURL(baseURL string) string {
 	return id
 }
 
-// exportModels writes the general and vision lists, one entry per service and key.
-func exportModels(general, vision []config.ModelProfile, keys bool) (string, error) {
+// exportModels writes the list, one entry per service and key.
+func exportModels(list []config.ModelProfile, keys bool) (string, error) {
 	out := modelFile{Version: 1, Providers: []fileProvider{}}
 	group := map[[2]string]int{}
 	count := map[string]int{}
 	seen := map[string]int{} // provider entry + model id → position in that entry
-	all := append([]config.ModelProfile(nil), general...)
-	for _, p := range vision {
-		p.Vision = true
-		all = append(all, p)
-	}
-	for _, p := range all {
+	for _, p := range list {
 		id := config.ProviderID(p)
 		key := p.APIKey
 		if !keys {
@@ -160,11 +155,10 @@ func matchKey(id, baseURL string) string {
 	return strings.ToLower(got)
 }
 
-// mergeModelFile returns the lists with the file merged in. Nothing is ever removed.
-func mergeModelFile(f *modelFile, general, vision []config.ModelProfile) ([]config.ModelProfile, []config.ModelProfile, importReport) {
+// mergeModelFile returns the list with the file merged in. Nothing is ever removed.
+func mergeModelFile(f *modelFile, list []config.ModelProfile) ([]config.ModelProfile, importReport) {
 	rep := importReport{Added: []string{}, Updated: []string{}, Skipped: []string{}}
-	g := append([]config.ModelProfile(nil), general...)
-	v := append([]config.ModelProfile(nil), vision...)
+	g := append([]config.ModelProfile(nil), list...)
 	inFile := map[string]bool{}
 	imported := map[string]bool{} // services that came with a key
 	for _, fp := range f.Providers {
@@ -204,29 +198,27 @@ func mergeModelFile(f *modelFile, general, vision []config.ModelProfile) ([]conf
 				sees = *m.Vision
 			}
 			matched, changed := false, false
-			for _, list := range [][]config.ModelProfile{g, v} {
-				for i := range list {
-					p := &list[i]
-					if matchKey(config.ProviderID(*p), p.BaseURL) != service || config.ModelID(p.Model, p.BaseURL) != m.ID {
-						continue
-					}
-					matched = true
-					was := *p
-					p.APIKey, p.Vision = fp.APIKey, sees
-					if m.Enabled != nil {
-						p.Disabled = !*m.Enabled
-					}
-					if p.BaseURL != "" && fp.BaseURL != "" {
-						p.BaseURL = base
-					}
-					p.Provider, p.ProviderName, p.AccountID, p.KeyURL, p.Note = service, fp.Name, fp.AccountID, fp.KeyURL, fp.Note
-					if !isKnown {
-						p.Provider = fp.ID
-					}
-					// Only what changes how the model works counts as an update.
-					was.Provider, was.ProviderName, was.AccountID, was.KeyURL, was.Note = p.Provider, p.ProviderName, p.AccountID, p.KeyURL, p.Note
-					changed = changed || !reflect.DeepEqual(was, *p)
+			for i := range g {
+				p := &g[i]
+				if matchKey(config.ProviderID(*p), p.BaseURL) != service || config.ModelID(p.Model, p.BaseURL) != m.ID {
+					continue
 				}
+				matched = true
+				was := *p
+				p.APIKey, p.Vision = fp.APIKey, sees
+				if m.Enabled != nil {
+					p.Disabled = !*m.Enabled
+				}
+				if p.BaseURL != "" && fp.BaseURL != "" {
+					p.BaseURL = base
+				}
+				p.Provider, p.ProviderName, p.AccountID, p.KeyURL, p.Note = service, fp.Name, fp.AccountID, fp.KeyURL, fp.Note
+				if !isKnown {
+					p.Provider = fp.ID
+				}
+				// Only what changes how the model works counts as an update.
+				was.Provider, was.ProviderName, was.AccountID, was.KeyURL, was.Note = p.Provider, p.ProviderName, p.AccountID, p.KeyURL, p.Note
+				changed = changed || !reflect.DeepEqual(was, *p)
 			}
 			if !matched {
 				model := m.ID
@@ -263,7 +255,7 @@ func mergeModelFile(f *modelFile, general, vision []config.ModelProfile) ([]conf
 			}
 		}
 	}
-	return g, v, rep
+	return g, rep
 }
 
 // POST /api/models/export {"keys":true} → {"markdown":"..."}
@@ -280,7 +272,7 @@ func (s *Server) handleExportModels(w http.ResponseWriter, r *http.Request) {
 	if len(general) == 0 && s.cfg.LLM.APIKey != "" {
 		general = []config.ModelProfile{s.cfg.LLMProfile()}
 	}
-	md, err := exportModels(general, s.cfg.Vision.Profiles, in.Keys)
+	md, err := exportModels(general, in.Keys)
 	s.cfg.RUnlock()
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "could not write the list")
@@ -313,12 +305,12 @@ func (s *Server) handleImportModels(w http.ResponseWriter, r *http.Request) {
 	if fresh && next.LLM.APIKey != "" {
 		general = []config.ModelProfile{next.LLMProfile()}
 	}
-	g, v, rep := mergeModelFile(f, general, next.Vision.Profiles)
+	g, rep := mergeModelFile(f, general)
 	if !in.Apply || len(rep.Added)+len(rep.Updated) == 0 {
 		writeJSON(w, http.StatusOK, rep)
 		return
 	}
-	next.Models.Profiles, next.Vision.Profiles = g, v
+	next.Models.Profiles = g
 	if fresh {
 		next.Models.AutoSwap = true
 	}

@@ -28,7 +28,7 @@ The rule behind every feature is **build the power first, then let the owner con
 | **Knows your defaults** | Saves events to your default calendar without asking and opens your preferred alarm, maps and music apps. If an event has no end time it asks instead of guessing. |
 | **Remembers** | Say "remember that..." and it keeps the fact in a long-term memory you can read, edit and export. |
 | **Daily brief** | A Now-Brief-style page and morning message: calendar, notifications, reminders, weather, what is playing. Each card is a switch, and the weather card has about twenty selectable parts (hourly, feels like, UV, wind, sun, moon, air quality and more). |
-| **Reads pictures** | Send a screenshot or photo (a ticket, a poster) and it adds the event or answers about it. Pictures use a separate list of vision models with a Test button for each. |
+| **Reads pictures** | Send a screenshot or photo (a ticket, a poster) and it adds the event or answers about it. Pictures go only to models tagged Vision, each with a Test button. |
 | **Any model, with fallback** | OpenAI, Anthropic, Gemini, Groq, OpenRouter and any OpenAI-compatible endpoint. Save several models and PixDroid swaps to the next one when one is down or rate limited, and tells you which one failed and why. |
 | **Shows its work** | A thought-process line shows each step while it works and stays attached to the answer. Rate any answer 👍/👎; a 👎 builds a ready report you can hand to Claude. |
 | **Fast** | Replies stream as they are written, independent tool calls run in parallel, the prompt is ordered for provider caching, and only the phone tools relevant to your request are sent. Simple commands (math, reminders, open chat) work offline. |
@@ -44,13 +44,13 @@ The rule behind every feature is **build the power first, then let the owner con
 
 ### Picking a model
 
-Type the model as `provider/model`, for example `anthropic/claude-sonnet-4-6` or `gemini/gemini-3.6-flash`. For an OpenAI-compatible service such as Groq, set the Base URL (`https://api.groq.com/openai/v1`) and use the provider's own model id, for example `openai/gpt-oss-120b`. PixDroid does not rewrite model names beyond the leading provider tag. Pictures use their own list under Preferences → Assistant → Vision model.
+Type the model as `provider/model`, for example `anthropic/claude-sonnet-4-6` or `gemini/gemini-3.6-flash`. For an OpenAI-compatible service such as Groq, set the Base URL (`https://api.groq.com/openai/v1`) and use the provider's own model id, for example `openai/gpt-oss-120b`. PixDroid does not rewrite model names beyond the leading provider tag. Pictures go to the models tagged Vision under Preferences → Assistant → AI models.
 
 ## Make it yours
 
 Open **Preferences** (the gear in the chat).
 
-- **Assistant:** general and vision models, voice, personality, memory and wake-up names.
+- **Assistant:** AI models, voice, personality, memory and wake-up names.
 - **Features:** the daily brief cards and the weather parts, the pop-up when you unlock the phone, widgets, mail-to-calendar scanning and routines.
 - **Tools:** a switch per ability. Contacts, calls and notifications are off by default because they touch private data; grant the matching Android permissions when asked. Notification reading also needs notification access in system settings.
 - **Default apps and calendar:** choose where events are saved and which apps open for alarms, navigation and music.
@@ -146,7 +146,7 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Layout**: button and chip rows wrap instead of squeezing ("Clear", "App events"); the animated background is evenly tinted so no side looks washed out.
 
 ### 2.12.0
-- **Saved models** (Preferences → Assistant → Models): save several AI models (name, model, key, base URL, optional vision model), tap **Use** to switch instantly with no restart, and reorder them. With **Automatic swap** on, if the active model is rate limited, down, times out or rejects the key, PixDroid tries the next saved model on its own and skips the failed one for 5 minutes. It never swaps after text has started streaming, so replies are not duplicated. API keys are never sent back to the app.
+- **Saved models** (Preferences → Assistant → AI models): save several AI models (name, model, key, base URL, Vision tag), tap **Use** to switch instantly with no restart, and reorder them. With **Automatic swap** on, if the active model is rate limited, down, times out or rejects the key, PixDroid tries the next saved model on its own and skips the failed one for 5 minutes. It never swaps after text has started streaming, so replies are not duplicated. API keys are never sent back to the app.
 - **Vision model now works**: the model chosen for turns with an image is really used (it was ignored before).
 - **Clock app no longer takes over**: setting an alarm or timer always asks the clock to stay hidden, the model can no longer turn that off, `show_alarms` is only for when you ask to see alarms, and if a clock app still jumps to the front PixDroid brings itself back.
 - **Seamless glow**: the animated glow and background loop with no jump where they restart.
@@ -413,6 +413,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 ### 4.7.0
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
+
+### 4.10.0
+- **One model list**: the separate Vision model screen is gone. Tag models with Vision; pictures use them from the top of the list. Your old vision models moved to the top, tagged.
 
 ### 4.9.0
 - **Export and import your models** as a file (General model screen), with a preview before anything is saved.

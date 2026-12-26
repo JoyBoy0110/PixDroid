@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -214,5 +215,26 @@ func TestMigrationAddsVisionModelsToKeyedServices(t *testing.T) {
 	p := cfg.Models.Profiles
 	if len(p) != 3 || p[0].Name != "Default" || !p[0].Vision || p[1].Model != "gemini/gemini-3.8-flash" || cfg.Models.Active != "Default" {
 		t.Fatalf("%+v", cfg.Models)
+	}
+}
+
+func TestMigrationMovesTheVisionListIntoTheOneList(t *testing.T) {
+	cfg := &Config{Version: 15}
+	cfg.Models = ModelsConfig{Active: "chat", Profiles: []ModelProfile{
+		{Name: "chat", Model: "a", APIKey: "fake"},
+		{Name: "both", Model: "b", APIKey: "fake", Vision: true},
+	}}
+	cfg.Vision = ModelsConfig{Active: "eyes", Profiles: []ModelProfile{
+		{Name: "chat", Model: "c", APIKey: "fake"},
+		{Name: "eyes", Model: "b", APIKey: "fake"},
+	}}
+	migrateConfig(cfg)
+	var got []string
+	for _, p := range cfg.Models.Profiles {
+		got = append(got, p.Name+":"+p.Model)
+	}
+	want := []string{"both:b", "chat 2:c", "chat:a"}
+	if !slices.Equal(got, want) || !cfg.Models.Profiles[1].Vision || cfg.Models.Active != "chat" || len(cfg.Vision.Profiles) != 0 {
+		t.Fatalf("%v %+v", got, cfg.Models)
 	}
 }

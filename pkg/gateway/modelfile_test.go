@@ -26,7 +26,7 @@ func TestImportModelFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := []config.ModelProfile{{Name: "keep", Model: "openai/x", APIKey: "fake-o"}}
-	g, _, rep := mergeModelFile(f, old, nil)
+	g, rep := mergeModelFile(f, old)
 	byID := map[string]config.ModelProfile{}
 	for _, p := range g {
 		byID[config.ModelID(p.Model, p.BaseURL)] = p
@@ -41,7 +41,7 @@ func TestImportModelFile(t *testing.T) {
 		t.Fatalf("cloudflare or skips: %+v %v", byID["@cf/m"], rep.Skipped)
 	}
 	// Importing again adds nothing.
-	again, _, rep := mergeModelFile(f, g, nil)
+	again, rep := mergeModelFile(f, g)
 	if len(again) != len(g) || len(rep.Added)+len(rep.Updated) != 0 {
 		t.Fatalf("not idempotent: %+v", rep)
 	}
@@ -53,7 +53,7 @@ func TestExportThenImportRoundTrips(t *testing.T) {
 		{Name: "b", Model: "openai/gpt-oss", APIKey: "fake-2", BaseURL: "https://api.groq.com/openai/v1"},
 		{Name: "c", Model: "m", APIKey: "fake-3", BaseURL: "https://my.host/v1", Disabled: true},
 	}
-	out, err := exportModels(list, nil, true)
+	out, err := exportModels(list, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,12 +61,12 @@ func TestExportThenImportRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, _, rep := mergeModelFile(f, list, nil)
+	g, rep := mergeModelFile(f, list)
 	// Only the two vision defaults of the Gemini key are new.
 	if len(rep.Updated) != 0 || len(g) != 5 {
 		t.Fatalf("%+v", rep)
 	}
-	if bare, _ := exportModels(list, nil, false); strings.Contains(bare, "fake-") {
+	if bare, _ := exportModels(list, false); strings.Contains(bare, "fake-") {
 		t.Fatal("keys exported with the switch off")
 	}
 }

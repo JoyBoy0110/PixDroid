@@ -101,7 +101,6 @@ fun PreferencesScreen(
     onOpenTranslate: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
     onOpenModels: () -> Unit = {},
-    onOpenVisionModels: () -> Unit = {},
     onOpenVoice: () -> Unit = {},
     onOpenModes: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
@@ -250,8 +249,7 @@ fun PreferencesScreen(
 
         if (section == "assistant") {
         SettingsGroup {
-            SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFF4FD6F7), "General model", "Chatting and everything written") { onOpenModels() }
-            SettingsRow(LucideR.drawable.lucide_ic_eye, Color(0xFF4FD6F7), "Vision model", "Tickets, screenshots, photos", divider = true) { onOpenVisionModels() }
+            SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFF4FD6F7), "AI models", "Chat, writing and pictures") { onOpenModels() }
             SettingsRow(LucideR.drawable.lucide_ic_volume_2, Color(0xFFFF8FC2), "Voice", "Engine, voice, speed and pitch", divider = true) { onOpenVoice() }
             SettingsRow(LucideR.drawable.lucide_ic_layers, Color(0xFFFF8FC2), "Assistant modes", "Driving, workout or your own", divider = true) { onOpenModes() }
             SettingsRow(LucideR.drawable.lucide_ic_brain, Color(0xFFB09CFF), "Memory", "See, edit and export", divider = true) { onOpenMemory() }

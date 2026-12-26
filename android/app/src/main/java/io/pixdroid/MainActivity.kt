@@ -167,7 +167,6 @@ class MainActivity : ComponentActivity() {
                             onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
-                            onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
                             onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
                             onOpenModes = { navController.navigate(NavRoutes.ASSISTANT_MODES) },
                             onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },
@@ -196,9 +195,6 @@ class MainActivity : ComponentActivity() {
                     composable(NavRoutes.MODELS) {
                         io.pixdroid.prefs.ModelsScreen(onBack = { navController.popBackStack() })
                     }
-                    composable(NavRoutes.VISION_MODELS) {
-                        io.pixdroid.prefs.ModelsScreen(onBack = { navController.popBackStack() }, vision = true)
-                    }
                     composable(NavRoutes.TOOLS) {
                         io.pixdroid.prefs.ToolsScreen(onBack = { navController.popBackStack() })
                     }
@@ -212,7 +208,6 @@ class MainActivity : ComponentActivity() {
                             onOpenPermissions = { navController.navigate(NavRoutes.PERMISSIONS) },
                             onOpenRoutines = { navController.navigate(NavRoutes.ROUTINES) },
                             onOpenModels = { navController.navigate(NavRoutes.MODELS) },
-                            onOpenVisionModels = { navController.navigate(NavRoutes.VISION_MODELS) },
                             onOpenVoice = { navController.navigate(NavRoutes.VOICE_SETTINGS) },
                             onOpenModes = { navController.navigate(NavRoutes.ASSISTANT_MODES) },
                             onOpenAppSettings = { navController.navigate(NavRoutes.appSettings()) },

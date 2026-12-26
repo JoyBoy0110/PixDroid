@@ -120,11 +120,10 @@ internal val SavedKeyDots = VisualTransformation { text ->
 }
 
 private val GROQ = ModelItem("Groq", "openai/gpt-oss-120b", "https://api.groq.com/openai/v1")
-private val GEMINI_VISION = ModelItem("Gemini vision", "gemini-3.6-flash", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
+fun ModelsScreen(onBack: () -> Unit) {
     val api: ConfigApiClient = koinInject()
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<ModelItem>>(emptyList()) }
@@ -140,7 +139,7 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
     }
 
     LaunchedEffect(Unit) {
-        runCatching { api.getModels(vision) }
+        runCatching { api.getModels() }
             .onSuccess { apply(it, "") }
             .onFailure { status = "Could not reach the backend: ${it.message}" }
     }
@@ -148,35 +147,30 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000)
-            runCatching { api.getModels(vision) }.onSuccess { o -> val (list, a) = parseModels(o); items = list; auto = a }
+            runCatching { api.getModels() }.onSuccess { o -> val (list, a) = parseModels(o); items = list; auto = a }
         }
     }
 
     fun save(list: List<ModelItem>, a: Boolean, note: String = "Saved.") {
         scope.launch {
-            runCatching { api.saveModels(modelsToJson(list, a), vision) }
+            runCatching { api.saveModels(modelsToJson(list, a)) }
                 .onSuccess { apply(it, note) }
                 .onFailure { status = "Could not save: ${it.message}" }
         }
     }
 
     var guide by remember { mutableStateOf(false) }
-    if (guide) ModelGuideDialog(onDismiss = { guide = false }, vision = vision, onUse = { p ->
-        draft = ModelItem(uniqueName(p.name, items.map { it.name }), p.model, p.baseUrl)
+    if (guide) ModelGuideDialog(onDismiss = { guide = false }, onUse = { p, sees ->
+        draft = ModelItem(uniqueName(p.name, items.map { it.name }), p.model, p.baseUrl, vision = sees)
         editing = false
         status = "Filled in ${p.name}. Paste your API key below and press Save."
     })
-    PixScreen(title = if (vision) "Vision model" else "General model", onBack = onBack, actions = { GuideButton { guide = true } }) {
-        if (vision) Text(
-            "These models are used only when a picture is involved: reading a ticket or screenshot, a picture in an email, " +
-                "or anything you show the assistant. They are completely separate from your General models: their own list, " +
-                "their own active model and their own automatic swap. Pick models that can see images. With none saved, " +
-                "pictures go to your General model.",
-            color = TextSecondary
-        ) else Text(
-            "Save the AI models you use for chatting and everything written. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
+    PixScreen(title = "AI models", onBack = onBack, actions = { GuideButton { guide = true } }) {
+        Text(
+            "Save the AI models you use. Tap Use to switch instantly, no restart. With automatic swap on, if the active " +
                 "model is rate limited, down or rejects the key, PixDroid tries the next saved model on its own and " +
-                "skips the failed one for 5 minutes. Order matters: the list is the fallback order after the active one.",
+                "skips the failed one for 5 minutes. Order matters: the list is the fallback order after the active one. " +
+                "Pictures go only to models tagged Vision, from the top of the list.",
             color = TextSecondary
         )
         GlassCard("Automatic swap") {
@@ -186,9 +180,9 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
             }
         }
         if (status.isNotEmpty()) Text(status, color = TextSecondary)
-        if (!vision) ModelFileCard(api) {
+        ModelFileCard(api) {
             scope.launch {
-                runCatching { api.getModels(false) }.onSuccess { apply(it, "Imported.") }
+                runCatching { api.getModels() }.onSuccess { apply(it, "Imported.") }
             }
         }
         items.forEachIndexed { idx, m ->
@@ -202,16 +196,16 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
                     if (!m.active && !m.disabled) {
                         Button(onClick = {
                             scope.launch {
-                                runCatching { api.activateModel(m.name, vision) }
+                                runCatching { api.activateModel(m.name) }
                                     .onSuccess { apply(it, "Now using ${m.name}.") }
                                     .onFailure { status = "Could not switch: ${it.message}" }
                             }
                         }) { Text("Use") }
                     }
-                    if (vision) OutlinedButton(onClick = {
+                    if (m.vision) OutlinedButton(onClick = {
                         status = "Testing ${m.name}…"
                         scope.launch {
-                            runCatching { api.testVisionModel(m.name) }
+                            runCatching { api.testModel(m.name) }
                                 .onSuccess { r ->
                                     val ok = (r["ok"] as? JsonPrimitive)?.content == "true"
                                     val msg = (r["message"] as? JsonPrimitive)?.content.orEmpty()
@@ -219,9 +213,9 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
                                 }
                                 .onFailure { status = "Could not test ${m.name}: ${it.message}" }
                         }
-                    }) { Text("Test") }
+                    }) { Text("Test pictures") }
                     OutlinedButton(onClick = { draft = m; editing = true }) { Text("Edit") }
-                    if (!vision) OutlinedButton(onClick = {
+                    OutlinedButton(onClick = {
                         save(items.map { if (it.name == m.name) it.copy(disabled = !m.disabled) else it }, auto,
                             if (m.disabled) "Turned on." else "Turned off.")
                     }) { Text(if (m.disabled) "Turn on" else "Turn off") }
@@ -246,7 +240,7 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
             OutlinedTextField(draft.baseUrl, { draft = draft.copy(baseUrl = it) }, Modifier.fillMaxWidth(), label = { Text("Base URL (blank for OpenAI, Anthropic, Gemini)") }, singleLine = true)
-            if (!vision && editing) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Switch(checked = draft.vision, onCheckedChange = { draft = draft.copy(vision = it) })
                 Text("Vision: this model reads pictures", color = TextPrimary)
             }
@@ -258,7 +252,7 @@ fun ModelsScreen(onBack: () -> Unit, vision: Boolean = false) {
                     draft = ModelItem("", ""); editing = false
                 }) { Text(if (editing) "Save changes" else "Add model") }
                 if (editing) OutlinedButton(onClick = { draft = ModelItem("", ""); editing = false }) { Text("Cancel") }
-                else OutlinedButton(onClick = { draft = if (vision) GEMINI_VISION else GROQ }) { Text(if (vision) "Use Gemini example" else "Use Groq example") }
+                else OutlinedButton(onClick = { draft = GROQ }) { Text("Use Groq example") }
             }
         }
     }

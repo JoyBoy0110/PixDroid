@@ -1,8 +1,13 @@
 package config
 
+import (
+	"slices"
+	"strings"
+)
+
 // ConfigVersion is the current config schema version.
 // Increment this when adding new fields that must appear in existing config files.
-const ConfigVersion = 15
+const ConfigVersion = 16
 
 // migrateConfig runs version-based migrations on cfg.
 // Returns true if migrations were applied and config should be re-saved.
@@ -27,6 +32,7 @@ func migrateConfig(cfg *Config) bool {
 		migrateV12ToV13,
 		migrateV13ToV14,
 		migrateV14ToV15,
+		migrateV15ToV16,
 	}
 
 	for i := cfg.Version; i < ConfigVersion && i < len(migrations); i++ {
@@ -280,4 +286,55 @@ func migrateV14ToV15(cfg *Config) {
 		}
 		cfg.Models.Profiles = more
 	}
+}
+
+// The separate vision list is gone: its models move to the top of the one list, marked Vision,
+// so pictures keep going to the same model first.
+func migrateV15ToV16(cfg *Config) {
+	old := cfg.Vision
+	cfg.Vision = ModelsConfig{}
+	if len(old.Profiles) == 0 {
+		return
+	}
+	rest := slices.Clone(cfg.Models.Profiles)
+	if len(rest) == 0 && cfg.LLM.Model != "" && (cfg.LLM.APIKey != "" || cfg.LLM.BaseURL != "") {
+		rest = []ModelProfile{cfg.LLMProfile()}
+		cfg.Models.Active, cfg.Models.AutoSwap = rest[0].Name, true
+	}
+	// The active vision model was tried first, so it goes first.
+	slices.SortStableFunc(old.Profiles, func(a, b ModelProfile) int {
+		return strings.Compare(boolKey(a.Name != old.Active), boolKey(b.Name != old.Active))
+	})
+	var front []ModelProfile
+	for _, v := range old.Profiles {
+		if v.VisionModel != "" {
+			v.Model, v.VisionModel = v.VisionModel, ""
+		}
+		same := func(p ModelProfile) bool {
+			return p.APIKey == v.APIKey && p.BaseURL == v.BaseURL && ModelID(p.Model, p.BaseURL) == ModelID(v.Model, v.BaseURL)
+		}
+		if slices.ContainsFunc(front, same) {
+			continue
+		}
+		if i := slices.IndexFunc(rest, same); i >= 0 {
+			v = rest[i]
+			v.Disabled = false
+			rest = slices.Delete(rest, i, i+1)
+		} else {
+			v.Name = UniqueName(v.Name, append(slices.Clone(front), rest...))
+		}
+		v.Vision = true
+		front = append(front, v)
+	}
+	cfg.Models.Profiles = append(front, rest...)
+	if cfg.Models.Active == "" {
+		cfg.Models.Active = cfg.Models.Profiles[0].Name
+	}
+}
+
+func boolKey(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
 }

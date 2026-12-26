@@ -1770,5 +1770,14 @@
     "cause": "Models could only be typed one by one, and pictures could reach a model that cannot read them.",
     "expect": "Import previews, skips services without a key, never deletes; pictures go only to vision models.",
     "go_test": "TestImportModelFile"
+  },
+  {
+    "id": "one-model-list",
+    "version": "4.10.0",
+    "type": "feature",
+    "title": "Vision models live in the one model list",
+    "cause": "A separate Vision model screen duplicated the list and imports never reached it.",
+    "expect": "Old vision models move to the top of the list tagged Vision; pictures follow the list order.",
+    "go_test": "TestMigrationMovesTheVisionListIntoTheOneList"
   }
 ]

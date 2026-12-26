@@ -280,6 +280,9 @@
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.10.0
+- **One model list**: the separate Vision model screen is gone. Tag models with Vision; pictures use them from the top of the list. Your old vision models moved to the top, tagged.
+
 ### 4.9.0
 - **Export and import your models** as a file (General model screen), with a preview before anything is saved.
 - **Vision tag**: pictures go only to models marked Vision, and you are told when none has a key. Models can be turned off without deleting them.

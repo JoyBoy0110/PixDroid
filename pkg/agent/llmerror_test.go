@@ -25,7 +25,7 @@ func TestShortLLMError(t *testing.T) {
 func TestVisionFailureIsExplainedToTheUser(t *testing.T) {
 	err := errors.New("LLM call failed after retries: vision models failed: Gemini – model not found (404), check the model name; Groq – key rejected [x]")
 	got := shortLLMError("en", err)
-	if !strings.Contains(got, "Gemini – model not found") || !strings.Contains(got, "Vision model") {
+	if !strings.Contains(got, "Gemini – model not found") || !strings.Contains(got, "AI models") {
 		t.Fatalf("got %q", got)
 	}
 }

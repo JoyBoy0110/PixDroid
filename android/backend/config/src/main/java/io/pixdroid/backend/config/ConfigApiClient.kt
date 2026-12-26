@@ -143,14 +143,14 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
     }
 
     /** Saved models: {"profiles":[{name,model,base_url,vision_model,has_key,active,cooling_seconds}],"auto_swap":bool}. */
-    suspend fun getModels(vision: Boolean = false): JsonObject {
-        return client.get("$baseUrl/api/${if (vision) "vision-models" else "models"}") {
+    suspend fun getModels(): JsonObject {
+        return client.get("$baseUrl/api/models") {
         }.ensureSuccess().body()
     }
 
     /** Replaces the saved models. An empty api_key keeps the key already saved under that name. */
-    suspend fun saveModels(body: JsonObject, vision: Boolean = false): JsonObject {
-        return client.put("$baseUrl/api/${if (vision) "vision-models" else "models"}") {
+    suspend fun saveModels(body: JsonObject): JsonObject {
+        return client.put("$baseUrl/api/models") {
             contentType(ContentType.Application.Json)
             setBody(body)
         }.ensureSuccess().body()
@@ -177,16 +177,16 @@ class ConfigApiClient(private val settingsStore: GatewaySettingsStore, private v
     }
 
     /** Switches the active model right away, no restart. */
-    suspend fun activateModel(name: String, vision: Boolean = false): JsonObject {
-        return client.post("$baseUrl/api/${if (vision) "vision-models" else "models"}/activate") {
+    suspend fun activateModel(name: String): JsonObject {
+        return client.post("$baseUrl/api/models/activate") {
             contentType(ContentType.Application.Json)
             setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
         }.ensureSuccess().body()
     }
 
     /** Sends a tiny picture to a saved vision model: {ok, message}. */
-    suspend fun testVisionModel(name: String): JsonObject {
-        return client.post("$baseUrl/api/vision-models/test") {
+    suspend fun testModel(name: String): JsonObject {
+        return client.post("$baseUrl/api/models/test") {
             contentType(ContentType.Application.Json)
             setBody(JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive(name))))
         }.ensureSuccess().body()

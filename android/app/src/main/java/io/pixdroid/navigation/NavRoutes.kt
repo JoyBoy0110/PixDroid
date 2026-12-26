@@ -14,7 +14,6 @@ object NavRoutes {
     const val PERMISSIONS = "permissions"
     const val ROUTINES = "routines"
     const val MODELS = "models"
-    const val VISION_MODELS = "vision_models"
     const val WELCOME = "welcome"
     const val TRANSLATE = "translate"
     const val BRIEF = "brief"
