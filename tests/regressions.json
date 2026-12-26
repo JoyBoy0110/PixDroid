@@ -1752,5 +1752,14 @@
     "cause": "Listening used a foreground service.",
     "expect": "With the test switch on and PixDroid as assistant, the name is heard with the screen locked.",
     "selftest": "overlay"
+  },
+  {
+    "id": "saved-key-dots",
+    "version": "4.8.2",
+    "type": "fix",
+    "title": "Saved API key looked empty in Edit model",
+    "cause": "The key field is left blank to keep the saved key, so it looked like no key was saved.",
+    "expect": "Editing a model with a saved key shows dots; saving without typing keeps the key.",
+    "selftest": "overlay"
   }
 ]

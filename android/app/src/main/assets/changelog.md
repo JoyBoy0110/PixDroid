@@ -280,6 +280,9 @@
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.8.2
+- **Saved API keys** show as dots when you edit a model, instead of an empty field.
+
 ### 4.8.1
 - **Readable calendar answers** in the Glass style, and a holiday listed by two calendars shows once.
 - **No raw calendar code** in notifications, the brief's Recap, the widget or bug reports. Recap shows real briefs only.
