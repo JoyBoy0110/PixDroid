@@ -244,7 +244,7 @@ class SpeechWakeEngine(private val context: Context) : WakeEngine {
         if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         } else {
-            SpeechRecognizer.createSpeechRecognizer(context)
+            io.pixdroid.feature.chat.voice.phoneRecognizer(context)
         }
 
     private fun begin() {

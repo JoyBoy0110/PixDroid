@@ -1806,5 +1806,14 @@
     "cause": "The app could not say where its own settings are, and offline it could not answer at all.",
     "expect": "\"Where is the setting for X\" is answered with the screen path, with no model call.",
     "go_test": "TestSettingReply"
+  },
+  {
+    "id": "assistant-service-rejected",
+    "version": "4.11.0",
+    "type": "fix",
+    "title": "Listen without a notification left the notification there",
+    "cause": "The assistant service named no speech service, so Android rejected it and it never ran.",
+    "expect": "With PixDroid as digital assistant and the test switch on, no listening notification shows.",
+    "selftest": "overlay"
   }
 ]

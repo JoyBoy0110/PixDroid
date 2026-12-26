@@ -81,7 +81,7 @@ class EarconMuter(private val context: Context) {
 class SpeechRecognizerWrapper(private val context: Context) {
 
     fun startListening(): Flow<SttResult> = callbackFlow {
-        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        val recognizer = phoneRecognizer(context)
         val earcon = EarconMuter(context)
 
         val listener = object : RecognitionListener {

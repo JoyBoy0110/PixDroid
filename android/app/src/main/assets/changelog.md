@@ -22,7 +22,7 @@
 - **Layout**: button and chip rows wrap instead of squeezing ("Clear", "App events"); the animated background is evenly tinted so no side looks washed out.
 
 ### 2.12.0
-- **Saved models** (Preferences → Assistant → Models): save several AI models (name, model, key, base URL, optional vision model), tap **Use** to switch instantly with no restart, and reorder them. With **Automatic swap** on, if the active model is rate limited, down, times out or rejects the key, PixDroid tries the next saved model on its own and skips the failed one for 5 minutes. It never swaps after text has started streaming, so replies are not duplicated. API keys are never sent back to the app.
+- **Saved models** (Preferences → Assistant → AI models): save several AI models (name, model, key, base URL, Vision tag), tap **Use** to switch instantly with no restart, and reorder them. With **Automatic swap** on, if the active model is rate limited, down, times out or rejects the key, PixDroid tries the next saved model on its own and skips the failed one for 5 minutes. It never swaps after text has started streaming, so replies are not duplicated. API keys are never sent back to the app.
 - **Vision model now works**: the model chosen for turns with an image is really used (it was ignored before).
 - **Clock app no longer takes over**: setting an alarm or timer always asks the clock to stay hidden, the model can no longer turn that off, `show_alarms` is only for when you ask to see alarms, and if a clock app still jumps to the front PixDroid brings itself back.
 - **Seamless glow**: the animated glow and background loop with no jump where they restart.
@@ -284,6 +284,7 @@
 - **"Close yourself" works offline.** The phone closes the assistant itself, with no model call.
 - **Ask where a setting is** ("where do I hide the background notification?") and get the exact screen, offline.
 - **No more NO_REPLY** in the chat. If there is nothing to answer, Pix says it can't reply to that.
+- **Listen without a notification can now work.** Android was rejecting PixDroid's assistant service, so the test never ran. Preferences now says when it is not active.
 
 ### 4.10.0
 - **One model list**: the separate Vision model screen is gone. Tag models with Vision; pictures use them from the top of the list. Your old vision models moved to the top, tagged.

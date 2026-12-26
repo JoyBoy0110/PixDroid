@@ -355,6 +355,14 @@ fun PreferencesScreen(
                     if (wakeOn) { WakeWordService.stop(context); WakeWordService.start(context) }
                 })
             }
+            // Say so when the switch can't do anything, instead of leaving the notification there silently.
+            if (quiet && !WakeWordService.withoutNotification(context)) {
+                Text(
+                    "Not working yet: PixDroid isn't running as the digital assistant. Choose another assistant, " +
+                        "then PixDroid again (Permissions, default assistant).",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Text(
                 "Works only while PixDroid is the phone's digital assistant; otherwise the notification stays. " +
                     "To test: lock the screen, wait a while, say the name. If nothing answers, switch this off.",
