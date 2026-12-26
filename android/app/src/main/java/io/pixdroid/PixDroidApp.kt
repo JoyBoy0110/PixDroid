@@ -93,7 +93,8 @@ class PixDroidApp : Application() {
         // Keep the home screen widgets in step: a new daily brief redraws the report widget.
         scope.launch {
             koin.get<io.pixdroid.core.data.local.dao.MessageDao>()
-                .latestAgentMessage(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID)
+                .getRecentMessages(io.pixdroid.core.domain.model.Conversation.DAILY_REVIEW_ID, io.pixdroid.brief.BRIEF_SEARCH)
+                .map { io.pixdroid.brief.latestBrief(it) }
                 .distinctUntilChanged().collect { io.pixdroid.widget.PixDailyWidget.updateAll(this@PixDroidApp) }
         }
         // Save to Drive: shortly after chats change, and when the app comes to the front or leaves it.

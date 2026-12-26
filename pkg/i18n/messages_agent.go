@@ -3,6 +3,7 @@ package i18n
 func init() {
 	register("en", map[string]string{
 		"agent.mode_on":                  "Mode on now: %s.",
+		"agent.mode_none":                "No assistant mode is on.",
 		"agent.mode_none_off":            "No assistant mode is on: you chose \"No mode\" in Preferences > Assistant > Assistant modes.",
 		"agent.mode_none_no_auto":        "No assistant mode is on: automatic switching is off for every mode. Turn it on in Preferences > Assistant > Assistant modes.",
 		"agent.mode_none_no_match":       "No assistant mode is on: no mode's conditions match right now.",
@@ -29,6 +30,7 @@ func init() {
 
 	register("ja", map[string]string{
 		"agent.mode_on":                  "現在のモード: %s。",
+		"agent.mode_none":                "アシスタントモードはオフです。",
 		"agent.mode_none_off":            "アシスタントモードはオフです。アシスタントモードの設定で「モードなし」が選ばれています。",
 		"agent.mode_none_no_auto":        "アシスタントモードはオフです。どのモードも自動切り替えが無効です。アシスタントモードの設定で有効にできます。",
 		"agent.mode_none_no_match":       "アシスタントモードはオフです。条件に一致するモードがありません。",

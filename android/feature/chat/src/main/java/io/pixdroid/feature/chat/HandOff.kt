@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import io.pixdroid.core.domain.model.ChatMessage
 import io.pixdroid.core.domain.model.MessageSender
+import io.pixdroid.feature.chat.component.splitCalendarCard
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * "Ask Claude" hand-off: packages what PixDroid was doing so a stronger assistant can take over.
@@ -13,6 +17,14 @@ object HandOff {
     private const val CLAUDE_PACKAGE = "com.anthropic.claude"
     private const val MAX_PER_MESSAGE = 600
     private const val MAX_MESSAGES = 8
+
+    private fun at(time: Long) = SimpleDateFormat("MM-dd HH:mm", Locale.US).format(Date(time))
+
+    /** A reply as the chat shows it: the calendar data is counted, not pasted. */
+    private fun readable(content: String): String {
+        val (text, events) = splitCalendarCard(content)
+        return if (events.isEmpty()) text else "$text [calendar card: ${events.size} events]"
+    }
 
     /** [messages] is newest first, as the chat list holds it. */
     fun buildText(reason: String, messages: List<ChatMessage>): String {
@@ -30,7 +42,7 @@ object HandOff {
             appendLine("Recent conversation (oldest first):")
             recent.forEach { m ->
                 val who = if (m.sender == MessageSender.USER) "Me" else "PixDroid"
-                appendLine("$who: ${m.content.take(MAX_PER_MESSAGE)}")
+                appendLine("$who: ${readable(m.content).take(MAX_PER_MESSAGE)}")
             }
             appendLine()
             append("Please tell me the answer or what to try next. If a tool failed, explain why and how to fix it.")
@@ -60,7 +72,7 @@ object HandOff {
                 appendLine("Conversation before the answer (oldest first):")
                 earlier.forEach { m ->
                     val who = if (m.sender == MessageSender.USER) "Me" else "PixDroid"
-                    appendLine("$who: ${m.content.take(MAX_PER_MESSAGE)}")
+                    appendLine("$who (${at(m.timestamp)}): ${readable(m.content).take(MAX_PER_MESSAGE)}")
                 }
                 appendLine()
             }
@@ -68,7 +80,7 @@ object HandOff {
             appendLine(question.take(MAX_PER_MESSAGE))
             appendLine()
             appendLine("What it answered:")
-            appendLine(answer.content.take(MAX_PER_MESSAGE * 2))
+            appendLine(readable(answer.content).take(MAX_PER_MESSAGE * 2))
             appendLine()
             section("Problems found automatically (all recorded turns)", ReportCheck.problems(log))
             section("Changes made on the phone", ReportCheck.changes(log))

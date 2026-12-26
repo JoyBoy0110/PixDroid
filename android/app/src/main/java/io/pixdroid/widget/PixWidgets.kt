@@ -1,5 +1,6 @@
 package io.pixdroid.widget
 
+import kotlinx.coroutines.flow.first
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -88,7 +89,9 @@ class PixDailyWidget : AppWidgetProvider() {
             Thread {
                 var sent = true
                 try {
-                    val latest = runBlocking { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) }
+                    val latest = runBlocking {
+                        io.pixdroid.brief.latestBrief(GlobalContext.get().get<MessageDao>().getRecentMessages(Conversation.DAILY_REVIEW_ID, io.pixdroid.brief.BRIEF_SEARCH).first())
+                    }
                     val stale = latest == null || System.currentTimeMillis() - latest.timestamp > 12 * 3600_000L
                     if (stale) sent = runBlocking { GlobalContext.get().get<WebSocketClient>().send(WsIncoming(content = "", type = "daily_review")) }
                     runBlocking { io.pixdroid.brief.BriefRepository.load(context, forceWeather = true) }

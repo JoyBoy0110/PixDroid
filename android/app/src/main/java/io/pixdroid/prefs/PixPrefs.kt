@@ -167,6 +167,11 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getBoolean(KEY_WAKE_ON, false)
         set(v) = sp.edit { putBoolean(KEY_WAKE_ON, v) }
 
+    /** Test mode: the wake word without its notification, only while PixDroid is the digital assistant. */
+    var wakeNoNotification: Boolean
+        get() = sp.getBoolean("wake_no_notification", false)
+        set(v) = sp.edit { putBoolean("wake_no_notification", v) }
+
     /**
      * "auto" or "offline": the silent offline model when it can be used, the phone recognizer only as a last resort.
      * An old saved "google" is read as "auto": that engine reopens the microphone in a loop whenever Google's

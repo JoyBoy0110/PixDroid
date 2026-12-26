@@ -6,9 +6,17 @@ import android.os.Bundle
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
+import io.pixdroid.prefs.PixPrefs
+import io.pixdroid.wake.WakeWordService
 
 /** Lets PixDroid be chosen as the phone's default digital assistant (side-button long press, swipe from corner). */
-class PixInteractionService : VoiceInteractionService()
+class PixInteractionService : VoiceInteractionService() {
+    // Called after a reboot too, so listening without a notification needs no visit to the app.
+    override fun onReady() {
+        super.onReady()
+        if (PixPrefs.from(this).wakeEnabled && WakeWordService.withoutNotification(this)) WakeWordService.start(this)
+    }
+}
 
 class PixSessionService : VoiceInteractionSessionService() {
     override fun onNewSession(args: Bundle?): VoiceInteractionSession = PixSession(this)

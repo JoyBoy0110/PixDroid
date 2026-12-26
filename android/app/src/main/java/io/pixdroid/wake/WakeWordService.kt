@@ -6,15 +6,18 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.service.voice.VoiceInteractionService
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.pixdroid.assistant.AssistantActivity
 import io.pixdroid.assistant.AssistantService
+import io.pixdroid.assistant.PixInteractionService
 import io.pixdroid.prefs.PixPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +75,11 @@ class WakeWordService : Service() {
             return START_NOT_STICKY
         }
         try {
-            startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            if (withoutNotification(this)) {
+                // The system holds the assistant connection, which is what allows the microphone here.
+                io.pixdroid.AppLog.add("wake", "listening without a notification (test)")
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else startForeground(NOTIF_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (e: Exception) {
             // A restart from the background may not use the microphone; opening the app starts it again.
             io.pixdroid.AppLog.add("wake", "cannot listen from the background: ${e.message}")
@@ -192,7 +199,11 @@ class WakeWordService : Service() {
             Intent(this, AssistantActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val n = NotificationCompat.Builder(this, CHANNEL)
+        // Its own category: switching the listening notification off must not switch this off too.
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(HEARD_CHANNEL, "Wake-up name heard", NotificationManager.IMPORTANCE_HIGH)
+        )
+        val n = NotificationCompat.Builder(this, HEARD_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Heard \"$heardName\"")
             .setContentText(if (canOverlay) "Tap to talk to PixDroid" else "Tap to allow 'Display over other apps', then say the name again")
@@ -206,9 +217,7 @@ class WakeWordService : Service() {
 
     private fun notification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Wake-up listening", NotificationManager.IMPORTANCE_LOW)
-        )
+        createListeningChannel(this)
         val stop = PendingIntent.getService(
             this, 1, Intent(this, WakeWordService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE
@@ -241,12 +250,27 @@ class WakeWordService : Service() {
         @Volatile var running = false
             private set
         private const val HEALTHY_MS = 10 * 60_000L
-        private const val CHANNEL = "pix_wake"
+        internal const val CHANNEL = "pix_wake"
+        internal const val HEARD_CHANNEL = "pix_wake_heard"
         private const val NOTIF_ID = 3001
         private const val ACTION_STOP = "io.pixdroid.wake.STOP"
 
+        fun createListeningChannel(context: Context) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, "Wake-up listening", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+
+        /** The test mode: switched on, and PixDroid is the phone's digital assistant. Otherwise the usual way. */
+        fun withoutNotification(context: Context): Boolean = PixPrefs.from(context).wakeNoNotification &&
+            VoiceInteractionService.isActiveService(context, ComponentName(context, PixInteractionService::class.java))
+
         fun start(context: Context) {
-            runCatching { ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java)) }
+            val intent = Intent(context, WakeWordService::class.java)
+            runCatching {
+                if (withoutNotification(context)) context.startService(intent)
+                else ContextCompat.startForegroundService(context, intent)
+            }
                 .onFailure { io.pixdroid.AppLog.add("wake", "could not start: ${it.message}") }
         }
 

@@ -1,5 +1,6 @@
 package io.pixdroid.brief
 
+import kotlinx.coroutines.flow.first
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -117,10 +118,10 @@ object BriefRepository {
         val ignored = prefs.briefIgnoredApps
         val recent = NotificationStore.snapshot().filter { it.timeMs >= nowMs - 12 * 3600_000L && it.packageName !in ignored }
         val counts = recent.groupingBy { it.appLabel }.eachCount()
-        val msg = runCatching { GlobalContext.get().get<MessageDao>().latestAgentMessageOnce(Conversation.DAILY_REVIEW_ID) }.getOrNull()
+        val msg = runCatching { latestBrief(GlobalContext.get().get<MessageDao>().getRecentMessages(Conversation.DAILY_REVIEW_ID, BRIEF_SEARCH).first()) }.getOrNull()
         Brief(
             now, part, weather, note, if (tomorrow) "Tomorrow" else "Today", events, calOk, alarm, reminders,
-            notificationSummary(counts), recent.size, msg?.content, msg?.timestamp,
+            notificationSummary(counts), recent.size, msg?.content?.let { io.pixdroid.feature.chat.component.stripCalendarCard(it) }, msg?.timestamp,
             prefs.briefCards, parts, alarmFrom,
         )
     }
@@ -149,12 +150,14 @@ object BriefRepository {
             null, null, CalendarContract.Instances.BEGIN + " ASC"
         )?.use { c ->
             val blocked = io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds
+            val copies = io.pixdroid.assistant.actions.HolidayCopies()
             while (c.moveToNext()) {
                 if (c.getString(4) in blocked) continue
                 val allDay = c.getInt(3) == 1
                 val b = c.getLong(1)
                 val e = c.getLong(2)
                 if (allDay && !AllDayTime.overlapsLocalDates(b, e, start, end)) continue
+                if (copies.isCopy(c.getString(0).orEmpty(), b, e, allDay, c.getString(4).orEmpty())) continue
                 out += Triple(if (allDay) Long.MIN_VALUE else b, allDay, c.getString(0).orEmpty().ifBlank { "(no title)" })
             }
         }

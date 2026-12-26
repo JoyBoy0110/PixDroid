@@ -42,3 +42,11 @@ object AllDayTime {
 
     private const val DAY = 24 * 3600_000L
 }
+
+/** Two holiday calendars list the same day twice. A repeat within one calendar is the user's own, so it stays. */
+class HolidayCopies {
+    private val seen = HashMap<String, String>()
+
+    fun isCopy(title: String, begin: Long, end: Long, allDay: Boolean, calendarId: String): Boolean =
+        allDay && seen.getOrPut("$title|$begin|$end") { calendarId } != calendarId
+}

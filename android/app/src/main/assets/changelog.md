@@ -280,6 +280,21 @@
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.8.1
+- **Readable calendar answers** in the Glass style, and a holiday listed by two calendars shows once.
+- **No raw calendar code** in notifications, the brief's Recap, the widget or bug reports. Recap shows real briefs only.
+- **Fewer dead ends.** The brief counts notifications when the model fails, and the mode question never goes to the model.
+- **Notifications.** Buttons in Preferences to hide the two background notifications, and a test option that listens for the wake word without one.
+
+### 4.8.0
+- **Fewer mistakes without the model.** "Did I set an alarm?" or "cancel the timer" now go to the model instead of running the wrong phone action.
+- **Smaller requests.** Old tool results and history are trimmed, small talk carries fewer tools, and the daily brief lists your events without a model call.
+- **Nothing lost quietly.** Missed reminders fire when the phone comes back, scheduled and background answers reach the chat, briefs arrive without opening the app, and a too-large request no longer deletes history.
+- **Fixes.** Wake word after a reboot, the camera in the chat panel, typing into other apps, long spoken replies, photo format, search links and ticket mails.
+- **Faster.** Replies appear in the overlay as they are written, and the app redraws less.
+- **Privacy.** App data is left out of Android backups, and developer options are only for the owner's account.
+- Releases now carry one APK, for arm64 phones.
+
 ### 4.4.0
 - **Package tracking.** Ask where your parcels are. PixDroid reads your Shop account (ask it to connect Shop once), and also picks up shipping emails and notifications.
 

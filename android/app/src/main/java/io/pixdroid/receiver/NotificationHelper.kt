@@ -74,7 +74,8 @@ object NotificationHelper {
         manager.createNotificationChannel(gatewayChannel)
     }
 
-    fun showMessageNotification(context: Context, content: String) {
+    fun showMessageNotification(context: Context, raw: String) {
+        val content = io.pixdroid.feature.chat.component.stripCalendarCard(raw)
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val pendingIntent = PendingIntent.getActivity(
             context, 0, launchIntent,

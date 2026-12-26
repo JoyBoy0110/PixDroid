@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/JoyBoy0110/pixdroid/pkg/debuglog"
 )
 
 // Exec runs one tool and returns its text. Write asks the model for text (no tools).
@@ -214,6 +216,12 @@ func runPart(ctx context.Context, in ComposeInput, sec string, job partJob) stri
 	out, err := in.Write(ctx, sys, user)
 	out = strings.TrimSpace(out)
 	if err != nil || out == "" {
+		debuglog.Default.Addf("brief", "%s summary failed: %v", sec, err)
+		if sec == SectionNotifications {
+			if counts := appCounts(data); counts != "" {
+				return counts
+			}
+		}
 		return "- " + job.title + ": could not be summarised right now."
 	}
 	return out
@@ -252,4 +260,27 @@ func greeting(ctx context.Context, in ComposeInput, texts map[string]string) str
 		return base
 	}
 	return out
+}
+
+// appCounts is the notification section without a model: how many each app sent, from the phone's grouped list.
+func appCounts(data string) string {
+	var apps []string
+	counts := map[string]int{}
+	app := ""
+	for _, line := range strings.Split(data, "\n") {
+		switch {
+		case strings.HasPrefix(line, "- [") && app != "":
+			counts[app]++
+		case !strings.HasPrefix(line, "-") && strings.HasSuffix(line, ":"):
+			app = strings.TrimSuffix(line, ":")
+			apps = append(apps, app)
+		}
+	}
+	var out []string
+	for _, a := range apps {
+		if counts[a] > 0 {
+			out = append(out, fmt.Sprintf("- %s: %d", a, counts[a]))
+		}
+	}
+	return strings.Join(out, "\n")
 }

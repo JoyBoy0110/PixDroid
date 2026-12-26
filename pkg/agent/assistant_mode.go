@@ -50,9 +50,10 @@ var modePhrases = []string{
 func modeReply(locale string, metadata map[string]string, text string) (string, bool) {
 	var m assistantMode
 	t := strings.ToLower(strings.TrimSpace(text))
-	if len(strings.Fields(t)) > 9 || json.Unmarshal([]byte(metadata[modeMetadataKey]), &m) != nil {
+	if len(strings.Fields(t)) > 9 {
 		return "", false
 	}
+	_ = json.Unmarshal([]byte(metadata[modeMetadataKey]), &m) // nothing sent is the same as no mode
 	for _, p := range modePhrases {
 		if !strings.Contains(t, p) {
 			continue
@@ -64,7 +65,7 @@ func modeReply(locale string, metadata map[string]string, text string) (string, 
 		case "off", "no_auto", "no_match":
 			return i18n.T(locale, "agent.mode_none_"+m.Why), true
 		}
-		return "", false
+		return i18n.T(locale, "agent.mode_none"), true
 	}
 	return "", false
 }

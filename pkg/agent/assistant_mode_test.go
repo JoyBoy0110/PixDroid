@@ -61,6 +61,7 @@ func TestWhichModeAnsweredWithoutLLM(t *testing.T) {
 		_, ok = modeReply("en", on, text)
 		assert.False(t, ok, text)
 	}
-	_, ok = modeReply("en", map[string]string{}, "what mode are you in")
-	assert.False(t, ok, "other channels send no mode")
+	reply, ok = modeReply("en", map[string]string{}, "in what mode are you")
+	assert.True(t, ok, "with no details the model would make a mode up")
+	assert.Equal(t, "No assistant mode is on.", reply)
 }

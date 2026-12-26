@@ -141,6 +141,9 @@ private val CardWhite: Color @Composable get() = LocalPixPalette.current.card
 private val CardInk: Color @Composable get() = TextPrimary
 private val CardInkSoft: Color @Composable get() = TextPrimary.copy(alpha = 0.65f)
 
+/** The fill of an event card. A see-through style stays see-through: forcing it solid put white text on white. */
+internal fun eventCardFill(card: Color, past: Boolean): Color = if (past) card.copy(alpha = card.alpha * 0.62f) else card
+
 @Composable
 private fun eventColor(index: Int): Color =
     listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B), Color(0xFF16A34A))[index % 5]
@@ -277,7 +280,7 @@ private fun DayView(day: LocalDate, events: List<CardEvent>, colorOf: Map<CardEv
                 Column(Modifier.weight(1f)) {
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(CardWhite.copy(alpha = if (past) 0.62f else 1f), RoundedCornerShape(16.dp))
+                        .background(eventCardFill(CardWhite, past), RoundedCornerShape(16.dp))
                         .height(IntrinsicSize.Min),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -292,7 +295,7 @@ private fun DayView(day: LocalDate, events: List<CardEvent>, colorOf: Map<CardEv
                     Column(Modifier.padding(end = 12.dp), horizontalAlignment = Alignment.End) {
                         Text(durationText(it.toMin - it.fromMin), color = CardInkSoft, fontSize = 13.sp)
                         if (now) {
-                            Text("now", color = CardWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            Text("now", color = OnAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 4.dp).background(accent, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp))
                         }
                     }

@@ -13,13 +13,6 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE conversationId = :conversationId ORDER BY timestamp DESC LIMIT :limit")
     fun getRecentMessages(conversationId: String, limit: Int): Flow<List<MessageEntity>>
 
-    /** The newest message the assistant wrote in a chat (the daily brief widget shows it). */
-    @Query("SELECT * FROM messages WHERE conversationId = :conversationId AND sender = 'AGENT' AND content NOT LIKE '⚠️%' ORDER BY timestamp DESC LIMIT 1")
-    fun latestAgentMessage(conversationId: String): Flow<MessageEntity?>
-
-    @Query("SELECT * FROM messages WHERE conversationId = :conversationId AND sender = 'AGENT' AND content NOT LIKE '⚠️%' ORDER BY timestamp DESC LIMIT 1")
-    suspend fun latestAgentMessageOnce(conversationId: String): MessageEntity?
-
     @Query("SELECT imagePathList FROM messages WHERE conversationId = :conversationId AND imagePathList IS NOT NULL")
     suspend fun imagePathLists(conversationId: String): List<String>
 

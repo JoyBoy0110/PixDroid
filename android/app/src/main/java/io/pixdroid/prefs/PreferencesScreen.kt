@@ -348,6 +348,25 @@ fun PreferencesScreen(
                     "unsupported names have to use the phone's speech recognizer, which can open the microphone repeatedly.",
                 color = TextTertiary, style = MaterialTheme.typography.bodySmall,
             )
+            var quiet by remember { mutableStateOf(prefs.wakeNoNotification) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Listen without a notification (test)", color = TextPrimary, modifier = Modifier.weight(1f))
+                Switch(checked = quiet, onCheckedChange = { on ->
+                    quiet = on; prefs.wakeNoNotification = on
+                    if (wakeOn) { WakeWordService.stop(context); WakeWordService.start(context) }
+                })
+            }
+            Text(
+                "Works only while PixDroid is the phone's digital assistant; otherwise the notification stays. " +
+                    "To test: lock the screen, wait a while, say the name. If nothing answers, switch this off.",
+                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+            )
+            TextButton(onClick = {
+                WakeWordService.createListeningChannel(context)
+                openChannelSettings(context, WakeWordService.CHANNEL)
+            }) { Text("Hide the listening notification") }
+            TextButton(onClick = { openChannelSettings(context, "pixdroid_gateway_quiet") }) { Text("Hide the background service notification") }
         }
 
         GlassCard("Offline languages") {
@@ -688,4 +707,13 @@ fun PreferencesScreen(
             confirmButton = { TextButton(onClick = { appPicker = null }) { Text("Cancel") } },
         )
     }
+}
+
+/** Only Android's own settings may switch a running service's notification off. */
+private fun openChannelSettings(context: android.content.Context, channel: String) {
+    context.startActivity(
+        android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel)
+    )
 }

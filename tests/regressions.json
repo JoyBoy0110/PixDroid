@@ -1498,7 +1498,7 @@
     "type": "fix",
     "title": "Ignore chosen apps' alerts in the daily brief",
     "cause": "The daily brief listed every app's notifications, with no way to leave noisy apps out.",
-    "expect": "Apps ticked under Daily brief > Ignore alerts from apps do not appear in the brief, its widgets or the recap.",
+    "expect": "Apps ticked under Daily brief \u003e Ignore alerts from apps do not appear in the brief, its widgets or the recap.",
     "go_test": "TestDailyBriefFlagReachesPhone"
   },
   {
@@ -1689,5 +1689,68 @@
     "cause": "Anyone installing the app saw them.",
     "expect": "Other accounts see only app updates.",
     "selftest": "backend"
+  },
+  {
+    "id": "glass-event-cards",
+    "version": "4.8.1",
+    "type": "fix",
+    "title": "Calendar cards were white with white text",
+    "cause": "The card fill forced a see-through style colour to solid.",
+    "expect": "Event cards are readable in every style.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "holiday-counted-twice",
+    "version": "4.8.1",
+    "type": "fix",
+    "title": "Holidays counted twice",
+    "cause": "Two holiday calendars list the same day.",
+    "expect": "An all-day event repeated across calendars shows once.",
+    "selftest": "backend"
+  },
+  {
+    "id": "raw-calendar-marker",
+    "version": "4.8.1",
+    "type": "fix",
+    "title": "Raw calendar code outside the chat",
+    "cause": "Notifications, Recap and reports used the stored text; Recap took any answer.",
+    "expect": "No \u003cpixcal\u003e text there, and Recap shows only briefs.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "brief-summary-silent",
+    "version": "4.8.1",
+    "type": "fix",
+    "title": "Brief notifications lost when the model failed",
+    "cause": "The error was dropped and nothing replaced the summary.",
+    "expect": "Counts per app are shown and the error is logged.",
+    "go_test": "TestNotificationsFallBackToCounts"
+  },
+  {
+    "id": "mode-made-up",
+    "version": "4.8.1",
+    "type": "fix",
+    "title": "Mode question answered by the model",
+    "cause": "With no mode details the question went to the model.",
+    "expect": "The app answers that no mode is on.",
+    "go_test": "TestWhichModeAnsweredWithoutLLM"
+  },
+  {
+    "id": "hide-service-notifications",
+    "version": "4.8.1",
+    "type": "feature",
+    "title": "Hide the background notifications",
+    "cause": "Android requires them for running services.",
+    "expect": "Preferences opens both categories; the heard alert has its own.",
+    "selftest": "overlay"
+  },
+  {
+    "id": "wake-without-notification",
+    "version": "4.8.1",
+    "type": "feature",
+    "title": "Wake word without a notification (test)",
+    "cause": "Listening used a foreground service.",
+    "expect": "With the test switch on and PixDroid as assistant, the name is heard with the screen locked.",
+    "selftest": "overlay"
   }
 ]

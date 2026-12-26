@@ -345,6 +345,7 @@ class CalendarActionHandler : ActionHandler {
             val cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, "${CalendarContract.Instances.BEGIN} ASC")
             val blocks = mutableListOf<String>()
             val blocked = io.pixdroid.prefs.PixPrefs.from(context).blockedCalendarIds
+            val copies = HolidayCopies()
             cursor?.use {
                 while (it.moveToNext()) {
                     if (it.getString(7) in blocked) continue
@@ -358,6 +359,8 @@ class CalendarActionHandler : ActionHandler {
                     val allDay = it.getInt(6) == 1
                     // All-day events live in UTC; drop the ones that only touch the range by the time-zone offset.
                     if (allDay && !AllDayTime.overlapsLocalDates(begin, end, startMillis, endMillis)) continue
+
+                    if (copies.isCopy(title, begin, end, allDay, it.getString(7).orEmpty())) continue
 
                     val calendarName = it.getString(8).orEmpty()
                     blocks += buildString {
