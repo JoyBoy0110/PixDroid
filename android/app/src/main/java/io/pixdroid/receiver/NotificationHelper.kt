@@ -18,6 +18,7 @@ object NotificationHelper {
 
     /** Reminders ring like a clock alarm: alarm sound, vibration, full-screen on the lock screen. */
     const val REMINDER_CHANNEL_ID = "pixdroid_reminder_alarm"
+    const val REMINDER_CARD_CHANNEL_ID = "pixdroid_reminder_card"
     private const val OLD_REMINDER_CHANNEL_ID = "pixdroid_reminders"
 
     fun createNotificationChannel(context: Context) {
@@ -62,6 +63,16 @@ object NotificationHelper {
             setBypassDnd(true) // only takes effect if the user allows it in Android settings
         }
         manager.createNotificationChannel(reminderChannel)
+
+        // The same card without sound, for when the reminder service is already ringing.
+        manager.createNotificationChannel(
+            NotificationChannel(REMINDER_CARD_CHANNEL_ID, "Reminders (screen)", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+            }
+        )
 
         val gatewayChannel = NotificationChannel(
             GATEWAY_CHANNEL_ID,

@@ -9,9 +9,8 @@ import (
 var (
 	reRemindStart = regexp.MustCompile(`^(?:remind me|תזכיר לי|תזכירי לי)\s+(?:to\s+|about\s+|that\s+)?(.+)$`)
 	reSetReminder = regexp.MustCompile(`^(?:(?:can|could|will) you |please |pix |hey pix )*(?:set|create|add|make|put)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?reminder\s*(.*)$`)
-	reDurThenText = regexp.MustCompile(`^(\d+\s*(?:minutes?|mins?|hours?|hrs?))\s+(?:to|about|that)\s+(.+)$`)
-	reToDuration  = regexp.MustCompile(`^to\s+(\d+\s*(?:minutes?|mins?|hours?|hrs?)\b.*)$`)
-	reInClause    = regexp.MustCompile(`(?:\bin\s+|בעוד\s+)(.+)$`)
+	reInWord      = regexp.MustCompile(`(?:^|\s)(?:in|בעוד)\s+`)
+	reAfterDur    = regexp.MustCompile(`^[\s,:.-]*(?:(?:from now|to|about|that|saying)(?:\s+|$))*`)
 	reAtTime      = regexp.MustCompile(`(?:\bat\s+|בשעה\s+|(?:^|\s)ב-?)(\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?)`)
 	reEvery       = regexp.MustCompile(`\b(?:every day|everyday|daily|each day)\b|כל יום`)
 	reWeekdays    = regexp.MustCompile(`\b(?:every weekday|weekdays)\b|בימי חול`)
@@ -77,24 +76,12 @@ func parseReminder(t string, now time.Time) (offlinePlan, bool) {
 	args := map[string]interface{}{"action": "set_reminder"}
 	var text string
 
-	if in := reInClause.FindStringSubmatchIndex(rest); in != nil {
-		tail := rest[in[2]:]
-		after := ""
-		if sm := reDurThenText.FindStringSubmatch(tail); sm != nil { // "in 10 minutes to check the oven"
-			tail, after = sm[1], sm[2]
+	if before, mins, after, ok := cutInDuration(rest); ok {
+		if repeat != "none" || weekday != nil {
+			return offlinePlan{}, false
 		}
-		if secs, ok := parseDuration(tail); ok && secs >= 60 {
-			mins := (secs + 59) / 60
-			text = strings.TrimSpace(rest[:in[0]])
-			if text == "" {
-				text = after
-			}
-			args["in_minutes"] = mins
-			if repeat != "none" || weekday != nil {
-				return offlinePlan{}, false
-			}
-			return finishReminder(args, text, repeat), true
-		}
+		args["in_minutes"] = mins
+		return finishReminder(args, strings.TrimSpace(before+" "+after), repeat), true
 	}
 
 	day := 0
@@ -164,13 +151,37 @@ func normalizeReminderPhrase(t string) string {
 	}
 	rest := strings.TrimSpace(m[1])
 	rest = strings.TrimPrefix(rest, "for ")
-	if d := reToDuration.FindStringSubmatch(rest); d != nil {
-		rest = "in " + d[1]
+	if d := strings.TrimPrefix(rest, "to "); reLeadDuration.MatchString(d) { // "set a reminder for 2 minutes"
+		rest = "in " + d
 	}
 	if rest != "" && rest[0] >= '0' && rest[0] <= '9' {
 		rest = "at " + rest
 	}
 	return "remind me " + rest
+}
+
+// cutInDuration finds "in <duration>" and returns the words around it. The "in" must be followed by a
+// duration, so "put pants in my bag in two minutes" is not cut at "in my bag".
+func cutInDuration(rest string) (before string, mins int, after string, ok bool) {
+	for _, in := range reInWord.FindAllStringIndex(rest, -1) {
+		tail, total := rest[in[1]:], 0
+		for {
+			d := reLeadDuration.FindString(tail)
+			secs, found := parseDuration(d)
+			if d == "" || !found {
+				break
+			}
+			total += secs
+			tail = tail[len(d):]
+			if more := strings.TrimPrefix(tail, " and "); reLeadDuration.MatchString(more) {
+				tail = more
+			}
+		}
+		if total >= 60 {
+			return strings.TrimSpace(rest[:in[0]]), (total + 59) / 60, strings.TrimSpace(reAfterDur.ReplaceAllString(tail, "")), true
+		}
+	}
+	return "", 0, "", false
 }
 
 func finishReminder(args map[string]interface{}, text, repeat string) offlinePlan {

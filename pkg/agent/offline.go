@@ -41,9 +41,10 @@ var (
 		"fifteen": 15, "twenty": 20, "thirty": 30, "forty five": 45, "forty-five": 45, "sixty": 60}
 	numWordsH = map[string]int{"אחת": 1, "אחד": 1, "שתי": 2, "שתיים": 2, "שניים": 2, "שלוש": 3, "שלושה": 3, "ארבע": 4, "ארבעה": 4, "חמש": 5, "חמישה": 5,
 		"שש": 6, "שישה": 6, "שבע": 7, "שבעה": 7, "שמונה": 8, "תשע": 9, "תשעה": 9, "עשר": 10, "עשרה": 10, "חמש עשרה": 15, "עשרים": 20, "שלושים": 30}
-	reNum      = regexp.MustCompile(`\d+(?:\.\d+)?`)
-	reDuration *regexp.Regexp
-	reClock    *regexp.Regexp
+	reNum          = regexp.MustCompile(`\d+(?:\.\d+)?`)
+	reDuration     *regexp.Regexp
+	reLeadDuration *regexp.Regexp
+	reClock        *regexp.Regexp
 )
 
 func init() {
@@ -61,6 +62,8 @@ func init() {
 	sort.Slice(keys, func(i, j int) bool { return len(keys[i]) > len(keys[j]) })
 	alt := strings.Join(keys, "|")
 	reDuration = regexp.MustCompile(`(\d+(?:\.\d+)?|` + alt + `)\s*-?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|שניות|שנייה|שניה|דקות|דקה|שעות|שעה)`)
+	// a duration at the very start of a phrase: "two minutes to ...", "half an hour", "1 hour and ..."
+	reLeadDuration = regexp.MustCompile(`^(?:(?:about|around|another)\s+)?(?:half an hour|half hour|quarter of an hour|quarter hour|חצי שעה|רבע שעה|שעתיים|דקתיים|` + reDuration.String() + `|שעה|דקה)`)
 	reClock = regexp.MustCompile(`(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?`)
 }
 

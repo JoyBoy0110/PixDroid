@@ -68,7 +68,8 @@ object ReminderScheduler {
 
     fun notificationId(id: Long) = 3000 + id.toInt()
 
-    fun show(context: Context, r: Reminder, missed: Boolean = false) {
+    /** [ringing]: the service is already playing the alarm, so this only puts the card on screen. */
+    fun show(context: Context, r: Reminder, missed: Boolean = false, ringing: Boolean = false) {
         NotificationHelper.createNotificationChannel(context)
         val title = if (missed) "Missed reminder" else "Reminder"
         val alert = PendingIntent.getActivity(
@@ -78,7 +79,8 @@ object ReminderScheduler {
                 .putExtra(EXTRA_ID, r.id).putExtra(EXTRA_TEXT, r.text).putExtra("title", title),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val n = NotificationCompat.Builder(context, NotificationHelper.REMINDER_CHANNEL_ID)
+        val channel = if (ringing) NotificationHelper.REMINDER_CARD_CHANNEL_ID else NotificationHelper.REMINDER_CHANNEL_ID
+        val n = NotificationCompat.Builder(context, channel)
             .setSmallIcon(io.pixdroid.backend.api.R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(r.text)
@@ -93,7 +95,7 @@ object ReminderScheduler {
             .addAction(0, "Done", pending(context, r.id, ACTION_DONE, r.text))
             .addAction(0, "Snooze $SNOOZE_MINUTES min", pending(context, r.id, ACTION_SNOOZE, r.text))
             .build()
-        n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // repeat the alarm sound until dismissed
+        if (!ringing) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // repeat the alarm sound until dismissed
         try {
             context.getSystemService(NotificationManager::class.java).notify(notificationId(r.id), n)
         } catch (e: SecurityException) {
@@ -114,9 +116,10 @@ class ReminderReceiver : BroadcastReceiver() {
             ReminderScheduler.ACTION_FIRE -> {
                 r ?: return
                 val overlay = ReminderOverlayService.canShow(context)
-                AppLog.add("reminder", "fired #$id overlay=$overlay exact=${ReminderScheduler.canScheduleExact(context)}")
-                // Unlocked: pop up over whatever is on screen. Locked (or refused): full-screen notification.
-                if (!(overlay && ReminderOverlayService.start(context, r.id, r.text))) ReminderScheduler.show(context, r)
+                // The service rings in every case. Unlocked: its card pops over the screen. Locked: a full-screen card.
+                val ringing = ReminderOverlayService.start(context, r.id, r.text)
+                AppLog.add("reminder", "fired #$id overlay=$overlay ringing=$ringing exact=${ReminderScheduler.canScheduleExact(context)}")
+                if (!(overlay && ringing)) ReminderScheduler.show(context, r, ringing = ringing)
                 val next = Reminders.nextTrigger(r.at, r.repeat, now)
                 if (next != null) {
                     val n = r.copy(at = next)

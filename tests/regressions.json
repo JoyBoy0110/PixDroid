@@ -1833,5 +1833,23 @@
     "cause": "Only listening had a way to run without a notification.",
     "expect": "With the test switch on and PixDroid as assistant, no PixDroid service notification shows.",
     "selftest": "backend"
+  },
+  {
+    "id": "reminder-text-number-words",
+    "version": "4.11.2",
+    "type": "fix",
+    "title": "A reminder showed only \"Reminder\"",
+    "cause": "The offline parser split the text from the time only for digits followed by to/about/that, and cut at the first \"in\".",
+    "expect": "The reminder keeps its text with number words, with or without \"to\", and \"for 2 minutes\" means in 2 minutes.",
+    "go_test": "TestParseOfflineReminders"
+  },
+  {
+    "id": "reminder-locked-silent",
+    "version": "4.11.2",
+    "type": "fix",
+    "title": "A reminder on a locked phone could be missed",
+    "cause": "Locked reminders relied only on the notification for sound.",
+    "expect": "On a locked phone the reminder rings with the alarm service and shows the full-screen card.",
+    "selftest": "overlay"
   }
 ]
