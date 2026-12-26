@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import io.pixdroid.core.ui.component.ChoiceRow
+import io.pixdroid.core.ui.component.PlainRow
+import io.pixdroid.core.ui.component.SwitchRow
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,20 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import io.pixdroid.core.ui.component.GlassCard
 import io.pixdroid.core.ui.component.PixScreen
-import io.pixdroid.core.ui.component.PixSegmented
 import io.pixdroid.core.ui.component.SettingsGroup
-import io.pixdroid.core.ui.component.SettingsRow
-import androidx.compose.ui.graphics.Color
 import com.composables.icons.lucide.R as LucideR
 import io.pixdroid.core.ui.theme.TextPrimary
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import io.pixdroid.core.ui.theme.TextSecondary
 import io.pixdroid.core.ui.theme.TextTertiary
 import io.pixdroid.wake.VoiceSampleRecorder
@@ -128,7 +124,6 @@ fun PreferencesScreen(
     var ovStyle by remember { mutableStateOf(prefs.overlayStyle) }
     var ovMic by remember { mutableStateOf(prefs.overlayMic) }
     var ovSpeak by remember { mutableStateOf(prefs.overlaySpeak) }
-    var newName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var calendars by remember { mutableStateOf<List<DeviceCalendar>?>(null) }
     var appPicker by remember { mutableStateOf<Pair<String, List<AppChoice>>?>(null) }
@@ -140,8 +135,6 @@ fun PreferencesScreen(
     var modelProgress by remember { mutableIntStateOf(0) }
     var personas by remember { mutableStateOf(prefs.allPersonalities()) }
     var personaId by remember { mutableStateOf(prefs.personalityId) }
-    var newPersonaName by remember { mutableStateOf("") }
-    var newPersonaText by remember { mutableStateOf("") }
     var recordingName by remember { mutableStateOf<String?>(null) }
     var sampleTick by remember { mutableIntStateOf(0) }
 
@@ -201,449 +194,314 @@ fun PreferencesScreen(
         io.pixdroid.BuildConfig.FLAVOR != "embedded" || io.pixdroid.account.isOwner(io.pixdroid.account.UserSpace.of(context).email())
     }
 
-    PixScreen(title = when (section) { "display" -> "Display"; "chat" -> "Chat"; "assistant" -> "Assistant"; "voice" -> "Voice and wake-up"; "features" -> "Features"; "defaults" -> "Defaults and storage"; "accounts" -> "You and accounts"; "permissions" -> "Permissions"; "developer" -> if (developer) "Developer options" else "App updates"; else -> "Preferences" }, onBack = onBack) {
+    var quiet by remember { mutableStateOf(prefs.wakeNoNotification) }
+    var prefix by remember { mutableStateOf(prefs.wakePrefix) }
+    var asking by remember { mutableStateOf<String?>(null) }
+    var mailOn by remember { mutableStateOf(prefs.mailEvents) }
+    var mailResult by remember { mutableStateOf<String?>(null) }
+    var mailBusy by remember { mutableStateOf(false) }
+    val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            mailBusy = true; mailResult = "Reading the picture…"
+            scope.launch { mailResult = io.pixdroid.assistant.MailEvents.fromImage(context, uri); mailBusy = false }
+        }
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            mailBusy = true; mailResult = "Reading the file…"
+            scope.launch { mailResult = io.pixdroid.assistant.MailEvents.fromFile(context, uri); mailBusy = false }
+        }
+    }
+
+    val title = when (section) {
+        "display" -> "Look"; "personality" -> "Personality"; "wake" -> "Wake-up"; "languages" -> "Offline languages"
+        "popup" -> "Pop-up and side key"; "brief" -> "Daily brief"; "reminders" -> "Reminders"; "mail" -> "Email to calendar"
+        "defaults" -> "Calendar, apps and storage"; "accounts" -> "You and accounts"
+        "developer" -> if (developer) "Developer options" else "App updates"
+        else -> "Preferences"
+    }
+
+    PixScreen(title = title, onBack = onBack) {
         message?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodyMedium) }
 
-        if (section == null) {
-            val gold = Color(0xFFFFC04D); val cyan = Color(0xFF4FD6F7); val green = Color(0xFF5FE3A1); val violet = Color(0xFFB09CFF)
-            SettingsGroup {
-                SettingsRow(LucideR.drawable.lucide_ic_sunrise, gold, "Daily brief", "Weather, schedule, alarm and recap in one page") { onOpenBrief() }
-            }
-            SettingsGroup {
-                SettingsRow(LucideR.drawable.lucide_ic_sparkles, cyan, "Assistant", "General and vision models, voice, personality, memory, wake-up") { onOpenSection("assistant") }
-                SettingsRow(LucideR.drawable.lucide_ic_message_circle, cyan, "Chat", "Assistant overlay, replies read aloud, ratings", divider = true) { onOpenSection("chat") }
-                SettingsRow(LucideR.drawable.lucide_ic_palette, cyan, "Display", "Theme, colors, accent and the Pixel character", divider = true) { onOpenSection("display") }
-            }
-            SettingsGroup {
-                SettingsRow(LucideR.drawable.lucide_ic_zap, green, "Features", "Tools, translate, reminders, routines, email to calendar") { onOpenSection("features") }
-                SettingsRow(LucideR.drawable.lucide_ic_folder, green, "Defaults and storage", "Calendar, default apps, storage folder", divider = true) { onOpenSection("defaults") }
-            }
-            SettingsGroup {
-                SettingsRow(LucideR.drawable.lucide_ic_user, violet, "You and accounts", "Your name, Google account, email") { onOpenSection("accounts") }
-                SettingsRow(LucideR.drawable.lucide_ic_shield, violet, "Permissions", "What PixDroid may do, default assistant, assistant button", divider = true) { onOpenSection("permissions") }
-                SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFFC9D6F5), if (developer) "Developer options" else "App updates", if (developer) "Self-test, debug log, app updates" else "Check for a new version", divider = true) { onOpenSection("developer") }
-            }
-        }
-
-        if (section == "display") {
-        DesignCard(prefs)
-        ThemeCard(prefs)
-        CharacterCard(prefs)
-        }
-
-        if (section == "chat") {
-        GlassCard("Assistant overlay") {
-            Text("Look", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            PixSegmented(listOf("chat" to "Chat panel", "character" to "Pixel character"), ovStyle) { ovStyle = it; prefs.overlayStyle = it }
-            Text("Microphone", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            PixSegmented(listOf("auto" to "Auto", "tap" to "Tap to talk", "listen" to "Keep listening"), ovMic) { ovMic = it; prefs.overlayMic = it }
-            Text("Read answers aloud", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            PixSegmented(listOf("voice" to "After I speak", "always" to "Always", "never" to "Never"), ovSpeak) { ovSpeak = it; prefs.overlaySpeak = it }
-            Text(
-                "The chat panel has a text box and shows the whole answer; only the first sentences are read aloud. " +
-                    "Auto means the panel waits for a tap on the mic and the character keeps listening. " +
-                    "You can also open it without the wake word: hold the side key (if Pix is your default assistant) " +
-                    "or add the “Ask Pix” tile to Quick Settings.",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+        when (section) {
+            null -> SettingsHome(
+                prefs, developer, onOpenSection, onOpenBrief, onOpenModels, onOpenVoice, onOpenMemory,
+                onOpenModes, onOpenRatings, onOpenRoutines, onOpenTranslate, onOpenTools, onOpenPermissions,
             )
-        }
 
-        GlassCard("Ratings") {
-            Text("See every answer you rated and build one summary prompt of the bad ones.", color = TextPrimary)
-            Button(onClick = onOpenRatings) { Text("Open ratings") }
-        }
+            "display" -> {
+                DesignCard(prefs)
+                ThemeCard(prefs)
+                CharacterCard(prefs)
+            }
 
-        ReviewCard(onShowReview = onShowReview)
-        }
-
-        if (section == "assistant") {
-        SettingsGroup {
-            SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFF4FD6F7), "AI models", "Chat, writing and pictures") { onOpenModels() }
-            SettingsRow(LucideR.drawable.lucide_ic_volume_2, Color(0xFFFF8FC2), "Voice", "Engine, voice, speed and pitch", divider = true) { onOpenVoice() }
-            SettingsRow(LucideR.drawable.lucide_ic_layers, Color(0xFFFF8FC2), "Assistant modes", "Driving, workout or your own", divider = true) { onOpenModes() }
-            SettingsRow(LucideR.drawable.lucide_ic_brain, Color(0xFFB09CFF), "Memory", "See, edit and export", divider = true) { onOpenMemory() }
-        }
-
-        GlassCard("Personality") {
-            Text("How PixDroid talks to you. Switch any time; it applies to the next message.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            personas.forEach { p ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { personaId = p.id; prefs.personalityId = p.id }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.RadioButton(selected = personaId == p.id, onClick = {
-                        personaId = p.id; prefs.personalityId = p.id
-                    })
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text(p.name, color = TextPrimary)
-                        Text(p.text, color = TextTertiary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            "personality" -> {
+                SettingsGroup {
+                    personas.forEachIndexed { i, p ->
+                        PlainRow(p.name, p.text.take(90), divider = i > 0, onClick = { personaId = p.id; prefs.personalityId = p.id }) {
+                            if (!p.builtIn) TextButton(onClick = {
+                                prefs.customPersonalities = prefs.customPersonalities.filter { it.id != p.id }
+                                personas = prefs.allPersonalities()
+                                if (personaId == p.id) { personaId = personas.first().id; prefs.personalityId = personaId }
+                            }) { Text("Delete") }
+                            androidx.compose.material3.RadioButton(selected = personaId == p.id, onClick = {
+                                personaId = p.id; prefs.personalityId = p.id
+                            })
+                        }
                     }
-                    if (!p.builtIn) TextButton(onClick = {
-                        prefs.customPersonalities = prefs.customPersonalities.filter { it.id != p.id }
-                        personas = prefs.allPersonalities()
-                        if (personaId == p.id) { personaId = personas.first().id; prefs.personalityId = personaId }
-                    }) { Text("Delete") }
+                    PlainRow("Add a personality", "Say how it should behave", onClick = { asking = "persona" })
                 }
+                Note("How Pix talks to you. A change applies from the next message.")
             }
-            OutlinedTextField(
-                value = newPersonaName, onValueChange = { newPersonaName = it }, singleLine = true,
-                label = { Text("New personality name") }, modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = newPersonaText, onValueChange = { newPersonaText = it.take(1200) },
-                label = { Text("How should it behave? (e.g. 'Answer in Hebrew, short and sarcastic')") },
-                modifier = Modifier.fillMaxWidth(), minLines = 2,
-            )
-            Button(enabled = newPersonaName.isNotBlank() && newPersonaText.isNotBlank(), onClick = {
-                val id = "custom_" + System.currentTimeMillis()
-                prefs.customPersonalities = prefs.customPersonalities + Personality(id, newPersonaName.trim(), newPersonaText.trim())
-                personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
-                newPersonaName = ""; newPersonaText = ""
-            }) { Text("Add personality") }
-        }
-        }
 
-        if (section == "assistant") {
-        GlassCard("Wake-up names") {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Listen for my names", color = TextPrimary)
-                Switch(checked = wakeOn, onCheckedChange = { on ->
-                    if (on && !hasMic()) { message = "Grant microphone access first (tap Record on a name)."; return@Switch }
-                    wakeOn = on; prefs.wakeEnabled = on
-                    if (on) WakeWordService.start(context) else WakeWordService.stop(context)
-                })
-            }
-            names.forEach { n ->
-                val count = remember(sampleTick, n) { VoiceSampleRecorder.count(context, n) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("“$n”  ·  $count sample${if (count == 1) "" else "s"}", color = TextPrimary)
-                    Row {
-                        TextButton(enabled = recordingName == null, onClick = {
-                            if (hasMic()) record(n) else { pendingRecord = n; micPermission.launch(Manifest.permission.RECORD_AUDIO) }
-                        }) { Text(if (recordingName == n) "Recording…" else "Record") }
-                        TextButton(onClick = {
-                            names = names - n; prefs.wakeNames = names
-                        }) { Text("Remove") }
+            "wake" -> {
+                SettingsGroup {
+                    SwitchRow(
+                        "Listen for my names",
+                        names.firstOrNull()?.let { "Say “${"${prefix.trim()} $it".trim()}”" } ?: "Add a name first",
+                        wakeOn, divider = false,
+                    ) { on ->
+                        if (on && !hasMic()) message = "Grant microphone access first (tap Record on a name)."
+                        else {
+                            wakeOn = on; prefs.wakeEnabled = on
+                            if (on) WakeWordService.start(context) else WakeWordService.stop(context)
+                        }
                     }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = newName, onValueChange = { newName = it }, singleLine = true,
-                    label = { Text("Add a name (any language)") }, modifier = Modifier.weight(1f),
-                )
-                Button(enabled = newName.isNotBlank(), onClick = {
-                    names = (names + newName.trim()).distinct(); prefs.wakeNames = names; newName = ""
-                }) { Text("Add") }
-            }
-            var prefix by remember { mutableStateOf(prefs.wakePrefix) }
-            OutlinedTextField(
-                value = prefix, onValueChange = { prefix = it.take(20); prefs.wakePrefix = prefix }, singleLine = true,
-                label = { Text("Phrase before the name (e.g. Hey)") }, modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text(if (prefix.isBlank()) "Say just the name." else "Say: “${prefix.trim()} ${names.firstOrNull() ?: "name"}”") },
-            )
-            Text("Listen for the wake word", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            PixSegmented(listOf("always" to "Always", "screen" to "Only while the screen is on"), wakeWhen) { wakeWhen = it; prefs.wakeWhen = it }
-            Text("Engine", color = TextSecondary, style = MaterialTheme.typography.labelLarge)
-            PixSegmented(listOf("auto" to "Auto", "offline" to "Offline"), engine) { engine = it; prefs.wakeEngine = it }
-            Text(
-                "Both use the silent offline model for your language (downloaded automatically, below). Hebrew and other " +
-                    "unsupported names have to use the phone's speech recognizer, which can open the microphone repeatedly.",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
-            )
-            var quiet by remember { mutableStateOf(prefs.wakeNoNotification) }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Run without notifications (test)", color = TextPrimary, modifier = Modifier.weight(1f))
-                Switch(checked = quiet, onCheckedChange = { on ->
-                    quiet = on; prefs.wakeNoNotification = on
-                    io.pixdroid.backend.api.BackendNotificationPrefs.setWithoutNotification(context, on)
-                    if (wakeOn) { WakeWordService.stop(context); WakeWordService.start(context) }
-                })
-            }
-            // Say so when the switch can't do anything, instead of leaving the notification there silently.
-            if (quiet && !WakeWordService.withoutNotification(context)) {
-                Text(
-                    "Not working yet: PixDroid isn't running as the digital assistant. Choose another assistant, " +
-                        "then PixDroid again (Permissions, default assistant).",
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Text(
-                "Works only while PixDroid is the phone's digital assistant; otherwise the notifications stay. " +
-                    "To test: lock the screen, wait a while, say the name. If nothing answers, switch this off.",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
-            )
-            TextButton(onClick = {
-                WakeWordService.createListeningChannel(context)
-                openChannelSettings(context, WakeWordService.CHANNEL)
-            }) { Text("Hide the listening notification") }
-            TextButton(onClick = { openChannelSettings(context, "pixdroid_gateway_quiet") }) { Text("Hide the background service notification") }
-        }
-
-        GlassCard("Offline languages") {
-            Text(
-                "Download a language to recognize wake-up names fully on-device. The selected one is used for " +
-                    "wake-up listening. Hebrew isn't available offline from this engine; for Hebrew, install the " +
-                    "Hebrew pack in the Google app (Settings → Voice → Offline speech recognition).",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall,
-            )
-            VoskModelManager.LANGUAGES.forEach { lang ->
-                val installed = installedLangs.contains(lang.code)
-                val busy = downloading == lang.code
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        "${lang.label}  ·  ${lang.sizeMb} MB" +
-                            (if (busy) "  ·  $modelProgress%" else "") +
-                            (if (installed && wakeLang == lang.code) "  ·  in use" else ""),
-                        color = TextPrimary, modifier = Modifier.weight(1f),
-                    )
-                    if (installed) {
-                        if (wakeLang != lang.code) TextButton(onClick = {
-                            wakeLang = lang.code; prefs.wakeLanguage = lang.code
-                        }) { Text("Use") }
-                        TextButton(onClick = {
-                            VoskModelManager.delete(context, lang.code)
-                            installedLangs = installedLangs - lang.code
-                        }) { Text("Delete") }
-                    } else {
-                        TextButton(enabled = downloading == null, onClick = {
-                            downloading = lang.code; modelProgress = 0
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) {
-                                    VoskModelManager.download(context, lang.code) { p -> modelProgress = p }
-                                }
-                                downloading = null
-                                if (ok) {
-                                    installedLangs = installedLangs + lang.code
-                                    if (installedLangs.size == 1) { wakeLang = lang.code; prefs.wakeLanguage = lang.code }
-                                } else {
-                                    message = "Download failed. Check your connection and try again."
-                                }
+                SettingsGroup("Names") {
+                    names.forEachIndexed { i, n ->
+                        val count = remember(sampleTick, n) { VoiceSampleRecorder.count(context, n) }
+                        PlainRow(n, "$count voice sample${if (count == 1) "" else "s"}", divider = i > 0) {
+                            TextButton(enabled = recordingName == null, onClick = {
+                                if (hasMic()) record(n) else { pendingRecord = n; micPermission.launch(Manifest.permission.RECORD_AUDIO) }
+                            }) { Text(if (recordingName == n) "Recording…" else "Record") }
+                            IconButton(onClick = { names = names - n; prefs.wakeNames = names }) {
+                                Icon(painterResource(LucideR.drawable.lucide_ic_x), contentDescription = "Remove $n", tint = TextSecondary)
                             }
-                        }) { Text(if (busy) "Downloading…" else "Download") }
+                        }
                     }
+                    PlainRow("Add a name", "Any language", divider = names.isNotEmpty(), onClick = { asking = "name" })
+                    PlainRow("Phrase before the name", prefix.ifBlank { "None, say just the name" }, onClick = { asking = "prefix" })
                 }
-            }
-        }
-        }
-
-        if (section == "features") {
-        BriefCard(prefs)
-        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_wrench, Color(0xFF5FE3A1), "Tools", "Turn abilities on or off") { onOpenTools() } }
-
-        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_message_circle, Color(0xFF5FE3A1), "Translate", "Speak or paste, both directions") { onOpenTranslate() } }
-
-        GlassCard("Reminders") {
-            var items by remember { mutableStateOf(io.pixdroid.reminders.Reminders.all(context)) }
-            Text("Say “remind me to call mom at 5”, “remind me in 20 minutes to take the food out” or “remind me every Friday at 4 to send the report”. A notification appears at the time, with Done and Snooze.", color = TextPrimary)
-            if (items.isEmpty()) Text("No reminders waiting.", color = TextSecondary)
-            items.forEach { r ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(io.pixdroid.reminders.Reminders.describe(r), color = TextPrimary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = {
-                        io.pixdroid.reminders.ReminderScheduler.cancel(context, r.id)
-                        io.pixdroid.reminders.Reminders.remove(context, r.id)
-                        items = io.pixdroid.reminders.Reminders.all(context)
-                    }) { Text("Delete") }
-                }
-            }
-            if (!io.pixdroid.reminders.ReminderScheduler.canScheduleExact(context)) {
-                Text("Android only lets PixDroid fire reminders at an approximate time until you allow “Alarms & reminders”.", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
-                if (android.os.Build.VERSION.SDK_INT >= 31) Button(onClick = {
-                    context.startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + context.packageName))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                SettingsGroup("When and how") {
+                    ChoiceRow("Listen", listOf("always" to "Always", "screen" to "While screen is on"), wakeWhen, divider = false) { wakeWhen = it; prefs.wakeWhen = it }
+                    ChoiceRow("Engine", listOf("auto" to "Auto", "offline" to "Offline"), engine) { engine = it; prefs.wakeEngine = it }
+                    PlainRow(
+                        "Offline languages",
+                        VoskModelManager.LANGUAGES.firstOrNull { it.code == wakeLang && it.code in installedLangs }?.let { "${it.label} in use" } ?: "None downloaded",
+                        onClick = { onOpenSection("languages") },
                     )
-                }) { Text("Allow exact time") }
-            }
-        }
-
-        ReminderAlertCard(prefs)
-
-        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_layers, Color(0xFF5FE3A1), "Routines", "Saved steps by phrase or time") { onOpenRoutines() } }
-
-        GlassCard("Email to calendar") {
-            var mailOn by remember { mutableStateOf(prefs.mailEvents) }
-            Text(
-                "When a mail notification arrives, PixDroid opens the whole mail (text, attached documents and pictures) from the mail account you saved under You and accounts, and adds any ticket, booking, appointment or invitation to your calendar. " +
-                    "Without a saved account it only reads the notification text. Needs notification access and calendar permission. Mail content is sent to your AI model (pictures need a vision model).",
-                color = TextPrimary
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Switch(checked = mailOn, onCheckedChange = { mailOn = it; prefs.mailEvents = it })
-                Text(if (mailOn) "On" else "Off", color = TextPrimary)
-            }
-            var mailResult by remember { mutableStateOf<String?>(null) }
-            var mailBusy by remember { mutableStateOf(false) }
-            val mailScope = rememberCoroutineScope()
-            OutlinedButton(enabled = !mailBusy, onClick = {
-                mailBusy = true; mailResult = null
-                mailScope.launch {
-                    mailResult = io.pixdroid.assistant.MailEvents.test(context)
-                    mailBusy = false
                 }
-            }) { Text(if (mailBusy) "Testing..." else "Test with a sample email") }
-            val pickPicture = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-                if (uri != null) {
-                    mailBusy = true; mailResult = "Reading the picture…"
-                    mailScope.launch {
-                        mailResult = io.pixdroid.assistant.MailEvents.fromImage(context, uri)
-                        mailBusy = false
+                Note("Names the offline engine can't hear, Hebrew ones included, use the phone's speech recognizer, which can open the microphone repeatedly.")
+                SettingsGroup("Notifications") {
+                    SwitchRow("Run without notifications (test)", "Needs PixDroid as the digital assistant", quiet, divider = false) { on ->
+                        quiet = on; prefs.wakeNoNotification = on
+                        io.pixdroid.backend.api.BackendNotificationPrefs.setWithoutNotification(context, on)
+                        if (wakeOn) { WakeWordService.stop(context); WakeWordService.start(context) }
                     }
+                    PlainRow("Hide the listening notification", "Opens Android settings", onClick = {
+                        WakeWordService.createListeningChannel(context)
+                        openChannelSettings(context, WakeWordService.CHANNEL)
+                    })
+                    PlainRow("Hide the background service notification", "Opens Android settings", onClick = {
+                        openChannelSettings(context, "pixdroid_gateway_quiet")
+                    })
                 }
-            }
-            OutlinedButton(enabled = !mailBusy, onClick = {
-                mailBusy = true; mailResult = "Checking your mailbox…"
-                mailScope.launch {
-                    mailResult = io.pixdroid.assistant.MailEvents.scanMailbox(context) ?: "Add your mail account first (You and accounts > Email)."
-                    mailBusy = false
-                }
-            }) { Text("Check my mailbox now") }
-            OutlinedButton(enabled = !mailBusy, onClick = { pickPicture.launch("image/*") }) { Text("Read a picture (ticket, screenshot)") }
-            val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-                if (uri != null) {
-                    mailBusy = true; mailResult = "Reading the file…"
-                    mailScope.launch {
-                        mailResult = io.pixdroid.assistant.MailEvents.fromFile(context, uri)
-                        mailBusy = false
-                    }
-                }
-            }
-            OutlinedButton(enabled = !mailBusy, onClick = { pickFile.launch("*/*") }) { Text("Read a file (PDF, Word, text, invite)") }
-            mailResult?.let { Text(it, color = TextTertiary, style = MaterialTheme.typography.bodySmall) }
-            Text(
-                "You can also share any picture or file (PDF, Word, text, calendar invite) to PixDroid: it reads the event in it and adds it to your calendar. Ask the assistant to go through your mail and it can open full emails and their attachments too. It needs a model that can see images (set a vision model in Assistant > Models if yours cannot).",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                "The test pretends an email says \"a meeting with me tomorrow at 5 pm\" and adds it to your calendar. " +
-                    "Also see Self-test > mail_events for notification access and permissions.",
-                color = TextTertiary, style = MaterialTheme.typography.bodySmall
-            )
-        }
-        }
-
-        if (section == "defaults") {
-        GlassCard("Calendar") {
-            Text(
-                calName?.let { "Events are saved to: $it" } ?: "No default: I'll ask which calendar each time.",
-                color = TextPrimary,
-            )
-            Text("Tell me another calendar in chat and I'll use it just for that event.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
-                        == PackageManager.PERMISSION_GRANTED) loadCalendars()
-                    else calPermission.launch(Manifest.permission.READ_CALENDAR)
-                }) { Text("Choose") }
-                if (calName != null) OutlinedButton(onClick = {
-                    prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
-                }) { Text("Clear") }
-            }
-            OutlinedButton(onClick = {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
-                    == PackageManager.PERMISSION_GRANTED) allowList = PixPrefs.calendars(context)
-                else allowPermission.launch(Manifest.permission.READ_CALENDAR)
-            }) { Text("Calendars PixDroid can use") }
-        }
-
-        GlassCard("Default apps") {
-            @Composable
-            fun row(label: String, pkg: String?, probe: Intent, set: (String?) -> Unit) {
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        appPicker = label to candidates(context, probe)
-                    }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(label, color = TextPrimary)
+                // Say so when the switch can't do anything, instead of leaving the notification there silently.
+                if (quiet && !WakeWordService.withoutNotification(context)) {
                     Text(
-                        pkg?.let { p -> runCatching {
-                            context.packageManager.getApplicationLabel(
-                                context.packageManager.getApplicationInfo(p, 0)).toString()
-                        }.getOrDefault(p) } ?: if (label == "Notes") "PixDroid's own notes" else "System default",
-                        color = TextSecondary,
+                        "Not working yet: PixDroid isn't running as the digital assistant. Choose another assistant, " +
+                            "then PixDroid again (Pop-up and side key, side key).",
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                if (quiet) Note("To test: lock the screen, wait a while, say the name. If nothing answers, switch it off.")
             }
-            row("Alarms & timers", alarmPkg, Intent(AlarmClock.ACTION_SHOW_ALARMS)) { alarmPkg = it }
-            row("Navigation & maps", navPkg, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=cafe"))) { navPkg = it }
-            row("Music", musicPkg, Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) { musicPkg = it }
-            row("Notes", notesPkg, Intent(Intent.ACTION_SEND).setType("text/plain")) { notesPkg = it }
-        }
 
-        GlassCard("Storage folder") {
-            Text(folder, color = TextPrimary)
-            Text("Wake-up voice samples and memory exports are saved here. With Google Drive chosen under You and accounts, samples move to Drive.", color = TextTertiary,
-                style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }
-                if (prefs.storageTreeUri != null) OutlinedButton(onClick = {
-                    prefs.storageTreeUri = null; folder = PixStorage.describe(context)
-                }) { Text("Reset") }
-            }
-        }
-        }
-
-        if (section == "accounts") {
-            if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard() else AccountCard()
-            var otherMail by remember { mutableStateOf(false) }
-            if (otherMail) EmailCard() else TextButton(onClick = { otherMail = true }) { Text("Use a mail address that isn't Google") }
-        }
-
-        if (section == "permissions") {
-        GlassCard("Permissions and setup") {
-            Text("Check what PixDroid is allowed to do, set it as the default assistant and turn on all abilities in one place.", color = TextPrimary)
-            Button(onClick = onOpenPermissions) { Text("Open setup") }
-        }
-
-        GlassCard("Assistant button") {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            Text(
-                "Make PixDroid your phone's assistant so a side-button long press or a swipe from the corner opens it. " +
-                    "Pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.",
-                color = TextPrimary
-            )
-            Button(onClick = {
-                runCatching {
-                    ctx.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            "languages" -> {
+                SettingsGroup {
+                    VoskModelManager.LANGUAGES.forEachIndexed { i, lang ->
+                        val installed = lang.code in installedLangs
+                        val busy = downloading == lang.code
+                        PlainRow(
+                            lang.label,
+                            "${lang.sizeMb} MB" + (if (busy) ", $modelProgress%" else "") + (if (installed && wakeLang == lang.code) ", in use" else ""),
+                            divider = i > 0,
+                        ) {
+                            if (installed) {
+                                if (wakeLang != lang.code) TextButton(onClick = { wakeLang = lang.code; prefs.wakeLanguage = lang.code }) { Text("Use") }
+                                TextButton(onClick = {
+                                    VoskModelManager.delete(context, lang.code)
+                                    installedLangs = installedLangs - lang.code
+                                }) { Text("Delete") }
+                            } else {
+                                TextButton(enabled = downloading == null, onClick = {
+                                    downloading = lang.code; modelProgress = 0
+                                    scope.launch {
+                                        val ok = withContext(Dispatchers.IO) { VoskModelManager.download(context, lang.code) { p -> modelProgress = p } }
+                                        downloading = null
+                                        if (ok) {
+                                            installedLangs = installedLangs + lang.code
+                                            if (installedLangs.size == 1) { wakeLang = lang.code; prefs.wakeLanguage = lang.code }
+                                        } else message = "Download failed. Check your connection and try again."
+                                    }
+                                }) { Text(if (busy) "Downloading…" else "Download") }
+                            }
+                        }
+                    }
                 }
-            }) { Text("Open assistant settings") }
-        }
-        }
+                Note("Downloaded languages recognize wake-up names on the phone. Hebrew isn't available from this engine; install the Hebrew pack in the Google app (Settings → Voice → Offline speech recognition).")
+            }
 
-        if (section == "developer") {
-        UpdateCard()
+            "popup" -> {
+                SettingsGroup("Look") {
+                    ChoiceRow("When Pix opens", listOf("chat" to "Chat panel", "character" to "Pixel character"), ovStyle, divider = false) { ovStyle = it; prefs.overlayStyle = it }
+                }
+                SettingsGroup("Talking") {
+                    ChoiceRow("Microphone", listOf("auto" to "Auto", "tap" to "Tap", "listen" to "Keep listening"), ovMic, divider = false) { ovMic = it; prefs.overlayMic = it }
+                    ChoiceRow("Read answers aloud", listOf("voice" to "After I speak", "always" to "Always", "never" to "Never"), ovSpeak) { ovSpeak = it; prefs.overlaySpeak = it }
+                }
+                Note("The chat panel has a text box and shows the whole answer. Auto means the panel waits for a tap on the mic and the character keeps listening.")
+                SettingsGroup("Ways to open it") {
+                    val isAssistant = remember { setupItems().first { it.id == "assistant" }.granted(context) }
+                    PlainRow("Side key", if (isAssistant) "PixDroid is your default assistant" else "Open assistant settings", divider = false, onClick = {
+                        runCatching {
+                            context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    })
+                    PlainRow("Quick Settings tile", "Add “Ask Pix” in the Quick Settings editor")
+                    PlainRow("Wake-up words", if (wakeOn) "On" else "Off", onClick = { onOpenSection("wake") })
+                }
+                Note("For the side key, pick PixDroid under Default digital assistant app. On Samsung you can also set Side key → Press and hold → Open app.")
+            }
 
-        if (developer) {
-        GlassCard("Daily brief pop-up") {
-            Text("Shows the brief over the screen right now, the way it appears once a day. This test does not use up today's pop-up.", color = TextPrimary)
-            Button(onClick = { io.pixdroid.brief.BriefPopup.show(context, force = true) }) { Text("Test daily brief overlay") }
-        }
+            "brief" -> {
+                Button(onClick = onOpenBrief, modifier = Modifier.fillMaxWidth()) { Text("Open today’s brief") }
+                BriefCard(prefs)
+                ReviewCard(onShowReview = onShowReview)
+            }
 
-        SettingsGroup { SettingsRow(LucideR.drawable.lucide_ic_cpu, Color(0xFFC9D6F5), "Gateway connection", "Backend address and key") { onOpenAppSettings() } }
+            "reminders" -> {
+                var items by remember { mutableStateOf(io.pixdroid.reminders.Reminders.all(context)) }
+                SettingsGroup("Waiting") {
+                    if (items.isEmpty()) PlainRow("No reminders waiting", "Say “remind me to call mom at 5”", divider = false)
+                    items.forEachIndexed { i, r ->
+                        PlainRow(io.pixdroid.reminders.Reminders.describe(r), divider = i > 0) {
+                            TextButton(onClick = {
+                                io.pixdroid.reminders.ReminderScheduler.cancel(context, r.id)
+                                io.pixdroid.reminders.Reminders.remove(context, r.id)
+                                items = io.pixdroid.reminders.Reminders.all(context)
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (android.os.Build.VERSION.SDK_INT >= 31 && !io.pixdroid.reminders.ReminderScheduler.canScheduleExact(context)) {
+                        PlainRow("Allow exact time", "Until then reminders fire at an approximate time", onClick = {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        })
+                    }
+                }
+                ReminderAlertCard(prefs)
+            }
 
-        GlassCard("Debug") {
-            Text("Something not working? See what the assistant was offered, what it called and what failed, then copy or share it.", color = TextPrimary)
-            Button(onClick = { DebugNav.startTab = "selftest"; onOpenDebug() }) { Text("Run self-test") }
-            OutlinedButton(onClick = onOpenDebug) { Text("Open debug (logs)") }
-        }
-        }
-        }
+            "mail" -> {
+                SettingsGroup {
+                    SwitchRow("Add events from new mail", "Tickets, bookings, appointments and invitations", mailOn, divider = false) { mailOn = it; prefs.mailEvents = it }
+                }
+                SettingsGroup("Try it") {
+                    PlainRow("Test with a sample email", "Adds “a meeting tomorrow at 5 pm”", divider = false, onClick = {
+                        if (!mailBusy) { mailBusy = true; mailResult = "Testing…"; scope.launch { mailResult = io.pixdroid.assistant.MailEvents.test(context); mailBusy = false } }
+                    })
+                    PlainRow("Check my mailbox now", "Needs a saved mail account", onClick = {
+                        if (!mailBusy) {
+                            mailBusy = true; mailResult = "Checking your mailbox…"
+                            scope.launch {
+                                mailResult = io.pixdroid.assistant.MailEvents.scanMailbox(context) ?: "Add your mail account first (You and accounts)."
+                                mailBusy = false
+                            }
+                        }
+                    })
+                    PlainRow("Read a picture", "Ticket or screenshot", onClick = { if (!mailBusy) pickPicture.launch("image/*") })
+                    PlainRow("Read a file", "PDF, Word, text or invite", onClick = { if (!mailBusy) pickFile.launch("*/*") })
+                }
+                mailResult?.let { Text(it, color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
+                Note("With a mail account saved under You and accounts, Pix reads the whole mail and its attachments; without one, only the notification text. Needs notification access and calendar permission. Mail content is sent to your AI model, and pictures need a vision model. You can also share a picture or file to PixDroid.")
+            }
 
+            "defaults" -> {
+                SettingsGroup("Calendar") {
+                    PlainRow("Default calendar", calName ?: "I'll ask which one each time", divider = false, onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
+                            == PackageManager.PERMISSION_GRANTED) loadCalendars()
+                        else calPermission.launch(Manifest.permission.READ_CALENDAR)
+                    })
+                    if (calName != null) PlainRow("Ask me each time", "Clears the default", onClick = {
+                        prefs.defaultCalendarId = null; prefs.defaultCalendarName = null; calName = null
+                    })
+                    PlainRow("Calendars PixDroid can use", if (blockedCals.isEmpty()) "All" else "${blockedCals.size} left out", onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
+                            == PackageManager.PERMISSION_GRANTED) allowList = PixPrefs.calendars(context)
+                        else allowPermission.launch(Manifest.permission.READ_CALENDAR)
+                    })
+                }
+                SettingsGroup("Default apps") {
+                    @Composable
+                    fun row(label: String, pkg: String?, probe: Intent, divider: Boolean = true) {
+                        val app = pkg?.let { p ->
+                            runCatching {
+                                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(p, 0)).toString()
+                            }.getOrDefault(p)
+                        } ?: if (label == "Notes") "PixDroid's own notes" else "System default"
+                        PlainRow(label, app, divider, onClick = { appPicker = label to candidates(context, probe) })
+                    }
+                    row("Alarms & timers", alarmPkg, Intent(AlarmClock.ACTION_SHOW_ALARMS), divider = false)
+                    row("Navigation & maps", navPkg, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=cafe")))
+                    row("Music", musicPkg, Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH))
+                    row("Notes", notesPkg, Intent(Intent.ACTION_SEND).setType("text/plain"))
+                }
+                SettingsGroup("Storage") {
+                    PlainRow("Storage folder", folder, divider = false, onClick = { folderPicker.launch(null) })
+                    if (prefs.storageTreeUri != null) PlainRow("Use the default folder", onClick = {
+                        prefs.storageTreeUri = null; folder = PixStorage.describe(context)
+                    })
+                }
+                Note("Wake-up voice samples and memory exports are saved in the folder. With Google Drive chosen under You and accounts, samples move to Drive.")
+            }
+
+            "accounts" -> {
+                if (io.pixdroid.BuildConfig.FLAVOR == "embedded") GoogleCard() else AccountCard()
+                var otherMail by remember { mutableStateOf(false) }
+                if (otherMail) EmailCard() else TextButton(onClick = { otherMail = true }) { Text("Use a mail address that isn't Google") }
+            }
+
+            "developer" -> {
+                UpdateCard()
+                if (developer) SettingsGroup {
+                    PlainRow("Gateway connection", "Backend address and key", divider = false, onClick = onOpenAppSettings)
+                    PlainRow("Run self-test", "Checks what works on this phone", onClick = { DebugNav.startTab = "selftest"; onOpenDebug() })
+                    PlainRow("Debug logs", "What was offered, called and failed", onClick = onOpenDebug)
+                }
+            }
+        }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    when (asking) {
+        "persona" -> TextDialog("New personality", "Name", second = "How should it behave?", onDismiss = { asking = null }) { name, text ->
+            val id = "custom_" + System.currentTimeMillis()
+            prefs.customPersonalities = prefs.customPersonalities + Personality(id, name, text)
+            personas = prefs.allPersonalities(); personaId = id; prefs.personalityId = id
+        }
+        "name" -> TextDialog("Add a name", "Name, in any language", onDismiss = { asking = null }) { name, _ ->
+            names = (names + name).distinct(); prefs.wakeNames = names
+        }
+        "prefix" -> TextDialog("Phrase before the name", "For example Hey", initial = prefix, allowBlank = true, max = 20, onDismiss = { asking = null }) { value, _ ->
+            prefix = value; prefs.wakePrefix = value
+        }
     }
 
     calendars?.takeIf { it.isNotEmpty() }?.let { list ->
@@ -723,6 +581,12 @@ fun PreferencesScreen(
             confirmButton = { TextButton(onClick = { appPicker = null }) { Text("Cancel") } },
         )
     }
+}
+
+/** One or two quiet lines under a group. */
+@Composable
+private fun Note(text: String) {
+    Text(text, color = TextTertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp))
 }
 
 /** Only Android's own settings may switch a running service's notification off. */

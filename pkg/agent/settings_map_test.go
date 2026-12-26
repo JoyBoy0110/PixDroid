@@ -14,10 +14,10 @@ func TestSettingReply(t *testing.T) {
 	for q, want := range map[string]string{
 		"where is the setting for hide backend notifications": "Hide the background service notification",
 		"Where do I hide the listening notification?":         "Hide the listening notification",
-		"how do I change the voice":                           "Assistant > Voice",
+		"how do I change the voice":                           "Preferences > Voice",
 		"where can I turn off the daily brief pop-up":         "Pop-up when I unlock my phone",
 		"how do I change the accent colour?":                  "Accent colour",
-		"איפה ההגדרה של מצב כהה":                              "Display > Theme",
+		"איפה ההגדרה של מצב כהה":                              "Look > Theme",
 		"איך מסתירים את התראת הרקע":                           "Hide the background service notification",
 	} {
 		got, ok := settingReply(q)

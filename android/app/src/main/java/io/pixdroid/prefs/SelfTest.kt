@@ -91,8 +91,8 @@ object SelfTest {
                 !soundOk -> "the chosen reminder song can no longer be opened (the default alarm sound will play)"
                 else -> "pop-up allowed, lock-screen alert allowed, sound OK (${PixPrefs.from(context).reminderStyle})"
             },
-            if (overlayOk && !fullScreen) "Preferences > Features > Reminder alert > Allow full-screen alerts"
-            else "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Features > Reminder alert > Test the alert"
+            if (overlayOk && !fullScreen) "Preferences > Reminders > Reminder alert > Allow full-screen alerts"
+            else "Settings > Apps > PixDroid > Display over other apps / Notifications > Reminders (alarm); then Preferences > Reminders > Reminder alert > Test the alert"
         )
 
         val mailOn = PixPrefs.from(context).mailEvents
@@ -106,7 +106,7 @@ object SelfTest {
                 !calWrite -> "calendar write permission is missing"
                 else -> "on; notification access and calendar permission OK (the mail app must show the message text in its notification)"
             },
-            "Preferences > Features > Email to calendar (switch On, then Test); Settings > Notifications > Device & app notifications > PixDroid"
+            "Preferences > Email to calendar (switch On, then Test); Settings > Notifications > Device & app notifications > PixDroid"
         )
 
         val lang = PixPrefs.from(context).wakeLanguage
@@ -120,7 +120,7 @@ object SelfTest {
         // A SecurityException is Samsung refusing other apps, which nothing on the phone can change: not a failure.
         out += Check(
             "mode_detection", !samsung.startsWith("cannot") || "SecurityException" in samsung, "Samsung: $samsung",
-            "Use a manual routine or the other conditions in Preferences > Assistant > Assistant modes"
+            "Use a manual routine or the other conditions in Preferences > Assistant modes"
         )
 
         val shortcuts = context.getSystemService(android.content.pm.ShortcutManager::class.java)

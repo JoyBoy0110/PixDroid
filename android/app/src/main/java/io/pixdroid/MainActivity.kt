@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
                     composable(NavRoutes.BRIEF) {
                         io.pixdroid.brief.BriefScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenSettings = { navController.navigate("preferences/features") },
+                            onOpenSettings = { navController.navigate("preferences/brief") },
                         )
                     }
                     composable(NavRoutes.TRANSLATE) {
@@ -202,6 +202,8 @@ class MainActivity : ComponentActivity() {
                         PreferencesScreen(
                             onBack = { navController.popBackStack() },
                             section = entry.arguments?.getString("section"),
+                            onOpenSection = { navController.navigate("preferences/$it") },
+                            onOpenBrief = { navController.navigate(NavRoutes.BRIEF) },
                             onOpenMemory = { navController.navigate(NavRoutes.MEMORY) },
                             onOpenRatings = { navController.navigate(NavRoutes.RATINGS) },
                             onOpenTranslate = { navController.navigate(NavRoutes.TRANSLATE) },

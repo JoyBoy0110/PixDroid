@@ -28,6 +28,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -291,5 +295,52 @@ fun PixSegmented(options: List<Pair<String, String>>, selected: String, onSelect
                 icon = {},
             ) { Text(label, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2) }
         }
+    }
+}
+
+/** A settings line without an icon: title, one quiet line, and whatever sits at the end. */
+@Composable
+fun PlainRow(
+    title: String,
+    subtitle: String? = null,
+    divider: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    end: @Composable () -> Unit = {
+        if (onClick != null) Icon(painterResource(LucideR.drawable.lucide_ic_chevron_right), contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+    },
+) {
+    if (divider) HorizontalDivider(Modifier.padding(start = 18.dp), color = LocalPixPalette.current.line)
+    Row(
+        modifier.fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+            .heightIn(min = 60.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            if (!subtitle.isNullOrEmpty()) Text(subtitle, color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        end()
+    }
+}
+
+/** A settings line with a switch; the whole line toggles it. */
+@Composable
+fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean, divider: Boolean = true, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    PlainRow(
+        title, subtitle, divider,
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        end = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+    )
+}
+
+/** A one-of-a-few choice inside a settings group. */
+@Composable
+fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, divider: Boolean = true, onSelect: (String) -> Unit) {
+    if (divider) HorizontalDivider(Modifier.padding(start = 18.dp), color = LocalPixPalette.current.line)
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
+        PixSegmented(options, selected, onSelect)
     }
 }
