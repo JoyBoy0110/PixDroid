@@ -414,6 +414,9 @@ PixDroid started as a fork of [ClawDroid](https://github.com/KarakuriAgent/clawd
 - **Tidier "You and accounts"**: your name, Google sign-in, one Gmail switch, one Drive switch and where chats are saved are in one card. The "Connected accounts" list is gone.
 - **Faster mail**: the inbox list is read in one request instead of one per email.
 
+### 4.11.1
+- **No background notification either.** With "Run without notifications (test)" on, the plain "PixDroid" notification goes too.
+
 ### 4.11.0
 - **"Close yourself" works offline.** The phone closes the assistant itself, with no model call.
 - **Ask where a setting is** ("where do I hide the background notification?") and get the exact screen, offline.

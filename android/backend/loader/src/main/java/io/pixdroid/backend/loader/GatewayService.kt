@@ -44,11 +44,7 @@ class GatewayService : LifecycleService() {
                 }
             }
             else -> {
-                startForeground(
-                    NOTIFICATION_ID,
-                    buildNotification(running = true),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                )
+                updateNotification(running = true)
                 serviceScope.launch { processManager.start() }
             }
         }
@@ -62,9 +58,14 @@ class GatewayService : LifecycleService() {
         super.onDestroy()
     }
 
+    @android.annotation.SuppressLint("InlinedApi")
     private fun updateNotification(running: Boolean) {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification(running))
+        // Always go foreground first: a startForegroundService caller requires it. Without a notification
+        // we leave again at once, before Android has shown anything.
+        runCatching {
+            startForeground(NOTIFICATION_ID, buildNotification(running), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        }
+        if (io.pixdroid.backend.api.BackendNotificationPrefs.withoutNotification(this)) stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private fun buildNotification(running: Boolean): Notification {

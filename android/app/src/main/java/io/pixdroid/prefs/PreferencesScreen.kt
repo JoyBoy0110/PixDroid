@@ -358,9 +358,10 @@ fun PreferencesScreen(
             var quiet by remember { mutableStateOf(prefs.wakeNoNotification) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Listen without a notification (test)", color = TextPrimary, modifier = Modifier.weight(1f))
+                Text("Run without notifications (test)", color = TextPrimary, modifier = Modifier.weight(1f))
                 Switch(checked = quiet, onCheckedChange = { on ->
                     quiet = on; prefs.wakeNoNotification = on
+                    io.pixdroid.backend.api.BackendNotificationPrefs.setWithoutNotification(context, on)
                     if (wakeOn) { WakeWordService.stop(context); WakeWordService.start(context) }
                 })
             }
@@ -373,7 +374,7 @@ fun PreferencesScreen(
                 )
             }
             Text(
-                "Works only while PixDroid is the phone's digital assistant; otherwise the notification stays. " +
+                "Works only while PixDroid is the phone's digital assistant; otherwise the notifications stay. " +
                     "To test: lock the screen, wait a while, say the name. If nothing answers, switch this off.",
                 color = TextTertiary, style = MaterialTheme.typography.bodySmall,
             )

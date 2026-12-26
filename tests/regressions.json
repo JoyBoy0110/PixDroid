@@ -1824,5 +1824,14 @@
     "cause": "Wake-up recordings stayed on the phone with Drive chosen, and switching back left the Drive copy behind.",
     "expect": "With Drive chosen recordings upload and leave the phone; choosing This phone brings everything back, then deletes it from Drive.",
     "selftest": "drive_sync"
+  },
+  {
+    "id": "backend-notification-stays",
+    "version": "4.11.1",
+    "type": "fix",
+    "title": "The background service notification stayed",
+    "cause": "Only listening had a way to run without a notification.",
+    "expect": "With the test switch on and PixDroid as assistant, no PixDroid service notification shows.",
+    "selftest": "backend"
   }
 ]

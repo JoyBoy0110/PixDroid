@@ -72,6 +72,7 @@ class PixDroidApp : Application() {
         val wsClient: WebSocketClient = koin.get()
         val configApiClient: ConfigApiClient = koin.get()
         val scope: CoroutineScope = koin.get()
+        io.pixdroid.backend.api.BackendNotificationPrefs.setWithoutNotification(this, io.pixdroid.prefs.PixPrefs.from(this).wakeNoNotification)
         scope.launch { backendLifecycle.start() }
         // Wake-up stays on across reboots and updates: the microphone may only start while the app is visible.
         scope.launch {

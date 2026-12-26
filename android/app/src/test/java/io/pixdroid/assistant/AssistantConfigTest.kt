@@ -15,4 +15,11 @@ class AssistantConfigTest {
             assertTrue(name != null && "android:name=\"$name\"" in manifest, "$attr is missing or not declared")
         }
     }
+
+    // The background service looks the assistant up by name; a rename would bring its notification back.
+    @Test
+    fun `the background service asks for the declared assistant`() {
+        val name = io.pixdroid.backend.api.BackendNotificationPrefs.ASSISTANT_SERVICE.removePrefix("io.pixdroid")
+        assertTrue("android:name=\"$name\"" in File("src/main/AndroidManifest.xml").readText())
+    }
 }
