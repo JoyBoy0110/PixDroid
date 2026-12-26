@@ -32,7 +32,12 @@ class PixPrefs private constructor(private val sp: SharedPreferences) {
         get() = sp.getStringSet("blocked_calendars", emptySet()).orEmpty()
         set(v) = sp.edit { putStringSet("blocked_calendars", v) }
 
-    /** Save chats and memory to the account's Drive, or keep them on this phone only. */
+    /** Names of the voice samples that are in Drive and no longer on this phone. */
+    var driveSamples: Set<String>
+        get() = sp.getStringSet("drive_samples", emptySet()).orEmpty()
+        set(v) = sp.edit { putStringSet("drive_samples", v) }
+
+    /** Save chats, memory and recordings to the account's Drive, or keep them on this phone only. */
     var saveToDrive: Boolean
         get() = sp.getBoolean("save_to_drive", false)
         set(v) = sp.edit { putBoolean("save_to_drive", v) }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import io.pixdroid.prefs.PixPrefs
 import io.pixdroid.prefs.PixStorage
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -50,7 +51,10 @@ object VoiceSampleRecorder {
         }
     }
 
-    fun count(context: Context, name: String) = PixStorage.count(context, SUB_DIR, prefix(name))
+    /** Samples on this phone plus those already moved to Drive. */
+    fun count(context: Context, name: String) =
+        (PixStorage.files(context, SUB_DIR).map { it.name } + PixPrefs.from(context).driveSamples)
+            .distinct().count { it.startsWith(prefix(name)) }
 
     private fun wav(pcm: ByteArray): ByteArray {
         val h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)

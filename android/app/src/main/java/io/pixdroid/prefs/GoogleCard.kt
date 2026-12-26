@@ -89,6 +89,15 @@ fun GoogleCard(signInOnly: Boolean = false) {
             saved = runCatching { DriveSync.sync(context, db) }.fold({ "Saved to your Drive." }, { "Not saved: ${it.message}" })
         }
     }
+    fun toPhone() {
+        saved = "Moving to this phone…"
+        scope.launch {
+            saved = runCatching { DriveSync.moveToPhone(context, db) }.fold(
+                { drive = false; "Moved to this phone and deleted from Drive." },
+                { "Still saving to Drive, the move did not finish: ${it.message}" },
+            )
+        }
+    }
     // What is waiting for Google's dialog, so it survives a screen rotation.
     var pending by rememberSaveable { mutableStateOf("") }
 
@@ -229,14 +238,15 @@ fun GoogleCard(signInOnly: Boolean = false) {
                 }
                 Text("Calendar and contacts already sync with Google through your phone.", color = TextSecondary)
             }
-            Text("Where chats are saved", color = TextPrimary)
+            Text("Where chats and recordings are saved", color = TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !drive, onClick = { drive = false; prefs.saveToDrive = false; saved = "" }, label = { Text("This phone") })
+                FilterChip(selected = !drive, onClick = { if (drive) toPhone() }, label = { Text("This phone") })
                 FilterChip(selected = drive, onClick = { ask("appdata") }, label = { Text("Google Drive") })
             }
             if (drive) {
                 Text(
-                    "Chats and memory also go to a hidden PixDroid folder in your Drive. They can quote your mail. Keys, passwords and pictures stay on the phone.",
+                    "Chats and memory also go to a hidden PixDroid folder in your Drive, and wake-up recordings move there. Chats can quote your mail. " +
+                        "Keys, passwords and pictures stay on the phone. Choosing This phone brings everything back and deletes it from Drive.",
                     color = TextSecondary
                 )
                 OutlinedButton(onClick = { syncNow() }) { Text("Sync now") }

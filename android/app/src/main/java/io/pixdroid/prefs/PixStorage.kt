@@ -39,15 +39,19 @@ object PixStorage {
         return File(dir, fileName).outputStream()
     }
 
-    /** Counts files in [subDir] whose name starts with [prefix]. */
-    fun count(context: Context, subDir: String, prefix: String): Int {
-        val treeUri = PixPrefs.from(context).storageTreeUri
-        if (treeUri != null) {
-            val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUri))
-            val dir = root?.findFile(subDir)
-            if (dir != null) return dir.listFiles().count { it.name?.startsWith(prefix) == true }
-        }
-        val dir = File(fallbackDir(context), subDir)
-        return dir.listFiles()?.count { it.name.startsWith(prefix) } ?: 0
+    /** One saved file, wherever it is. */
+    class Stored(val name: String, val read: () -> ByteArray, val delete: () -> Boolean)
+
+    /** Files in [subDir], both in the chosen folder and in the app folder used before one was picked. */
+    fun files(context: Context, subDir: String): List<Stored> {
+        val tree = PixPrefs.from(context).storageTreeUri
+            ?.let { DocumentFile.fromTreeUri(context, Uri.parse(it))?.findFile(subDir) }
+            ?.listFiles()?.mapNotNull { file ->
+                val name = file.name ?: return@mapNotNull null
+                Stored(name, { context.contentResolver.openInputStream(file.uri)!!.use { it.readBytes() } }, { file.delete() })
+            }.orEmpty()
+        val own = File(fallbackDir(context), subDir).listFiles().orEmpty()
+            .map { Stored(it.name, { it.readBytes() }, { it.delete() }) }
+        return tree + own
     }
 }

@@ -1815,5 +1815,14 @@
     "cause": "The assistant service named no speech service, so Android rejected it and it never ran.",
     "expect": "With PixDroid as digital assistant and the test switch on, no listening notification shows.",
     "selftest": "overlay"
+  },
+  {
+    "id": "drive-recordings-move",
+    "version": "4.11.0",
+    "type": "feature",
+    "title": "Recordings follow the storage choice and switching moves the data",
+    "cause": "Wake-up recordings stayed on the phone with Drive chosen, and switching back left the Drive copy behind.",
+    "expect": "With Drive chosen recordings upload and leave the phone; choosing This phone brings everything back, then deletes it from Drive.",
+    "selftest": "drive_sync"
   }
 ]

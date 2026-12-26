@@ -56,6 +56,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import io.pixdroid.core.ui.theme.TextSecondary
 import io.pixdroid.core.ui.theme.TextTertiary
 import io.pixdroid.wake.VoiceSampleRecorder
+import org.koin.compose.koinInject
+import io.pixdroid.core.data.local.AppDatabase
+import io.pixdroid.account.DriveSync
 import io.pixdroid.wake.VoskModelManager
 import io.pixdroid.wake.WakeWordService
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +113,7 @@ fun PreferencesScreen(
     val context = LocalContext.current
     val prefs = remember { PixPrefs.from(context) }
     val scope = rememberCoroutineScope()
+    val db: AppDatabase = koinInject()
 
     var calName by remember { mutableStateOf(prefs.defaultCalendarName) }
     var alarmPkg by remember { mutableStateOf(prefs.alarmPackage) }
@@ -177,6 +181,11 @@ fun PreferencesScreen(
             recordingName = null
             sampleTick++
             message = result.fold({ "Saved a sample of \"$name\"." }, { "Recording failed: ${it.message}" })
+            if (result.isSuccess && prefs.saveToDrive) {
+                runCatching { DriveSync.sync(context, db) }
+                    .onFailure { message = "Saved on this phone, not yet in Drive: ${it.message}" }
+                sampleTick++
+            }
         }
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -575,7 +584,7 @@ fun PreferencesScreen(
 
         GlassCard("Storage folder") {
             Text(folder, color = TextPrimary)
-            Text("Wake-up voice samples and memory exports are saved here.", color = TextTertiary,
+            Text("Wake-up voice samples and memory exports are saved here. With Google Drive chosen under You and accounts, samples move to Drive.", color = TextTertiary,
                 style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { folderPicker.launch(null) }) { Text("Pick folder") }

@@ -285,6 +285,8 @@
 - **Ask where a setting is** ("where do I hide the background notification?") and get the exact screen, offline.
 - **No more NO_REPLY** in the chat. If there is nothing to answer, Pix says it can't reply to that.
 - **Listen without a notification can now work.** Android was rejecting PixDroid's assistant service, so the test never ran. Preferences now says when it is not active.
+- **Recordings follow your storage choice**: with Google Drive chosen, wake-up voice samples move to a hidden PixDroid folder in your Drive.
+- **Switching back to This phone** brings chats, memory and samples to the phone, then deletes them from Drive. Choosing Drive keeps your chats on the phone too, so the app can show them.
 
 ### 4.10.0
 - **One model list**: the separate Vision model screen is gone. Tag models with Vision; pictures use them from the top of the list. Your old vision models moved to the top, tagged.
